@@ -1,0 +1,149 @@
+name: Release DL Launcher
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish DLLauncher.exe (win-x64)
+        run: |
+          dotnet publish src/DLLauncher/DLLauncher.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true -p:PublishTrimmed=true `
+            -p:EnableCompressionInSingleFile=true -p:NuGetAudit=false `
+            -o publish_win
+          mkdir dist -Force | Out-Null
+          Copy-Item publish_win/DLLauncher.exe dist/DLLauncher.exe -Force
+
+      - name: Build DL-Launcher-Setup.exe
+        shell: powershell
+        run: |
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          $gzPath = Join-Path $env:RUNNER_TEMP "DLLauncher.exe.gz"
+          $inStream = [System.IO.File]::OpenRead("dist\DLLauncher.exe")
+          $outStream = [System.IO.File]::Create($gzPath)
+          $gzStream = New-Object System.IO.Compression.GZipStream($outStream, [System.IO.Compression.CompressionLevel]::Optimal)
+          $inStream.CopyTo($gzStream)
+          $gzStream.Dispose(); $outStream.Dispose(); $inStream.Dispose()
+
+          $args = @(
+            "/nologo",
+            "/target:winexe",
+            "/optimize+",
+            "/out:dist\DL-Launcher-Setup.exe",
+            "/win32icon:src\DLLauncher\Assets\dl-logo.ico",
+            "/reference:System.Windows.Forms.dll",
+            "/reference:System.Drawing.dll",
+            "/reference:System.Core.dll",
+            "/resource:$gzPath,DLLauncher.exe.gz",
+            "/resource:src\DLLauncher\Assets\dl-logo.png,dl-logo.png",
+            "/resource:src\DLLauncher\Assets\Fonts\Manrope-Regular.ttf,Manrope-Regular.ttf",
+            "/resource:src\DLLauncher\Assets\Fonts\Manrope-Bold.ttf,Manrope-Bold.ttf"
+          )
+          Get-ChildItem "src\DLLauncher.Setup\Assets\bg_*.jpg" | ForEach-Object {
+            $args += "/resource:$($_.FullName),$($_.Name)"
+          }
+          $args += "src\DLLauncher.Setup\SetupProgram.cs"
+          & $csc @args
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-binaries
+          path: |
+            dist/DLLauncher.exe
+            dist/DL-Launcher-Setup.exe
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish DLLauncher (linux-x64)
+        run: |
+          dotnet publish src/DLLauncher/DLLauncher.csproj \
+            -c Release -r linux-x64 --self-contained true \
+            -p:PublishSingleFile=true -p:PublishTrimmed=true \
+            -p:EnableCompressionInSingleFile=true -p:NuGetAudit=false \
+            -o publish_linux
+
+          mkdir -p pkg_linux dist
+          cp publish_linux/DLLauncher pkg_linux/DLLauncher
+          cp src/DLLauncher/Assets/dl-logo.png pkg_linux/dl-logo.png
+          cat << 'EOF' > pkg_linux/install.sh
+          #!/usr/bin/env bash
+          set -e
+          INSTALL_DIR="${HOME}/.local/share/dl-launcher"
+          BIN_DIR="${HOME}/.local/bin"
+          APP_DIR="${HOME}/.local/share/applications"
+          ICON_DIR="${HOME}/.local/share/icons/hicolor/256x256/apps"
+          SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+          mkdir -p "$INSTALL_DIR" "$BIN_DIR" "$APP_DIR" "$ICON_DIR"
+          cp "$SCRIPT_DIR/DLLauncher" "$INSTALL_DIR/DLLauncher"
+          chmod +x "$INSTALL_DIR/DLLauncher"
+          cp "$SCRIPT_DIR/dl-logo.png" "$ICON_DIR/dl-launcher.png"
+          ln -sf "$INSTALL_DIR/DLLauncher" "$BIN_DIR/dl-launcher"
+
+          cat > "$APP_DIR/dl-launcher.desktop" << DESKTOP
+          [Desktop Entry]
+          Name=DL Launcher
+          Comment=Modern Minecraft Launcher by dimaladno
+          Exec=$INSTALL_DIR/DLLauncher
+          Icon=dl-launcher
+          Terminal=false
+          Type=Application
+          Categories=Game;
+          DESKTOP
+
+          echo "DL Launcher installed to $INSTALL_DIR"
+          echo "Run 'dl-launcher' or launch 'DL Launcher' from your app menu."
+          EOF
+
+          chmod +x pkg_linux/DLLauncher pkg_linux/install.sh
+          tar -czf dist/DLLauncher-linux-x64.tar.gz -C pkg_linux .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-binaries
+          path: dist/DLLauncher-linux-x64.tar.gz
+
+  release:
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: DL Launcher ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            release-assets/DL-Launcher-Setup.exe
+            release-assets/DLLauncher.exe
+            release-assets/DLLauncher-linux-x64.tar.gz
