@@ -1,0 +1,57 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DLLauncher.Views.CrashReportWindow"
+        Title="DL Launcher — Отчёт об ошибке"
+        Width="560"
+        Height="400"
+        CanResize="False"
+        SystemDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        WindowStartupLocation="CenterScreen"
+        Icon="avares://DLLauncher/Assets/dl-logo.ico">
+
+    <Border CornerRadius="18"
+            Background="#F5111626"
+            BorderBrush="#77FF5C7A"
+            BorderThickness="1.5"
+            Padding="24"
+            BoxShadow="0 18 48 0 #BB000000">
+        <Grid RowDefinitions="Auto,12,*,14,Auto">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="3">
+                    <TextBlock Text="Что-то пошло не так" FontSize="20" FontWeight="Bold" Foreground="#FF8FA3" />
+                    <TextBlock Text="Лаунчер перехватил непредвиденную ошибку. Подробности сохранены в файл логов."
+                               FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="icon-btn" Width="32" Height="32"
+                        Content="✕" Click="OnCloseClick" />
+            </Grid>
+
+            <Border Grid.Row="2"
+                    Background="#99090D18"
+                    BorderBrush="#24FFFFFF"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="12">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <TextBox x:Name="ErrorDetailsBox"
+                             IsReadOnly="True"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             FontFamily="Consolas, Cascadia Mono, monospace"
+                             FontSize="11.5"
+                             Foreground="#E2E8F0" />
+                </ScrollViewer>
+            </Border>
+
+            <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+                <Button Classes="glass-btn" Content="Скопировать отчёт" Click="OnCopyClick" />
+                <Button Classes="glass-btn" Content="Папка логов" Click="OnOpenLogsClick" />
+                <Button Classes="danger-btn" Padding="18,8" Content="Закрыть" Click="OnCloseClick" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

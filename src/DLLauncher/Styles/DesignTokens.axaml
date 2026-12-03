@@ -1,0 +1,59 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 2026 DL Launcher Design System Tokens -->
+    <Color x:Key="DlBaseDarkColor">#0F1117</Color>
+    <Color x:Key="DlSurfaceDarkColor">#161B26</Color>
+    <Color x:Key="DlSurfaceElevatedColor">#1E2538</Color>
+    <Color x:Key="DlTextBrightColor">#E2E8F0</Color>
+    <Color x:Key="DlTextMutedColor">#94A3B8</Color>
+    <Color x:Key="DlEmeraldAccentColor">#10B981</Color>
+    <Color x:Key="DlCyanAccentColor">#06B6D4</Color>
+    <Color x:Key="DlPrismVioletColor">#7B5CFF</Color>
+    <Color x:Key="DlPrismCyanColor">#38E1FF</Color>
+    <Color x:Key="DlSubtleBorderColor">#28FFFFFF</Color>
+
+    <SolidColorBrush x:Key="DlBaseDarkBrush" Color="{StaticResource DlBaseDarkColor}" />
+    <SolidColorBrush x:Key="DlSurfaceDarkBrush" Color="{StaticResource DlSurfaceDarkColor}" />
+    <SolidColorBrush x:Key="DlSurfaceElevatedBrush" Color="{StaticResource DlSurfaceElevatedColor}" />
+    <SolidColorBrush x:Key="DlTextBrightBrush" Color="{StaticResource DlTextBrightColor}" />
+    <SolidColorBrush x:Key="DlTextMutedBrush" Color="{StaticResource DlTextMutedColor}" />
+    <SolidColorBrush x:Key="DlSubtleBorderBrush" Color="{StaticResource DlSubtleBorderColor}" />
+
+    <LinearGradientBrush x:Key="DlEmeraldCyanGradientBrush" StartPoint="0%,50%" EndPoint="100%,50%">
+        <GradientStop Color="{StaticResource DlEmeraldAccentColor}" Offset="0" />
+        <GradientStop Color="{StaticResource DlCyanAccentColor}" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Typography Families (Embedded Static Cyrillic TTFs + Inter) -->
+    <FontFamily x:Key="DlFontInter">Inter, Segoe UI, sans-serif</FontFamily>
+    <FontFamily x:Key="DlFontManrope">avares://DLLauncher/Assets/Fonts#Manrope, Inter, sans-serif</FontFamily>
+    <FontFamily x:Key="DlFontUnbounded">avares://DLLauncher/Assets/Fonts#Unbounded, Inter, sans-serif</FontFamily>
+    <FontFamily x:Key="DlFontRubik">avares://DLLauncher/Assets/Fonts#Rubik, Inter, sans-serif</FontFamily>
+    <FontFamily x:Key="DlFontSans">avares://DLLauncher/Assets/Fonts#Manrope, Inter, Segoe UI, sans-serif</FontFamily>
+    <FontFamily x:Key="DlFontDisplay">avares://DLLauncher/Assets/Fonts#Unbounded, Inter, Segoe UI, sans-serif</FontFamily>
+    <FontFamily x:Key="DlFontMono">avares://DLLauncher/Assets/Fonts#JetBrains Mono, Consolas, monospace</FontFamily>
+
+    <!-- Typography Scale -->
+    <x:Double x:Key="DlFontSizeCaption">12</x:Double>
+    <x:Double x:Key="DlFontSizeBody">14</x:Double>
+    <x:Double x:Key="DlFontSizeSubtitle">16</x:Double>
+    <x:Double x:Key="DlFontSizeHeading">24</x:Double>
+    <x:Double x:Key="DlFontSizeHero">32</x:Double>
+
+    <!-- 4px/8px Spatial Grid -->
+    <x:Double x:Key="DlSpace1">4</x:Double>
+    <x:Double x:Key="DlSpace2">8</x:Double>
+    <x:Double x:Key="DlSpace3">12</x:Double>
+    <x:Double x:Key="DlSpace4">16</x:Double>
+    <x:Double x:Key="DlSpace6">24</x:Double>
+    <x:Double x:Key="DlSpace8">32</x:Double>
+
+    <!-- Corner Radii -->
+    <CornerRadius x:Key="DlRadiusSm">10</CornerRadius>
+    <CornerRadius x:Key="DlRadiusMd">12</CornerRadius>
+    <CornerRadius x:Key="DlRadiusLg">14</CornerRadius>
+    <CornerRadius x:Key="DlRadiusXl">16</CornerRadius>
+    <CornerRadius x:Key="DlRadius2Xl">18</CornerRadius>
+
+</ResourceDictionary>

@@ -1,0 +1,167 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DLLauncher.ViewModels"
+             xmlns:models="using:DLLauncher.Models"
+             xmlns:controls="using:DLLauncher.Controls"
+             x:Name="SkinsRoot"
+             x:Class="DLLauncher.Views.SkinsView"
+             x:DataType="vm:SkinsViewModel"
+             DragDrop.AllowDrop="True">
+
+    <Grid ColumnDefinitions="290,14,*" Margin="16,14,16,16">
+
+        <!-- Left Stage: Live Animated 3D Character + Model & Walk Controls -->
+        <Border Grid.Column="0" Classes="glass-card" Padding="14">
+            <Grid RowDefinitions="Auto,*,Auto,Auto">
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                    <StackPanel Spacing="1">
+                        <TextBlock Text="{Binding ActiveAccount.Username}" FontSize="15" FontWeight="Bold" />
+                        <TextBlock Text="{Binding SourceDescription}" FontSize="11" Foreground="#8A93B0" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Border Grid.Column="1" Classes="badge" VerticalAlignment="Center" Padding="8,2">
+                        <TextBlock Text="{Binding ActiveAccount.TypeDisplayName}" FontSize="10.5" FontWeight="Bold" Foreground="#38E1FF" />
+                    </Border>
+                </Grid>
+
+                <!-- Interactive 3D Animated Minecraft Character (drag with mouse to spin 360°) -->
+                <Border Grid.Row="1"
+                        Background="#55090D18"
+                        BorderBrush="#24FFFFFF"
+                        BorderThickness="1"
+                        CornerRadius="14"
+                        ClipToBounds="True">
+                    <controls:Animated3DSkinControl SkinBytes="{Binding PreviewPngBytes}"
+                                                    SkinModel="{Binding SelectedModel}"
+                                                    PlayerName="{Binding ActiveAccount.Username}"
+                                                    ShowNameTag="True"
+                                                    IsWalking="{Binding IsWalking}"
+                                                    Animate="True" />
+                </Border>
+
+                <!-- Controls below 3D character -->
+                <StackPanel Grid.Row="2" Spacing="8" Margin="0,10,0,0">
+                    <UniformGrid Columns="2">
+                        <Button Classes="chip-btn" Classes.active="{Binding IsClassicModel}" Margin="0,0,4,0"
+                                Content="Classic" Command="{Binding SetModelCommand}" CommandParameter="classic" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsSlimModel}" Margin="4,0,0,0"
+                                Content="Slim" Command="{Binding SetModelCommand}" CommandParameter="slim" />
+                    </UniformGrid>
+
+                    <UniformGrid Columns="2">
+                        <Button Classes="glass-btn" Margin="0,0,4,0" Padding="8,6" FontSize="12"
+                                Content="Анимация ходьбы" Command="{Binding ToggleWalkAnimationCommand}" />
+                        <Button Classes="glass-btn" Margin="4,0,0,0" Padding="8,6" FontSize="12"
+                                Content="Сбросить" Foreground="#FF8FA3" Command="{Binding ResetToDefaultCommand}" />
+                    </UniformGrid>
+                </StackPanel>
+
+                <TextBlock Grid.Row="3"
+                           Text="Крутите персонажа мышкой • работает с лицензией и пираткой"
+                           FontSize="10.5"
+                           Foreground="#7A84A3"
+                           HorizontalAlignment="Center"
+                           Margin="0,8,0,0" />
+            </Grid>
+        </Border>
+
+        <!-- Right Wardrobe: Universal Nick Grabber + Drag&Drop + Saved Skins Grid -->
+        <Grid Grid.Column="2" RowDefinitions="Auto,12,*">
+
+            <!-- Top Action Card: Grab any Licensed / Ely.by Skin by Nick OR Upload PNG -->
+            <Border Grid.Row="0" Classes="glass-card" Padding="14">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="1">
+                            <TextBlock Text="Гардероб скинов" FontSize="18" FontWeight="Bold" />
+                            <TextBlock Text="Переноси скины с любой лицензии Mojang или Ely.by по нику — или перетащи PNG (64×64 / 64×32)"
+                                       Classes="caption" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button Classes="glass-btn" Padding="12,7" FontSize="12" Content="+ Выбрать PNG" Click="OnPickSkinPngClick" />
+                            <Button Classes="glass-btn" Padding="12,7" FontSize="12" Content="Ely.by" Foreground="#38E1FF" Command="{Binding OpenElySkinsCommand}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Universal Nickname Skin Sync Bar -->
+                    <Grid ColumnDefinitions="*,10,Auto">
+                        <TextBox Grid.Column="0"
+                                 Classes="dl-input"
+                                 Watermark="Ник игрока с лицензии или Ely.by (например: Dream, Technoblade, dladno)..."
+                                 Text="{Binding NicknameLookup}" />
+                        <Button Grid.Column="2"
+                                Classes="play-cta"
+                                Height="38"
+                                MinWidth="165"
+                                Padding="16,0"
+                                FontSize="12.5"
+                                Content="Взять и надеть"
+                                IsEnabled="{Binding !IsBusy}"
+                                Command="{Binding FetchSkinByNicknameCommand}" />
+                    </Grid>
+
+                    <ProgressBar Classes="dl-progress" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+
+                    <TextBlock Text="{Binding StatusMessage}"
+                               FontSize="12"
+                               Foreground="#4ADE80"
+                               IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               FontSize="12"
+                               Foreground="#FF5C7A"
+                               IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Wardrobe Gallery Grid -->
+            <Border Grid.Row="2" Classes="glass-card" Padding="14">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding WardrobeSkins}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:WardrobeSkinItem">
+                                <Border Classes="glass-subcard"
+                                        Width="156"
+                                        Margin="0,0,10,10"
+                                        Padding="10">
+                                    <StackPanel Spacing="6">
+                                        <controls:SkinPreviewControl SkinBytes="{Binding PngBytes}"
+                                                                     SkinModel="{Binding Model}"
+                                                                     Height="126" />
+                                        <TextBlock Text="{Binding Name}"
+                                                   FontWeight="SemiBold"
+                                                   FontSize="12.5"
+                                                   HorizontalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <Grid ColumnDefinitions="*,6,Auto">
+                                            <Button Grid.Column="0"
+                                                    Classes="glass-btn"
+                                                    Padding="8,5"
+                                                    FontSize="11.5"
+                                                    HorizontalAlignment="Stretch"
+                                                    Content="Надеть"
+                                                    Command="{Binding #SkinsRoot.((vm:SkinsViewModel)DataContext).ApplyWardrobeSkinCommand}"
+                                                    CommandParameter="{Binding}" />
+                                            <Button Grid.Column="2"
+                                                    Classes="glass-btn"
+                                                    Padding="8,5"
+                                                    FontSize="11.5"
+                                                    Foreground="#FF5C7A"
+                                                    Content="✕"
+                                                    Command="{Binding #SkinsRoot.((vm:SkinsViewModel)DataContext).DeleteWardrobeSkinCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,461 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DLLauncher.ViewModels"
+        xmlns:models="using:DLLauncher.Models"
+        xmlns:controls="using:DLLauncher.Controls"
+        xmlns:conv="using:DLLauncher.Converters"
+        x:Name="RootMainWindow"
+        x:Class="DLLauncher.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Icon="avares://DLLauncher/Assets/dl-logo.ico"
+        Title="DL Launcher — by dimaladno"
+        Width="1120"
+        Height="700"
+        MinWidth="960"
+        MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Classes.low-end="{Binding LowGpuMode}"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        TransparencyLevelHint="None"
+        Background="#0F1117">
+
+    <Grid>
+        <!-- Full-bleed Seasonal & Minecraft World Wallpaper + Ken Burns + Parallax + Interactive Particles -->
+        <controls:ParticleBackgroundControl x:Name="CosmicBg"
+                                            SeasonalTheme="{Binding CurrentTheme}"
+                                            AnimationsEnabled="{Binding AnimationsEnabled}"
+                                            LowGpuMode="{Binding LowGpuMode}"
+                                            TargetFps="{Binding TargetFps}" />
+
+        <!-- Subtle procedural film-grain noise texture (auto-disabled in Low-End PC mode) -->
+        <controls:NoiseOverlayControl IsVisible="{Binding !LowGpuMode}" />
+
+        <Grid RowDefinitions="56,*,30">
+
+            <!-- MODERN GLASS TOPBAR WITH BRANDING, LIVE FONT SWITCHER, 12+ THEMES & ACCOUNT PILL -->
+            <Border Grid.Row="0"
+                    Background="{DynamicResource ThemeTopBarBrush}"
+                    BorderBrush="{DynamicResource ThemeSurfaceBorderBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="16,0"
+                    PointerPressed="OnTopBarPointerPressed">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+
+                    <!-- Brand: Vector DL_logo.svg + Display Typography + Version Badge + Offline Mode -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <controls:OrbitalLogoControl Width="32" Height="32" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Text="DL"
+                                       FontFamily="{DynamicResource ThemeDisplayFont}"
+                                       FontSize="16"
+                                       FontWeight="ExtraBold"
+                                       Foreground="#34D399"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="LAUNCHER"
+                                       FontFamily="{DynamicResource ThemeHeadingFont}"
+                                       FontSize="12.5"
+                                       FontWeight="Bold"
+                                       LetterSpacing="1.6"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                        </StackPanel>
+                        <Border Background="#2034D399"
+                                BorderBrush="#4434D399"
+                                BorderThickness="1"
+                                CornerRadius="999"
+                                Padding="8,2"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="v1.2" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="10.5" FontWeight="Bold" Foreground="#67E8F9" />
+                        </Border>
+                        <Border Background="#28FBBF24"
+                                BorderBrush="#66FBBF24"
+                                BorderThickness="1"
+                                CornerRadius="999"
+                                Padding="8,2"
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding IsOfflineMode}">
+                            <TextBlock Text="Офлайн" FontSize="10.5" FontWeight="Bold" Foreground="#FBBF24" />
+                        </Border>
+                    </StackPanel>
+
+                    <Border Grid.Column="1" Background="Transparent" />
+
+                    <!-- Right Quick Controls: Font Switcher, 12+ Themes, Account Pill, Caption Buttons -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+
+                        <!-- 1-Click Live Font Preset Switcher (Manrope / Unbounded / Rubik / Inter) -->
+                        <Button Classes="glass-btn" Height="32" Padding="10,0"
+                                Command="{Binding CycleFontPresetCommand}"
+                                ToolTip.Tip="Переключить шрифт интерфейса (Manrope / Unbounded / Rubik / Inter)">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="Aa" FontFamily="{DynamicResource ThemeDisplayFont}" FontSize="12" FontWeight="Bold" Foreground="#34D399" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding CurrentFontPreset}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <!-- 12+ Seasonal & Minecraft Designs Quick Switcher -->
+                        <Button Classes="glass-btn" Height="32" Padding="10,0" ToolTip.Tip="Сменить сезон или мир Minecraft (13 тем)">
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedRight">
+                                    <Border Width="320"
+                                            MaxHeight="460"
+                                            Background="#F50F1117"
+                                            BorderBrush="#4434D399"
+                                            BorderThickness="1"
+                                            CornerRadius="16"
+                                            Padding="12">
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                            <StackPanel Spacing="5">
+                                                <TextBlock Text="Времена года" FontWeight="Bold" FontSize="11.5" Foreground="#94A3B8" Margin="4,0,0,2" />
+
+                                                <Button Classes="glass-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6"
+                                                        Command="{Binding QuickSelectThemeCommand}" CommandParameter="Winter">
+                                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                                        <Ellipse Width="10" Height="10" Fill="#38BDF8" />
+                                                        <TextBlock Text="Зима • Снежная тайга" FontSize="12.5" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="glass-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6"
+                                                        Command="{Binding QuickSelectThemeCommand}" CommandParameter="Spring">
+                                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                                        <Ellipse Width="10" Height="10" Fill="#F472B6" />
+                                                        <TextBlock Text="Весна • Вишнёвая роща" FontSize="12.5" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="glass-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6"
+                                                        Command="{Binding QuickSelectThemeCommand}" CommandParameter="Summer">
+                                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                                        <Ellipse Width="10" Height="10" Fill="#22D3EE" />
+                                                        <TextBlock Text="Лето • Закатный берег" FontSize="12.5" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="glass-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6"
+                                                        Command="{Binding QuickSelectThemeCommand}" CommandParameter="Autumn">
+                                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                                        <Ellipse Width="10" Height="10" Fill="#F97316" />
+                                                        <TextBlock Text="Осень • Золотая тайга" FontSize="12.5" />
+                                                    </StackPanel>
+                                                </Button>
+
+                                                <Separator Background="#20FFFFFF" Height="1" Margin="0,4" />
+                                                <TextBlock Text="Миры и атмосферы Minecraft" FontWeight="Bold" FontSize="11.5" Foreground="#94A3B8" Margin="4,0,0,2" />
+
+                                                <Button Classes="glass-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6"
+                                                        Command="{Binding QuickSelectThemeCommand}" CommandParameter="Campfire">
+                                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                                        <Ellipse Width="10" Height="10" Fill="#FB923C" />
+                                                        <TextBlock Text="Уют • Костёр в тайге" FontSize="12.5" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="glass-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6"
+                                                        Command="{Binding QuickSelectThemeCommand}" CommandParameter="Space">
+                                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                                        <Ellipse Width="10" Height="10" Fill="#7B5CFF" />
+                                                        <TextBlock Text="Ночь • Полярное сияние" FontSize="12.5" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="glass-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6"
+                                                        Command="{Binding QuickSelectThemeCommand}" CommandParameter="EndCity">
+                                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                                        <Ellipse Width="10" Height="10" Fill="#A855F7" />
+                                                        <TextBlock Text="Энд • Острова Края" FontSize="12.5" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="glass-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6"
+                                                        Command="{Binding QuickSelectThemeCommand}" CommandParameter="Nether">
+                                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                                        <Ellipse Width="10" Height="10" Fill="#FF5C7A" />
+                                                        <TextBlock Text="Незер • Багровый лес" FontSize="12.5" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="glass-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6"
+                                                        Command="{Binding QuickSelectThemeCommand}" CommandParameter="DeepDark">
+                                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                                        <Ellipse Width="10" Height="10" Fill="#06B6D4" />
+                                                        <TextBlock Text="Deep Dark • Древний город" FontSize="12.5" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="glass-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6"
+                                                        Command="{Binding QuickSelectThemeCommand}" CommandParameter="LushCaves">
+                                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                                        <Ellipse Width="10" Height="10" Fill="#4ADE80" />
+                                                        <TextBlock Text="Пещеры • Светящиеся ягоды" FontSize="12.5" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="glass-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6"
+                                                        Command="{Binding QuickSelectThemeCommand}" CommandParameter="Emerald">
+                                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                                        <Ellipse Width="10" Height="10" Fill="#10B981" />
+                                                        <TextBlock Text="Изумруд • Тёмный неон" FontSize="12.5" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="glass-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6"
+                                                        Command="{Binding QuickSelectThemeCommand}" CommandParameter="MinimalOled">
+                                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                                        <Ellipse Width="10" Height="10" Fill="#F64B00" />
+                                                        <TextBlock Text="OLED • Чистый минимал" FontSize="12.5" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="glass-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6"
+                                                        Command="{Binding QuickSelectThemeCommand}" CommandParameter="Light">
+                                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                                        <Ellipse Width="10" Height="10" Fill="#6366F1" Stroke="#FFFFFF" StrokeThickness="1" />
+                                                        <TextBlock Text="Светлая • Дневной минимал" FontSize="12.5" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                        </ScrollViewer>
+                                    </Border>
+                                </Flyout>
+                            </Button.Flyout>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <PathIcon Width="14" Height="14" Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
+                                          Data="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" />
+                                <TextBlock Text="Темы" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Account Pill Dropdown with Live Skin Avatar -->
+                        <Button Classes="glass-btn" Padding="8,0" Height="32">
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedRight">
+                                    <Border Width="270" Background="#F50F1117" BorderBrush="#4434D399" BorderThickness="1"
+                                            CornerRadius="14" Padding="12">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="Аккаунты" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" Margin="3,0,0,2" />
+                                            <ItemsControl ItemsSource="{Binding Accounts}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="models:AccountProfile">
+                                                        <Button Classes="glass-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                                                Padding="9,6" Margin="0,0,0,4"
+                                                                Command="{Binding #RootMainWindow.((vm:MainWindowViewModel)DataContext).SwitchAccountCommand}"
+                                                                CommandParameter="{Binding}">
+                                                            <Grid ColumnDefinitions="Auto,10,*,8,Auto">
+                                                                <Border Grid.Column="0" Width="24" Height="24" CornerRadius="7"
+                                                                        Background="{DynamicResource ThemePlayGradientBrush}">
+                                                                    <TextBlock Text="{Binding AvatarInitials}" FontSize="10" FontWeight="Bold"
+                                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                </Border>
+                                                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                        <TextBlock Text="{Binding Username}" FontWeight="SemiBold" FontSize="12.5" />
+                                                                        <TextBlock Text="{Binding TypeDisplayName}" FontSize="10" FontWeight="Bold"
+                                                                                   VerticalAlignment="Center"
+                                                                                   Foreground="{Binding Type, Converter={x:Static conv:LauncherConverters.AccountTypeToBrush}}" />
+                                                                    </StackPanel>
+                                                                </StackPanel>
+                                                                <Ellipse Grid.Column="4" Width="7" Height="7" Fill="#34D399" IsVisible="{Binding IsPrimary}" />
+                                                            </Grid>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <Separator Background="#22FFFFFF" Height="1" />
+
+                                            <Button Classes="play-cta" Height="34" MinWidth="0" FontSize="12" Padding="10,0"
+                                                    HorizontalAlignment="Stretch" Content="+ Добавить аккаунт"
+                                                    Command="{Binding OpenAddAccountDialogCommand}" />
+                                            <Button Classes="glass-btn" HorizontalAlignment="Stretch" Padding="10,6" FontSize="12"
+                                                    Foreground="#38E1FF" Content="Скины"
+                                                    Command="{Binding NavigateCommand}" CommandParameter="Skins" />
+                                        </StackPanel>
+                                    </Border>
+                                </Flyout>
+                            </Button.Flyout>
+                            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                <controls:SkinHeadAvatarControl Width="21" Height="21" CornerRadius="6"
+                                                                SkinBytes="{Binding ActiveAccountSkinBytes}"
+                                                                FallbackInitials="{Binding ActiveAccount.AvatarInitials}" />
+                                <TextBlock Text="{Binding ActiveAccount.Username}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" />
+                                <PathIcon Width="9" Height="9" Foreground="#94A3B8" Data="M7 10l5 5 5-5z" />
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Window Caption Buttons -->
+                        <StackPanel Orientation="Horizontal" Spacing="4" Margin="4,0,0,0">
+                            <Button Classes="icon-btn" Width="30" Height="30" Click="OnMinimizeClick" Content="—" FontSize="11" />
+                            <Button Classes="icon-btn" Width="30" Height="30" Click="OnMaximizeClick" Content="▢" FontSize="11" />
+                            <Button Classes="icon-btn" Width="30" Height="30" Click="OnCloseClick" Content="✕" FontSize="11" Foreground="#FF8FA3" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- BODY: Floating Glass Navigation Dock + Animated Page Viewport -->
+            <Grid Grid.Row="1" ColumnDefinitions="104,*">
+
+                <!-- Floating Rounded Glass Dock -->
+                <Border Grid.Column="0"
+                        Margin="12,10,0,12"
+                        CornerRadius="20"
+                        Background="{DynamicResource ThemeSidebarBrush}"
+                        BorderBrush="{DynamicResource ThemeSurfaceBorderBrush}"
+                        BorderThickness="1"
+                        BoxShadow="0 12 34 0 #55000000"
+                        Padding="6,12">
+                    <Panel x:Name="SidebarNavHost">
+                        <!-- Smoothly Gliding Active Section Pill Strip -->
+                        <Border x:Name="SlidingNavIndicator"
+                                Width="4"
+                                Height="30"
+                                CornerRadius="2"
+                                Margin="0,0,0,0"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Top"
+                                Background="{DynamicResource ThemePlayGradientBrush}"
+                                BoxShadow="0 0 12 1 #8834D399"
+                                IsHitTestVisible="False">
+                            <Border.Transitions>
+                                <Transitions>
+                                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.26" Easing="CubicEaseOut" />
+                                </Transitions>
+                            </Border.Transitions>
+                        </Border>
+
+                        <Grid RowDefinitions="*,Auto">
+                            <StackPanel Grid.Row="0" Spacing="6" HorizontalAlignment="Center">
+
+                                <!-- 1. Play -->
+                                <Button x:Name="NavBtnPlay" Classes="nav-item" Width="78" Height="54"
+                                        Classes.active="{Binding IsPlayActive}"
+                                        ToolTip.Tip="Главная"
+                                        Command="{Binding NavigateCommand}" CommandParameter="Play">
+                                    <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <PathIcon Width="18" Height="18" HorizontalAlignment="Center" Data="M8 5v14l11-7z" />
+                                        <TextBlock Text="Играть" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <!-- 2. Accounts -->
+                                <Button x:Name="NavBtnAccounts" Classes="nav-item" Width="78" Height="54"
+                                        Classes.active="{Binding IsAccountsActive}"
+                                        ToolTip.Tip="Аккаунты"
+                                        Command="{Binding NavigateCommand}" CommandParameter="Accounts">
+                                    <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <PathIcon Width="17" Height="17" HorizontalAlignment="Center"
+                                                  Data="M12 12c2.7 0 5-2.3 5-5s-2.3-5-5-5-5 2.3-5 5 2.3 5 5 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z" />
+                                        <TextBlock Text="Аккаунты" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <!-- 3. Mods -->
+                                <Button x:Name="NavBtnMods" Classes="nav-item" Width="78" Height="54"
+                                        Classes.active="{Binding IsModsActive}"
+                                        ToolTip.Tip="Моды, ресурспаки и шейдеры"
+                                        Command="{Binding NavigateCommand}" CommandParameter="Mods">
+                                    <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <PathIcon Width="17" Height="17" HorizontalAlignment="Center"
+                                                  Data="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7s2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z" />
+                                        <TextBlock Text="Моды" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <!-- 4. Skins -->
+                                <Button x:Name="NavBtnSkins" Classes="nav-item" Width="78" Height="54"
+                                        Classes.active="{Binding IsSkinsActive}"
+                                        ToolTip.Tip="Скины"
+                                        Command="{Binding NavigateCommand}" CommandParameter="Skins">
+                                    <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <PathIcon Width="17" Height="17" HorizontalAlignment="Center"
+                                                  Data="M16 4l4 2-1.5 4H16v10H8V10H5.5L4 6l4-2c1 1.5 2.5 2 4 2s3-.5 4-2z" />
+                                        <TextBlock Text="Скины" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <!-- 5. Logs / Console -->
+                                <Button x:Name="NavBtnLogs" Classes="nav-item" Width="78" Height="54"
+                                        Classes.active="{Binding IsLogsActive}"
+                                        ToolTip.Tip="Консоль и логи"
+                                        Command="{Binding NavigateCommand}" CommandParameter="Logs">
+                                    <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <PathIcon Width="17" Height="17" HorizontalAlignment="Center"
+                                                  Data="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM7.5 17l-1.41-1.41L9.67 12 6.09 8.41 7.5 7l5 5-5 5zm10.5 0h-6v-2h6v2z" />
+                                        <TextBlock Text="Логи" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+
+                            <!-- 6. Settings -->
+                            <Button x:Name="NavBtnSettings" Grid.Row="1" Classes="nav-item" Width="78" Height="54"
+                                    HorizontalAlignment="Center"
+                                    Classes.active="{Binding IsSettingsActive}"
+                                    ToolTip.Tip="Настройки"
+                                    Command="{Binding NavigateCommand}" CommandParameter="Settings">
+                                <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <PathIcon Width="17" Height="17" HorizontalAlignment="Center"
+                                              Data="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z" />
+                                    <TextBlock Text="Настройки" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Panel>
+                </Border>
+
+                <Panel Grid.Column="1">
+                    <TransitioningContentControl Content="{Binding CurrentPage}">
+                        <TransitioningContentControl.PageTransition>
+                            <CompositePageTransition>
+                                <CrossFade Duration="0:0:0.22" />
+                                <PageSlide Orientation="Vertical" Duration="0:0:0.25" SlideInEasing="CubicEaseOut" />
+                            </CompositePageTransition>
+                        </TransitioningContentControl.PageTransition>
+                    </TransitioningContentControl>
+
+                    <!-- Floating Top-Right Spring Toast Notifications Overlay -->
+                    <ItemsControl ItemsSource="{Binding ActiveToasts}"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Top"
+                                  Margin="0,14,18,0"
+                                  ZIndex="50">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:LauncherNotification">
+                                <Border Classes="toast-card" Width="320" Margin="0,0,0,8">
+                                    <Grid ColumnDefinitions="4,10,*,8,Auto">
+                                        <Border Grid.Column="0" CornerRadius="2"
+                                                Background="{Binding Severity, Converter={x:Static conv:LauncherConverters.SeverityToBrush}}" />
+                                        <StackPanel Grid.Column="2" Spacing="2">
+                                            <TextBlock Text="{Binding Title}" FontFamily="{DynamicResource ThemeHeadingFont}" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                            <TextBlock Text="{Binding Message}" FontSize="11.5" Foreground="{DynamicResource ThemeTextSecondaryBrush}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <Button Grid.Column="4" Classes="icon-btn" Width="24" Height="24" FontSize="10"
+                                                VerticalAlignment="Top" Content="✕"
+                                                Command="{Binding #RootMainWindow.((vm:MainWindowViewModel)DataContext).DismissToastCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Panel>
+            </Grid>
+
+            <!-- SLIM BOTTOM DOWNLOAD STATUS BAR -->
+            <Border Grid.Row="2"
+                    Background="{DynamicResource ThemeStatusBarBrush}"
+                    BorderBrush="{DynamicResource ThemeSurfaceBorderBrush}"
+                    BorderThickness="0,1,0,0"
+                    Padding="16,0">
+                <Grid ColumnDefinitions="Auto,12,*,12,Auto,12,Auto,12,Auto">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                        <Ellipse Width="6" Height="6" Fill="#34D399" IsVisible="{Binding !IsDownloading}" />
+                        <Ellipse Width="6" Height="6" Fill="#38E1FF" IsVisible="{Binding IsDownloading}" />
+                        <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource ThemeTextPrimaryBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <ProgressBar Grid.Column="2" Classes="dl-progress" Minimum="0" Maximum="100" Value="{Binding DownloadPercent}"
+                                 IsVisible="{Binding IsDownloading}" VerticalAlignment="Center" MaxWidth="340" HorizontalAlignment="Left" />
+
+                    <TextBlock Grid.Column="4" Text="{Binding DownloadSpeedText}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="11" FontWeight="SemiBold"
+                               Foreground="#38E1FF" VerticalAlignment="Center" IsVisible="{Binding IsDownloading}" />
+
+                    <TextBlock Grid.Column="6" Text="{Binding DownloadFilesText}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="11" Foreground="#94A3B8"
+                               VerticalAlignment="Center" IsVisible="{Binding IsDownloading}" />
+
+                    <TextBlock Grid.Column="8" Text="DL Launcher • dimaladno" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="10.5" Foreground="#6E7896" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

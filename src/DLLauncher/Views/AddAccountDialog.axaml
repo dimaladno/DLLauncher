@@ -1,0 +1,265 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DLLauncher.ViewModels"
+        x:Class="DLLauncher.Views.AddAccountDialog"
+        x:DataType="vm:AddAccountDialogViewModel"
+        Title="Добавить аккаунт — DL Launcher"
+        Icon="avares://DLLauncher/Assets/dl-logo.ico"
+        Width="560"
+        SizeToContent="Height"
+        MaxHeight="720"
+        CanResize="False"
+        SystemDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        WindowStartupLocation="CenterOwner">
+
+    <Border Classes="modal-card"
+            CornerRadius="20"
+            Background="#F5121729"
+            BorderBrush="#557B5CFF"
+            BorderThickness="1.2"
+            Padding="24"
+            BoxShadow="0 20 55 0 #BB000000">
+        <StackPanel Spacing="16">
+
+            <!-- Header -->
+            <Grid ColumnDefinitions="*,Auto" PointerPressed="OnHeaderPointerPressed">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Добавить аккаунт" FontSize="20" FontWeight="Bold" Foreground="#E8ECF7" />
+                    <TextBlock Text="Выберите способ входа в Minecraft" FontSize="12" Foreground="#8A93B0" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="icon-btn" Width="32" Height="32"
+                        Content="✕" Command="{Binding CancelCommand}" />
+            </Grid>
+
+            <!-- 4 Account Type Strategy Selector Tabs -->
+            <UniformGrid Columns="4">
+                <Button Classes="chip-btn" Classes.active="{Binding IsOfflineSelected}" Margin="0,0,6,0"
+                        Command="{Binding SelectTypeCommand}" CommandParameter="Offline">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Ellipse Width="8" Height="8" Fill="#A78BFA" />
+                        <TextBlock Text="Офлайн" />
+                    </StackPanel>
+                </Button>
+
+                <Button Classes="chip-btn" Classes.active="{Binding IsMicrosoftSelected}" Margin="3,0"
+                        Command="{Binding SelectTypeCommand}" CommandParameter="Microsoft">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Ellipse Width="8" Height="8" Fill="#4ADE80" />
+                        <TextBlock Text="Microsoft" />
+                    </StackPanel>
+                </Button>
+
+                <Button Classes="chip-btn" Classes.active="{Binding IsElyBySelected}" Margin="3,0"
+                        Command="{Binding SelectTypeCommand}" CommandParameter="ElyBy">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Ellipse Width="8" Height="8" Fill="#38E1FF" />
+                        <TextBlock Text="Ely.by" />
+                    </StackPanel>
+                </Button>
+
+                <Button Classes="chip-btn" Classes.active="{Binding IsCustomAuthlibSelected}" Margin="6,0,0,0"
+                        Command="{Binding SelectTypeCommand}" CommandParameter="CustomAuthlib">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Ellipse Width="8" Height="8" Fill="#FBBF24" />
+                        <TextBlock Text="Authlib" />
+                    </StackPanel>
+                </Button>
+            </UniformGrid>
+
+            <!-- Provider Description -->
+            <Border Classes="glass-subcard" Padding="12">
+                <TextBlock Text="{Binding ProviderDescription}"
+                           FontSize="12"
+                           Foreground="#B8C2DE"
+                           TextWrapping="Wrap" />
+            </Border>
+
+            <!-- 1. OFFLINE FORM -->
+            <StackPanel Spacing="10" IsVisible="{Binding IsOfflineSelected}">
+                <StackPanel Spacing="5">
+                    <TextBlock Text="Игровой никнейм" FontSize="12.5" Foreground="#C4CDE6" />
+                    <TextBox Classes="dl-input"
+                             Classes.error="{Binding HasUsernameError}"
+                             Watermark="Например: DL_Player (3–16 символов, A-Z, 0-9, _)"
+                             Text="{Binding Username}" />
+                    <TextBlock Text="{Binding UsernameErrorText}"
+                               FontSize="11.5" Foreground="#FF5C7A"
+                               IsVisible="{Binding HasUsernameError}" />
+                </StackPanel>
+                <TextBlock Text="Пароль не требуется. Локальный UUID будет вычислен автоматически, а свой скин можно загрузить сразу после добавления."
+                           FontSize="11.5" Foreground="#8A93B0" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- 2. MICROSOFT FORM -->
+            <StackPanel Spacing="12" IsVisible="{Binding IsMicrosoftSelected}">
+                <CheckBox Content="Использовать Device Code Flow (вход по коду на microsoft.com/link)"
+                          IsChecked="{Binding UseMicrosoftDeviceFlow}"
+                          Foreground="#C4CDE6" />
+
+                <!-- Browser Native Flow (official Minecraft Launcher client_id) -->
+                <StackPanel Spacing="10" IsVisible="{Binding IsMicrosoftBrowserFlow}">
+                    <Button Classes="glass-btn"
+                            HorizontalAlignment="Stretch"
+                            Foreground="#4ADE80"
+                            Content="1. Открыть официальный вход Microsoft в браузере"
+                            Command="{Binding OpenMicrosoftBrowserLoginCommand}" />
+
+                    <StackPanel Spacing="5">
+                        <TextBlock Text="2. Вставьте ссылку перенаправления (nativeclient?code=...) или сам код:"
+                                   FontSize="12" Foreground="#C4CDE6" TextWrapping="Wrap" />
+                        <TextBox Classes="dl-input"
+                                 Classes.error="{Binding HasMicrosoftCodeError}"
+                                 Watermark="https://login.microsoftonline.com/common/oauth2/nativeclient?code=M.C..."
+                                 Text="{Binding MicrosoftAuthCode}" />
+                        <TextBlock Text="{Binding MicrosoftCodeErrorText}"
+                                   FontSize="11.5" Foreground="#FF5C7A"
+                                   IsVisible="{Binding HasMicrosoftCodeError}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Device Code Flow -->
+                <StackPanel Spacing="10" IsVisible="{Binding UseMicrosoftDeviceFlow}">
+                    <StackPanel Spacing="5">
+                        <TextBlock Text="Azure App Client ID (необязательно)" FontSize="12" Foreground="#8A93B0" />
+                        <TextBox Classes="dl-input"
+                                 Watermark="Оставьте пустым для стандартного Client ID"
+                                 Text="{Binding MicrosoftCustomClientId}" />
+                    </StackPanel>
+
+                    <Border Classes="glass-subcard"
+                            BorderBrush="#5538E1FF"
+                            IsVisible="{Binding HasDeviceCodePrompt}">
+                        <StackPanel Spacing="8" HorizontalAlignment="Center">
+                            <TextBlock Text="Введите этот код на странице Microsoft:"
+                                       FontSize="12" Foreground="#8A93B0" HorizontalAlignment="Center" />
+                            <SelectableTextBlock Text="{Binding DeviceUserCode}"
+                                                 FontSize="26"
+                                                 FontWeight="Black"
+                                                 LetterSpacing="3"
+                                                 Foreground="#38E1FF"
+                                                 HorizontalAlignment="Center" />
+                            <Button Classes="glass-btn"
+                                    Content="Открыть страницу подтверждения"
+                                    Command="{Binding OpenDeviceVerificationUrlCommand}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- 3. ELY.BY FORM -->
+            <StackPanel Spacing="10" IsVisible="{Binding IsElyBySelected}">
+                <CheckBox Content="Войти через OAuth2 в браузере (вместо логина/пароля)"
+                          IsChecked="{Binding UseElyOAuthFlow}"
+                          Foreground="#C4CDE6" />
+
+                <!-- Ely.by Direct Login + 2FA -->
+                <StackPanel Spacing="10" IsVisible="{Binding IsElyDirectFlow}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Никнейм или Email Ely.by" FontSize="12" Foreground="#C4CDE6" />
+                        <TextBox Classes="dl-input" Classes.error="{Binding HasUsernameError}"
+                                 Watermark="user@example.com или ник" Text="{Binding Username}" />
+                        <TextBlock Text="{Binding UsernameErrorText}"
+                                   FontSize="11.5" Foreground="#FF5C7A"
+                                   IsVisible="{Binding HasUsernameError}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Пароль" FontSize="12" Foreground="#C4CDE6" />
+                        <TextBox Classes="dl-input" Classes.error="{Binding HasPasswordError}"
+                                 PasswordChar="•" Watermark="••••••••" Text="{Binding Password}" />
+                        <TextBlock Text="{Binding PasswordErrorText}"
+                                   FontSize="11.5" Foreground="#FF5C7A"
+                                   IsVisible="{Binding HasPasswordError}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4" IsVisible="{Binding ShowTwoFactorField}">
+                        <TextBlock Text="Код 2FA (Google Authenticator / TOTP)" FontSize="12" Foreground="#38E1FF" FontWeight="SemiBold" />
+                        <TextBox Classes="dl-input" Watermark="6-значный код (например, 123456)" Text="{Binding TwoFactorCode}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Ely.by OAuth2 -->
+                <StackPanel Spacing="10" IsVisible="{Binding UseElyOAuthFlow}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Ely.by OAuth2 Client ID" FontSize="12" Foreground="#C4CDE6" />
+                        <TextBox Classes="dl-input" Watermark="client_id из панели разработчика Ely.by" Text="{Binding ElyOAuthClientId}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Ely.by OAuth2 Client Secret" FontSize="12" Foreground="#C4CDE6" />
+                        <TextBox Classes="dl-input" PasswordChar="•" Watermark="client_secret" Text="{Binding ElyOAuthClientSecret}" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- 4. CUSTOM AUTHLIB FORM -->
+            <StackPanel Spacing="10" IsVisible="{Binding IsCustomAuthlibSelected}">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="URL Authlib / Yggdrasil сервера" FontSize="12" Foreground="#C4CDE6" />
+                    <TextBox Classes="dl-input"
+                             Classes.error="{Binding HasServerUrlError}"
+                             Watermark="https://auth.myserver.com"
+                             Text="{Binding CustomServerUrl}" />
+                    <TextBlock Text="{Binding ServerUrlErrorText}"
+                               FontSize="11.5" Foreground="#FF5C7A"
+                               IsVisible="{Binding HasServerUrlError}" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Логин или Email" FontSize="12" Foreground="#C4CDE6" />
+                    <TextBox Classes="dl-input" Classes.error="{Binding HasUsernameError}"
+                             Watermark="Логин на сервере" Text="{Binding Username}" />
+                    <TextBlock Text="{Binding UsernameErrorText}"
+                               FontSize="11.5" Foreground="#FF5C7A"
+                               IsVisible="{Binding HasUsernameError}" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Пароль" FontSize="12" Foreground="#C4CDE6" />
+                    <TextBox Classes="dl-input" Classes.error="{Binding HasPasswordError}"
+                             PasswordChar="•" Watermark="••••••••" Text="{Binding Password}" />
+                    <TextBlock Text="{Binding PasswordErrorText}"
+                               FontSize="11.5" Foreground="#FF5C7A"
+                               IsVisible="{Binding HasPasswordError}" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Status / Progress -->
+            <StackPanel Spacing="6" IsVisible="{Binding IsBusy}">
+                <ProgressBar Classes="dl-progress" IsIndeterminate="True" />
+                <TextBlock Text="{Binding StatusMessage}"
+                           FontSize="12"
+                           Foreground="#38E1FF"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Error Banner -->
+            <Border Background="#28FF5C7A"
+                    BorderBrush="#77FF5C7A"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="12,9"
+                    IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding ErrorMessage}"
+                           FontSize="12.5"
+                           Foreground="#FFB3C1"
+                           TextWrapping="Wrap" />
+            </Border>
+
+            <!-- Footer Actions -->
+            <Grid ColumnDefinitions="*,10,Auto" Margin="0,4,0,0">
+                <Button Grid.Column="0"
+                        Classes="play-cta"
+                        Height="44"
+                        FontSize="14"
+                        HorizontalAlignment="Stretch"
+                        IsEnabled="{Binding !IsBusy}"
+                        Content="{Binding SubmitButtonText}"
+                        Command="{Binding SubmitCommand}" />
+                <Button Grid.Column="2"
+                        Classes="glass-btn"
+                        Height="44"
+                        Padding="20,0"
+                        Content="Отмена"
+                        Command="{Binding CancelCommand}" />
+            </Grid>
+        </StackPanel>
+    </Border>
+</Window>

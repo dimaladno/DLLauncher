@@ -1,0 +1,107 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="using:DLLauncher.Services"
+             xmlns:controls="using:DLLauncher.Controls"
+             xmlns:conv="using:DLLauncher.Converters"
+             x:Name="AccountCardRoot"
+             x:Class="DLLauncher.Controls.AccountCard"
+             x:DataType="services:AccountItemState">
+
+    <Border Classes="account-card" Classes.active="{Binding IsPrimary}">
+        <Grid ColumnDefinitions="Auto,14,*,12,Auto">
+
+            <!-- Left: Crisp Skin Head Avatar + Primary Active Dot -->
+            <Panel Grid.Column="0" Width="48" Height="48" VerticalAlignment="Center">
+                <controls:SkinHeadAvatarControl Width="46" Height="46"
+                                                CornerRadius="11"
+                                                SkinBytes="{Binding SkinBytes}"
+                                                FallbackInitials="{Binding AvatarInitials}" />
+                <Border Width="13" Height="13" CornerRadius="999"
+                        Background="#4ADE80"
+                        BorderBrush="#0B0E1A" BorderThickness="2"
+                        HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                        IsVisible="{Binding IsPrimary}" />
+            </Panel>
+
+            <!-- Center: Username, Type Badge, UUID, Status / Error / Refresh Progress -->
+            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="3">
+                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Username}"
+                               FontSize="15.5" FontWeight="Bold" Foreground="#E8ECF7"
+                               Margin="0,0,8,2" VerticalAlignment="Center" />
+
+                    <Border CornerRadius="999" Padding="8,2" Background="#24FFFFFF" Margin="0,0,6,2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding TypeDisplayName}"
+                                   FontSize="10.5" FontWeight="Bold"
+                                   Foreground="{Binding Type, Converter={x:Static conv:LauncherConverters.AccountTypeToBrush}}" />
+                    </Border>
+
+                    <Border Classes="badge" Padding="8,2" Margin="0,0,6,2"
+                            IsVisible="{Binding IsPrimary}" VerticalAlignment="Center">
+                        <TextBlock Text="Выбран" FontSize="10.5" FontWeight="Bold" Foreground="#4ADE80" />
+                    </Border>
+                </WrapPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock Text="{Binding ShortUuid, StringFormat='UUID: {0}'}"
+                               FontFamily="{StaticResource DlFontMono}"
+                               FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding StatusLabel}"
+                               FontSize="11.5" FontWeight="SemiBold"
+                               Foreground="#6EE7B7"
+                               IsVisible="{Binding !HasError}" />
+                    <TextBlock Text="{Binding StatusLabel}"
+                               FontSize="11.5" FontWeight="SemiBold"
+                               Foreground="#FF5C7A"
+                               IsVisible="{Binding HasError}" />
+                </StackPanel>
+
+                <TextBlock Text="{Binding AuthServerUrl}"
+                           FontSize="10.5" Foreground="#7A84A3"
+                           TextTrimming="CharacterEllipsis"
+                           IsVisible="{Binding AuthServerUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <TextBlock Text="{Binding ErrorDetail}"
+                           FontSize="11.5" Foreground="#FF8FA3"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding HasError}" />
+
+                <ProgressBar Classes="dl-progress" IsIndeterminate="True" Height="3" Margin="0,3,0,0"
+                             IsVisible="{Binding IsRefreshing}" />
+            </StackPanel>
+
+            <!-- Right: Quick Account Actions -->
+            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button Classes="play-cta"
+                        Height="34" MinWidth="92" Padding="14,0" FontSize="12"
+                        Content="Выбрать"
+                        IsVisible="{Binding !IsPrimary}"
+                        Command="{Binding #AccountCardRoot.SelectCommand}"
+                        CommandParameter="{Binding}" />
+
+                <Button Classes="glass-btn"
+                        Height="34" Padding="12,0" FontSize="12"
+                        Foreground="#38E1FF"
+                        Content="Скин"
+                        Command="{Binding #AccountCardRoot.SkinCommand}"
+                        CommandParameter="{Binding}" />
+
+                <Button Classes="glass-btn"
+                        Height="34" Padding="12,0" FontSize="12"
+                        Content="Обновить"
+                        IsEnabled="{Binding !IsRefreshing}"
+                        ToolTip.Tip="Проверить токен и обновить скин"
+                        Command="{Binding #AccountCardRoot.RefreshCommand}"
+                        CommandParameter="{Binding}" />
+
+                <Button Classes="glass-btn"
+                        Height="34" Padding="10,0" FontSize="12"
+                        Foreground="#FF5C7A"
+                        Content="✕"
+                        ToolTip.Tip="Удалить аккаунт"
+                        Command="{Binding #AccountCardRoot.DeleteCommand}"
+                        CommandParameter="{Binding}" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

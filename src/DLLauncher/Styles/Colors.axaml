@@ -1,0 +1,34 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Core DL Launcher Cosmic Palette -->
+    <Color x:Key="DlBgTopColor">#0B0E1A</Color>
+    <Color x:Key="DlBgBottomColor">#151A2E</Color>
+    <Color x:Key="DlCardColor">#D91C2238</Color>
+    <Color x:Key="DlCardElevatedColor">#E6242B45</Color>
+    <Color x:Key="DlAccent1Color">#7B5CFF</Color>
+    <Color x:Key="DlAccent2Color">#38E1FF</Color>
+    <Color x:Key="DlTextPrimaryColor">#E8ECF7</Color>
+    <Color x:Key="DlTextSecondaryColor">#8A93B0</Color>
+    <Color x:Key="DlSuccessColor">#4ADE80</Color>
+    <Color x:Key="DlErrorColor">#FF5C7A</Color>
+    <Color x:Key="DlWarningColor">#FBBF24</Color>
+    <Color x:Key="DlGlassBorderColor">#29FFFFFF</Color>
+    <Color x:Key="DlGlassHighlightColor">#14FFFFFF</Color>
+    <Color x:Key="DlSurfaceInputColor">#A6101526</Color>
+
+    <!-- Static Semantic Brushes -->
+    <SolidColorBrush x:Key="DlTextPrimaryBrush" Color="{StaticResource DlTextPrimaryColor}" />
+    <SolidColorBrush x:Key="DlTextSecondaryBrush" Color="{StaticResource DlTextSecondaryColor}" />
+    <SolidColorBrush x:Key="DlSuccessBrush" Color="{StaticResource DlSuccessColor}" />
+    <SolidColorBrush x:Key="DlErrorBrush" Color="{StaticResource DlErrorColor}" />
+    <SolidColorBrush x:Key="DlWarningBrush" Color="{StaticResource DlWarningColor}" />
+    <SolidColorBrush x:Key="DlGlassBorderBrush" Color="{StaticResource DlGlassBorderColor}" />
+    <SolidColorBrush x:Key="DlGlassHighlightBrush" Color="{StaticResource DlGlassHighlightColor}" />
+    <SolidColorBrush x:Key="DlSurfaceInputBrush" Color="{StaticResource DlSurfaceInputColor}" />
+
+    <SolidColorBrush x:Key="DlSuccessSoftBrush" Color="#244ADE80" />
+    <SolidColorBrush x:Key="DlErrorSoftBrush" Color="#28FF5C7A" />
+    <SolidColorBrush x:Key="DlWarningSoftBrush" Color="#28FBBF24" />
+
+</ResourceDictionary>

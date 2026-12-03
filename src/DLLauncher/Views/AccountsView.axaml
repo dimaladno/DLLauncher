@@ -1,0 +1,104 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DLLauncher.ViewModels"
+             xmlns:services="using:DLLauncher.Services"
+             xmlns:controls="using:DLLauncher.Controls"
+             x:Name="AccountsRoot"
+             x:Class="DLLauncher.Views.AccountsView"
+             x:DataType="vm:AccountsViewModel">
+
+    <Grid RowDefinitions="Auto,14,*" Margin="22,18,22,18">
+
+        <!-- TOP HEADER + SEARCH + TYPE FILTERS + ADD BUTTON -->
+        <Border Grid.Row="0" Classes="glass-card" Padding="18">
+            <StackPanel Spacing="14">
+                <Grid ColumnDefinitions="*,14,Auto">
+                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                        <TextBlock Text="Аккаунты Minecraft" Classes="h1" />
+                        <TextBlock Text="Управляйте профилями Offline, Microsoft, Ely.by и кастомными Authlib-серверами"
+                                   Classes="caption" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <Button Classes="glass-btn"
+                                Height="42"
+                                Padding="14,0"
+                                Content="Гардероб скинов"
+                                Command="{Binding OpenSkinsSectionCommand}" />
+                        <Button Classes="play-cta"
+                                Height="42"
+                                MinWidth="185"
+                                Padding="18,0"
+                                FontSize="13.5"
+                                Content="+ Добавить аккаунт"
+                                Command="{Binding AddAccountCommand}" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid ColumnDefinitions="*,14,Auto">
+                    <TextBox Grid.Column="0"
+                             Classes="dl-input"
+                             Watermark="Поиск по нику..."
+                             Text="{Binding SearchQuery}" />
+
+                    <WrapPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Classes="chip-btn" Classes.active="{Binding IsFilterAll}" Margin="0,0,6,0"
+                                Content="Все" Command="{Binding SetFilterCommand}" CommandParameter="All" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsFilterMicrosoft}" Margin="0,0,6,0"
+                                Content="Microsoft" Command="{Binding SetFilterCommand}" CommandParameter="Microsoft" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsFilterElyBy}" Margin="0,0,6,0"
+                                Content="Ely.by" Command="{Binding SetFilterCommand}" CommandParameter="ElyBy" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsFilterAuthlib}" Margin="0,0,6,0"
+                                Content="Authlib" Command="{Binding SetFilterCommand}" CommandParameter="CustomAuthlib" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsFilterOffline}"
+                                Content="Офлайн" Command="{Binding SetFilterCommand}" CommandParameter="Offline" />
+                    </WrapPanel>
+                </Grid>
+
+                <!-- Global error banner (e.g., server unreachable / token expired) -->
+                <Border Background="#28FF5C7A"
+                        BorderBrush="#77FF5C7A"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="12,9"
+                        IsVisible="{Binding Store.GlobalError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <Grid ColumnDefinitions="*,12,Auto,6,Auto">
+                        <TextBlock Grid.Column="0" Text="{Binding Store.GlobalError}"
+                                   Foreground="#FFB3C1" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <Button Grid.Column="2" Classes="glass-btn" Padding="10,4" FontSize="11.5"
+                                Content="Повторить" Command="{Binding ReloadAccountsCommand}" />
+                        <Button Grid.Column="4" Classes="glass-btn" Padding="10,4" FontSize="11.5"
+                                Content="✕" Command="{Binding DismissGlobalErrorCommand}" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- ACCOUNT CARDS LIST + SKELETON LOADING -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="10">
+
+                <!-- Shimmer Skeleton Loading State -->
+                <StackPanel Spacing="10" IsVisible="{Binding Store.IsLoadingAccounts}">
+                    <controls:SkeletonBox Height="74" />
+                    <controls:SkeletonBox Height="74" />
+                    <controls:SkeletonBox Height="74" />
+                </StackPanel>
+
+                <!-- Real Account Cards -->
+                <ItemsControl ItemsSource="{Binding FilteredAccounts}"
+                              IsVisible="{Binding !Store.IsLoadingAccounts}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="services:AccountItemState">
+                            <controls:AccountCard Margin="0,0,0,10"
+                                                  SelectCommand="{Binding #AccountsRoot.((vm:AccountsViewModel)DataContext).SelectAccountCommand}"
+                                                  SkinCommand="{Binding #AccountsRoot.((vm:AccountsViewModel)DataContext).OpenSkinForAccountCommand}"
+                                                  RefreshCommand="{Binding #AccountsRoot.((vm:AccountsViewModel)DataContext).RefreshAccountCommand}"
+                                                  DeleteCommand="{Binding #AccountsRoot.((vm:AccountsViewModel)DataContext).DeleteAccountCommand}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

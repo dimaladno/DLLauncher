@@ -1,0 +1,53 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Dynamic Theme Resources (updated live by ThemeService on seasonal / light-dark theme switch) -->
+    <Color x:Key="ThemeBgTopColor">#0B0E1A</Color>
+    <Color x:Key="ThemeBgBottomColor">#151A2E</Color>
+    <Color x:Key="ThemeAccentPrimaryColor">#7B5CFF</Color>
+    <Color x:Key="ThemeAccentSecondaryColor">#38E1FF</Color>
+
+    <SolidColorBrush x:Key="ThemeAccentPrimaryBrush" Color="#7B5CFF" />
+    <SolidColorBrush x:Key="ThemeAccentSecondaryBrush" Color="#38E1FF" />
+    <SolidColorBrush x:Key="ThemeCardGlassBrush" Color="#D91C2238" />
+    <SolidColorBrush x:Key="ThemeCardElevatedBrush" Color="#E6242C47" />
+    <SolidColorBrush x:Key="ThemeAccentSoftBrush" Color="#2C7B5CFF" />
+    <SolidColorBrush x:Key="ThemeAccentBorderBrush" Color="#667B5CFF" />
+    <SolidColorBrush x:Key="ThemeCyanSoftBrush" Color="#2838E1FF" />
+
+    <!-- Semantic Surface & Typography Tokens -->
+    <SolidColorBrush x:Key="ThemeTextPrimaryBrush" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="ThemeTextSecondaryBrush" Color="#94A3B8" />
+    <SolidColorBrush x:Key="ThemeTopBarBrush" Color="#CC0F1117" />
+    <SolidColorBrush x:Key="ThemeSidebarBrush" Color="#B30F1117" />
+    <SolidColorBrush x:Key="ThemeStatusBarBrush" Color="#D40B0E14" />
+    <SolidColorBrush x:Key="ThemeSurfaceInputBrush" Color="#BA161B26" />
+    <SolidColorBrush x:Key="ThemeSurfaceBorderBrush" Color="#28FFFFFF" />
+    <SolidColorBrush x:Key="ThemeSubCardBrush" Color="#A6161B26" />
+    <SolidColorBrush x:Key="ThemeToastBrush" Color="#F2121620" />
+
+    <LinearGradientBrush x:Key="ThemeBackgroundBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#0B0E1A" Offset="0" />
+        <GradientStop Color="#151A2E" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="ThemePlayGradientBrush" StartPoint="0%,50%" EndPoint="100%,50%">
+        <GradientStop Color="#7B5CFF" Offset="0" />
+        <GradientStop Color="#38E1FF" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="ThemeNavActiveGradientBrush" StartPoint="0%,50%" EndPoint="100%,50%">
+        <GradientStop Color="#427B5CFF" Offset="0" />
+        <GradientStop Color="#0E38E1FF" Offset="1" />
+    </LinearGradientBrush>
+
+    <Thickness x:Key="ThemeCardPadding">18</Thickness>
+    <x:Double x:Key="ThemeSectionSpacing">14</x:Double>
+
+    <!-- Dynamic Font Family Tokens (updated live by ThemeService.ApplyFontPreset) -->
+    <FontFamily x:Key="ThemeDisplayFont">avares://DLLauncher/Assets/Fonts#Unbounded, Inter, sans-serif</FontFamily>
+    <FontFamily x:Key="ThemeHeadingFont">avares://DLLauncher/Assets/Fonts#Manrope, Inter, sans-serif</FontFamily>
+    <FontFamily x:Key="ThemeUiFont">avares://DLLauncher/Assets/Fonts#Manrope, Inter, sans-serif</FontFamily>
+    <FontFamily x:Key="ThemeMonoFont">avares://DLLauncher/Assets/Fonts#JetBrains Mono, Consolas, monospace</FontFamily>
+
+</ResourceDictionary>

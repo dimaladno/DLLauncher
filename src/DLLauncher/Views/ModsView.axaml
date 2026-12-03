@@ -1,0 +1,208 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DLLauncher.ViewModels"
+             xmlns:models="using:DLLauncher.Models"
+             xmlns:controls="using:DLLauncher.Controls"
+             xmlns:conv="using:DLLauncher.Converters"
+             x:Name="ModsRoot"
+             x:Class="DLLauncher.Views.ModsView"
+             x:DataType="vm:ModsViewModel"
+             DragDrop.AllowDrop="True">
+
+    <Grid RowDefinitions="Auto,10,*" Margin="16,14,16,14">
+
+        <!-- Compact Header + Content Tabs (Catalog without browser/archives + Installed) -->
+        <Border Grid.Row="0" Classes="glass-card" Padding="14">
+            <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="Моды без браузера и архивов" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" />
+                        <ComboBox Classes="dl-combo" MinWidth="175" Padding="9,4"
+                                  ItemsSource="{Binding Profiles}" SelectedItem="{Binding ActiveProfile}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="models:LaunchProfile">
+                                    <TextBlock Text="{Binding Name}" FontSize="12" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="7">
+                        <Button Classes="play-cta" Height="34" MinWidth="0" Padding="14,0" FontSize="12"
+                                ToolTip.Tip="Установить Sodium + Lithium + Iris + Fabric API (или Embeddium для Forge)"
+                                Command="{Binding InstallFpsBoostPackCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Width="13" Height="13" Data="M7 2v11h3v9l7-12h-4l4-8z" />
+                                <TextBlock Text="1-клик FPS-пак" FontWeight="Bold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="glass-btn" Padding="11,6" FontSize="12"
+                                Content="Папка mods" Command="{Binding OpenModsFolderCommand}" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Mode & Content-Type Strip -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <WrapPanel Grid.Column="0" Orientation="Horizontal">
+                        <Button Classes="chip-btn" Classes.active="{Binding IsBrowseTab}" Padding="11,5" Margin="0,0,6,0"
+                                Content="Каталог (1 клик)" Command="{Binding SwitchTabCommand}" CommandParameter="browse" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsInstalledTab}" Padding="11,5" Margin="0,0,12,0"
+                                Content="Установленные" Command="{Binding SwitchTabCommand}" CommandParameter="installed" />
+
+                        <Button Classes="chip-btn" Classes.active="{Binding IsModType}" Padding="10,4" Margin="0,0,5,0"
+                                IsVisible="{Binding IsBrowseTab}"
+                                Content="Моды" Command="{Binding SelectContentTypeCommand}" CommandParameter="Mod" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsResourcePackType}" Padding="10,4" Margin="0,0,5,0"
+                                IsVisible="{Binding IsBrowseTab}"
+                                Content="Ресурспаки" Command="{Binding SelectContentTypeCommand}" CommandParameter="ResourcePack" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsShaderType}" Padding="10,4" Margin="0,0,5,0"
+                                IsVisible="{Binding IsBrowseTab}"
+                                Content="Шейдеры" Command="{Binding SelectContentTypeCommand}" CommandParameter="Shader" />
+                    </WrapPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" IsVisible="{Binding IsBrowseTab}">
+                        <Button Classes="chip-btn" Classes.active="{Binding IsModrinthSelected}" Padding="9,4" FontSize="11.5"
+                                Content="Modrinth" Command="{Binding SelectSourceCommand}" CommandParameter="Modrinth" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsCurseForgeSelected}" Padding="9,4" FontSize="11.5"
+                                Content="CurseForge" Command="{Binding SelectSourceCommand}" CommandParameter="CurseForge" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- BODY -->
+        <Grid Grid.Row="2">
+
+            <!-- 1-CLICK CATALOG (Default — Zero browser, auto-installs dependencies!) -->
+            <Grid RowDefinitions="Auto,Auto,*" IsVisible="{Binding IsBrowseTab}">
+                <Border Grid.Row="0" Classes="glass-card" Padding="12" Margin="0,0,0,10">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,10,Auto">
+                            <TextBox Grid.Column="0" Classes="dl-input" Padding="10,6"
+                                     Watermark="Найти мод, ресурспак или шейдер (Sodium, JEI, Create, BSL, Complementary)..."
+                                     Text="{Binding SearchQuery}" />
+                            <Button Grid.Column="2" Classes="glass-btn" Padding="16,6"
+                                    Content="Найти" Command="{Binding SearchOnlineModsCommand}" />
+                        </Grid>
+
+                        <WrapPanel Orientation="Horizontal">
+                            <Button Classes="chip-btn" Classes.active="{Binding IsCatAll}" Padding="9,3" Margin="0,0,5,0" FontSize="11.5"
+                                    Content="Популярное" Command="{Binding SelectCategoryCommand}" CommandParameter="all" />
+                            <Button Classes="chip-btn" Classes.active="{Binding IsCatOpt}" Padding="9,3" Margin="0,0,5,0" FontSize="11.5"
+                                    Content="Оптимизация" Command="{Binding SelectCategoryCommand}" CommandParameter="optimization" />
+                            <Button Classes="chip-btn" Classes.active="{Binding IsCatAdv}" Padding="9,3" Margin="0,0,5,0" FontSize="11.5"
+                                    Content="Приключения" Command="{Binding SelectCategoryCommand}" CommandParameter="adventure" />
+                            <Button Classes="chip-btn" Classes.active="{Binding IsCatTech}" Padding="9,3" Margin="0,0,5,0" FontSize="11.5"
+                                    Content="Технологии" Command="{Binding SelectCategoryCommand}" CommandParameter="technology" />
+                            <Button Classes="chip-btn" Classes.active="{Binding IsCatMagic}" Padding="9,3" Margin="0,0,5,0" FontSize="11.5"
+                                    Content="Магия" Command="{Binding SelectCategoryCommand}" CommandParameter="magic" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Grid.Row="1" Text="{Binding StatusMessage}" FontSize="12" Foreground="#4ADE80" Margin="4,0,0,8"
+                           IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                    <Grid>
+                        <StackPanel Spacing="8" IsVisible="{Binding IsSearching}">
+                            <controls:SkeletonBox Height="68" />
+                            <controls:SkeletonBox Height="68" />
+                            <controls:SkeletonBox Height="68" />
+                        </StackPanel>
+
+                        <ItemsControl ItemsSource="{Binding SearchResults}" IsVisible="{Binding !IsSearching}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:RemoteModItem">
+                                    <Border Classes="glass-card" Padding="12" Margin="0,0,0,8">
+                                        <Grid ColumnDefinitions="*,12,Auto">
+                                            <StackPanel Grid.Column="0" Spacing="3">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Text="{Binding Title}" FontSize="14.5" FontWeight="Bold" />
+                                                    <TextBlock Text="{Binding Author, StringFormat='by {0}'}" FontSize="11.5" Foreground="#8A93B0" VerticalAlignment="Center" />
+                                                    <Border Classes="badge" Padding="7,1">
+                                                        <TextBlock Text="{Binding FormattedDownloads, StringFormat='⬇ {0}'}" FontSize="10.5" Foreground="#4ADE80" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Description}" FontSize="12" Foreground="#B3BCD6" TextWrapping="Wrap" MaxLines="2" />
+                                            </StackPanel>
+
+                                            <Button Grid.Column="2" Classes="glass-btn" Padding="14,7" VerticalAlignment="Center"
+                                                    Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
+                                                    Content="Установить"
+                                                    Command="{Binding #ModsRoot.((vm:ModsViewModel)DataContext).InstallRemoteModCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- INSTALLED MODS TAB -->
+            <ScrollViewer IsVisible="{Binding IsInstalledTab}" VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="10">
+                    <Border Background="#5518213D" BorderBrush="{DynamicResource ThemeAccentBorderBrush}"
+                            BorderThickness="1.2" CornerRadius="12" Padding="12">
+                        <TextBlock Text="{Binding Loc.ModsDropHint}" HorizontalAlignment="Center" FontSize="12" Foreground="#C7D0EA" />
+                    </Border>
+
+                    <Border Classes="glass-card" Padding="12" BorderBrush="#66FBBF24" IsVisible="{Binding HasWarnings}">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding Loc.CompatibilityWarnings}" FontWeight="Bold" Foreground="#FBBF24" FontSize="13" />
+                            <ItemsControl ItemsSource="{Binding Warnings}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:ModDependencyWarning">
+                                        <TextBlock Text="{Binding Message}" FontSize="12" Foreground="#FDE68A" TextWrapping="Wrap" Margin="0,2" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="glass-card" Padding="12">
+                        <ItemsControl ItemsSource="{Binding InstalledMods}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:InstalledMod">
+                                    <Border Classes="glass-subcard" Margin="0,0,0,7" Padding="10"
+                                            Opacity="{Binding IsEnabled, Converter={x:Static conv:LauncherConverters.BoolToOpacity}}">
+                                        <Grid ColumnDefinitions="*,10,Auto,8,Auto">
+                                            <StackPanel Grid.Column="0" Spacing="2">
+                                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" />
+                                                    <Border Classes="badge" Padding="6,1">
+                                                        <TextBlock Text="{Binding LoaderLabel}" FontSize="10" Foreground="#38E1FF" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding FormattedSize}" FontSize="11" Foreground="#7A84A3" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding FileName}" FontSize="11" Foreground="#7A84A3" />
+                                            </StackPanel>
+
+                                            <Button Grid.Column="2" Classes="glass-btn" Padding="10,5" FontSize="12"
+                                                    Command="{Binding #ModsRoot.((vm:ModsViewModel)DataContext).ToggleModCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <Ellipse Width="7" Height="7" Fill="#4ADE80" IsVisible="{Binding IsEnabled}" />
+                                                    <Ellipse Width="7" Height="7" Fill="#8A93B0" IsVisible="{Binding !IsEnabled}" />
+                                                    <TextBlock Text="Вкл" IsVisible="{Binding IsEnabled}" />
+                                                    <TextBlock Text="Выкл" IsVisible="{Binding !IsEnabled}" />
+                                                </StackPanel>
+                                            </Button>
+
+                                            <Button Grid.Column="4" Classes="glass-btn" Padding="10,5" FontSize="12" Foreground="#FF5C7A"
+                                                    Content="Удалить"
+                                                    Command="{Binding #ModsRoot.((vm:ModsViewModel)DataContext).DeleteModCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

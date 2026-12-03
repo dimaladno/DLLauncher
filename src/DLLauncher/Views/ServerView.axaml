@@ -1,0 +1,183 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DLLauncher.ViewModels"
+             xmlns:models="using:DLLauncher.Models"
+             xmlns:conv="using:DLLauncher.Converters"
+             x:Class="DLLauncher.Views.ServerView"
+             x:DataType="vm:ServerViewModel">
+
+    <Grid RowDefinitions="Auto,*" Margin="22,18,22,22">
+
+        <!-- Header -->
+        <Border Grid.Row="0" Classes="glass-card" Padding="18" Margin="0,0,0,16">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding Loc.ServerTitle}" Classes="h1" />
+                    <TextBlock Text="{Binding Loc.ServerSubtitle}" Classes="caption" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Border Classes="badge" Padding="12,5">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Ellipse Width="8" Height="8"
+                                     Fill="{Binding Status, Converter={x:Static conv:LauncherConverters.ServerStatusToBrush}}" />
+                            <TextBlock Text="{Binding StatusLabel}" FontWeight="SemiBold" FontSize="12.5" />
+                        </StackPanel>
+                    </Border>
+                    <Button Classes="glass-btn" Content="Папка сервера" Command="{Binding OpenServerFolderCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Two-Column Workspace: Create/Configure Left, Console & Controls Right -->
+        <Grid Grid.Row="1" ColumnDefinitions="360,16,*">
+
+            <!-- Left Column: Create & Configure Server -->
+            <Border Grid.Column="0" Classes="glass-card" Padding="18">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="{Binding Loc.CreateServer}" Classes="h2" />
+
+                        <StackPanel Spacing="5" IsVisible="{Binding SavedServers.Count, Converter={x:Static conv:LauncherConverters.IntGreaterThanZero}}">
+                            <TextBlock Text="Сохранённые серверы" FontSize="12" Foreground="#8A93B0" />
+                            <ComboBox Classes="dl-combo"
+                                      HorizontalAlignment="Stretch"
+                                      ItemsSource="{Binding SavedServers}"
+                                      SelectedItem="{Binding SelectedServer}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:LocalServerConfig">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Название сервера" FontSize="12" Foreground="#8A93B0" />
+                            <TextBox Classes="dl-input" Text="{Binding ServerName}" />
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,10,*">
+                            <StackPanel Grid.Column="0" Spacing="5">
+                                <TextBlock Text="Версия MC" FontSize="12" Foreground="#8A93B0" />
+                                <ComboBox Classes="dl-combo"
+                                          HorizontalAlignment="Stretch"
+                                          ItemsSource="{Binding AvailableMcVersions}"
+                                          SelectedItem="{Binding SelectedMcVersion}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Spacing="5">
+                                <TextBlock Text="Загрузчик" FontSize="12" Foreground="#8A93B0" />
+                                <ComboBox Classes="dl-combo"
+                                          HorizontalAlignment="Stretch"
+                                          ItemsSource="{Binding ServerLoaders}"
+                                          SelectedItem="{Binding SelectedLoader}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Spacing="5">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Память RAM" FontSize="12" Foreground="#8A93B0" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding RamMb, Converter={x:Static conv:LauncherConverters.RamMbToGbLabel}}"
+                                           FontSize="12"
+                                           FontWeight="Bold"
+                                           Foreground="#38E1FF" />
+                            </Grid>
+                            <Slider Classes="dl-slider"
+                                    Minimum="1024"
+                                    Maximum="12288"
+                                    TickFrequency="512"
+                                    IsSnapToTickEnabled="True"
+                                    Value="{Binding RamMb}" />
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,10,*">
+                            <StackPanel Grid.Column="0" Spacing="5">
+                                <TextBlock Text="Порт" FontSize="12" Foreground="#8A93B0" />
+                                <NumericUpDown Value="{Binding Port, Converter={x:Static conv:LauncherConverters.IntToDecimal}}" Minimum="1024" Maximum="65535" FormatString="0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="5">
+                                <TextBlock Text="Макс. игроков" FontSize="12" Foreground="#8A93B0" />
+                                <NumericUpDown Value="{Binding MaxPlayers, Converter={x:Static conv:LauncherConverters.IntToDecimal}}" Minimum="1" Maximum="200" FormatString="0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="MOTD (описание)" FontSize="12" Foreground="#8A93B0" />
+                            <TextBox Classes="dl-input" Text="{Binding Motd}" />
+                        </StackPanel>
+
+                        <CheckBox Content="Лицензионный режим (online-mode)" IsChecked="{Binding OnlineMode}" />
+                        <CheckBox Content="Принять Minecraft EULA (eula.txt = true)" IsChecked="{Binding AcceptEula}" Foreground="#4ADE80" />
+
+                        <Button Classes="play-cta"
+                                Height="44"
+                                FontSize="14"
+                                HorizontalAlignment="Stretch"
+                                Content="{Binding Loc.CreateServer}"
+                                Command="{Binding CreateServerCommand}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- Right Column: Controls + Live Log Console -->
+            <Border Grid.Column="2" Classes="glass-card" Padding="18">
+                <Grid RowDefinitions="Auto,12,*,12,Auto">
+                    <!-- Controls Bar -->
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Loc.ServerConsole}" Classes="h2" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button Classes="glass-btn"
+                                    Foreground="#4ADE80"
+                                    Content="{Binding Loc.StartServer}"
+                                    IsEnabled="{Binding CanStart}"
+                                    Command="{Binding StartServerCommand}" />
+                            <Button Classes="glass-btn"
+                                    Foreground="#FF5C7A"
+                                    Content="{Binding Loc.StopServer}"
+                                    IsEnabled="{Binding CanStop}"
+                                    Command="{Binding StopServerCommand}" />
+                            <Button Classes="glass-btn"
+                                    Foreground="#38E1FF"
+                                    Content="{Binding Loc.RestartServer}"
+                                    IsEnabled="{Binding CanStop}"
+                                    Command="{Binding RestartServerCommand}" />
+                            <Button Classes="glass-btn"
+                                    Content="Очистить"
+                                    Command="{Binding ClearConsoleCommand}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Live Console Output -->
+                    <TextBox Grid.Row="2"
+                             x:Name="ServerConsoleBox"
+                             Text="{Binding ConsoleLog}"
+                             IsReadOnly="True"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             FontFamily="Consolas, Cascadia Mono, monospace"
+                             FontSize="12"
+                             Background="#D9090D18"
+                             BorderBrush="#24FFFFFF"
+                             CornerRadius="12"
+                             Padding="12"
+                             Foreground="#C7D4F2" />
+
+                    <!-- Command Input Bar -->
+                    <Grid Grid.Row="4" ColumnDefinitions="*,10,Auto">
+                        <TextBox Grid.Column="0"
+                                 Classes="dl-input"
+                                 Watermark="Команда сервера (например: op DL, say Привет, list)..."
+                                 Text="{Binding CommandInput}"
+                                 KeyDown="OnCommandKeyDown" />
+                        <Button Grid.Column="2"
+                                Classes="glass-btn"
+                                Content="{Binding Loc.SendCommand}"
+                                Command="{Binding SendCommandCommand}" />
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

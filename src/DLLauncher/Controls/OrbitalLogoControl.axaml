@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="DLLauncher.Controls.OrbitalLogoControl"
+             Width="40"
+             Height="40">
+    <!-- Pure vector recreation of DL_logo.svg for crisp rendering at any DPI -->
+    <Viewbox Stretch="Uniform">
+        <Canvas Width="256" Height="256">
+            <Path Data="M72,56 C52,96 58,154 96,184 C128,210 178,204 206,170 C184,182 146,184 122,162 C94,136 92,88 112,56 Z"
+                  Opacity="0.92">
+                <Path.Fill>
+                    <LinearGradientBrush StartPoint="100%,0%" EndPoint="0%,100%">
+                        <GradientStop Color="#34D399" Offset="0" />
+                        <GradientStop Color="#0D9488" Offset="0.55" />
+                        <GradientStop Color="#115E59" Offset="1" />
+                    </LinearGradientBrush>
+                </Path.Fill>
+            </Path>
+
+            <Path Data="M84,48 C144,34 206,66 206,118 C206,162 162,188 114,174 C146,168 172,146 172,118 C172,86 136,68 90,82 Z">
+                <Path.Fill>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                        <GradientStop Color="#67E8F9" Offset="0" />
+                        <GradientStop Color="#34D399" Offset="0.45" />
+                        <GradientStop Color="#0D9488" Offset="1" />
+                    </LinearGradientBrush>
+                </Path.Fill>
+            </Path>
+
+            <Path Data="M92,52 C142,42 196,70 198,116"
+                  Stroke="#ECFEFF"
+                  StrokeThickness="2.6"
+                  StrokeLineCap="Round"
+                  Opacity="0.8" />
+
+            <Path Data="M76,102 C74,142 96,174 134,186"
+                  Stroke="#A7F3D0"
+                  StrokeThickness="2.2"
+                  StrokeLineCap="Round"
+                  Opacity="0.75" />
+
+            <Border Canvas.Left="50" Canvas.Top="48" Width="14" Height="14" CornerRadius="2" Background="#67E8F9">
+                <Border.RenderTransform>
+                    <RotateTransform Angle="15" />
+                </Border.RenderTransform>
+            </Border>
+            <Border Canvas.Left="38" Canvas.Top="72" Width="9" Height="9" CornerRadius="1.5" Background="#34D399" />
+            <Border Canvas.Left="196" Canvas.Top="182" Width="13" Height="13" CornerRadius="2" Background="#34D399">
+                <Border.RenderTransform>
+                    <RotateTransform Angle="-12" />
+                </Border.RenderTransform>
+            </Border>
+            <Border Canvas.Left="214" Canvas.Top="164" Width="8" Height="8" CornerRadius="1.5" Background="#67E8F9" />
+            <Border Canvas.Left="182" Canvas.Top="202" Width="7" Height="7" CornerRadius="1" Background="#0D9488" />
+        </Canvas>
+    </Viewbox>
+</UserControl>

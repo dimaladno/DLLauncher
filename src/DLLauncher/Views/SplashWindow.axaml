@@ -1,0 +1,114 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DLLauncher.ViewModels"
+        xmlns:controls="using:DLLauncher.Controls"
+        x:Class="DLLauncher.Views.SplashWindow"
+        x:DataType="vm:SplashViewModel"
+        Width="520"
+        Height="320"
+        CanResize="False"
+        SystemDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="False"
+        Topmost="True"
+        Icon="avares://DLLauncher/Assets/dl-logo.ico"
+        Title="DL Launcher">
+
+    <Border CornerRadius="22"
+            ClipToBounds="True"
+            BorderBrush="#5534D399"
+            BorderThickness="1.2"
+            BoxShadow="0 18 48 0 #AA000000">
+        <Grid>
+            <!-- Atmospheric Winter Taiga animated backdrop -->
+            <controls:ParticleBackgroundControl SeasonalTheme="Winter"
+                                                AnimationsEnabled="True"
+                                                TargetFps="30" />
+
+            <!-- Subtle radial spotlight behind logo -->
+            <Border>
+                <Border.Background>
+                    <RadialGradientBrush Center="50%,38%" GradientOrigin="50%,38%" RadiusX="55%" RadiusY="55%">
+                        <GradientStop Color="#2C34D399" Offset="0" />
+                        <GradientStop Color="#000B0E1A" Offset="1" />
+                    </RadialGradientBrush>
+                </Border.Background>
+            </Border>
+
+            <!-- Content -->
+            <Grid RowDefinitions="*,Auto" Margin="34,26,34,26">
+                <StackPanel Grid.Row="0"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="8">
+
+                    <controls:OrbitalLogoControl Width="106"
+                                                 Height="106"
+                                                 HorizontalAlignment="Center" />
+
+                    <TextBlock Text="{Binding AppTitle}"
+                               FontSize="28"
+                               FontWeight="Black"
+                               LetterSpacing="0.8"
+                               HorizontalAlignment="Center"
+                               Foreground="#E8ECF7" />
+
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Center"
+                                Spacing="8">
+                        <TextBlock Text="{Binding AuthorSubtitle}"
+                                   FontSize="12.5"
+                                   Foreground="#8A93B0" />
+                        <TextBlock Text="•"
+                                   FontSize="12.5"
+                                   Foreground="#557B5CFF" />
+                        <TextBlock Text="{Binding VersionTag}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="#38E1FF" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Orbital Track Progress Bar -->
+                <StackPanel Grid.Row="1" Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding StatusMessage}"
+                                   FontSize="12"
+                                   Foreground="#A7B1CE" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding Progress, StringFormat='{}{0:F0}%'}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="#38E1FF" />
+                    </Grid>
+
+                    <!-- Orbital track outer capsule -->
+                    <Border Height="8"
+                            CornerRadius="4"
+                            Background="#24FFFFFF"
+                            BorderBrush="#2838E1FF"
+                            BorderThickness="1"
+                            ClipToBounds="True">
+                        <ProgressBar Minimum="0"
+                                     Maximum="100"
+                                     Value="{Binding Progress}"
+                                     Height="8"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     CornerRadius="4">
+                            <ProgressBar.Foreground>
+                                <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                                    <GradientStop Color="#7B5CFF" Offset="0" />
+                                    <GradientStop Color="#38E1FF" Offset="1" />
+                                </LinearGradientBrush>
+                            </ProgressBar.Foreground>
+                        </ProgressBar>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

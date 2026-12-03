@@ -1,0 +1,62 @@
+# Build & publish artifacts
+bin/
+obj/
+dist/
+dist_publish/
+build/
+out/
+publish/
+
+# JavaScript / Tooling (if present)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+
+# Secrets & local environment
+.env
+.env.local
+.env.*.local
+*.pfx
+*.key
+
+# Runtime game files, logs, caches, and user data
+logs/
+data/
+mods/
+versions/
+libraries/
+assets/objects/
+assets/indexes/
+saves/
+resourcepacks/
+shaderpacks/
+runtimes/
+servers/
+wardrobe/
+crash.log
+*.log
+*.tmp
+
+# Heavy binaries & installer packages
+*.exe
+*.dll
+*.pdb
+*.nupkg
+*.snupkg
+*.zip
+*.7z
+
+# Superseded draft branding
+branding/
+
+# IDE & OS clutter
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.user
+*.suo
+*.sln.docstates
+.DS_Store
+Thumbs.db
+desktop.ini

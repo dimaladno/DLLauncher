@@ -1,0 +1,342 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using DLLauncher.Models;
+using DLLauncher.Services;
+using DLLauncher.Services.Interfaces;
+
+namespace DLLauncher.ViewModels;
+
+public sealed partial class ModsViewModel : ViewModelBase
+{
+    private readonly ISettingsService _settings;
+    private readonly IModService _modService;
+    private readonly Action<string, string, WarningSeverity> _notify;
+    private CancellationTokenSource? _searchCts;
+
+    public ObservableCollection<LaunchProfile> Profiles { get; } = [];
+
+    [ObservableProperty]
+    private LaunchProfile _activeProfile = LaunchProfile.CreateDefault();
+
+    public ObservableCollection<InstalledMod> InstalledMods { get; } = [];
+    public ObservableCollection<ModDependencyWarning> Warnings { get; } = [];
+    public ObservableCollection<RemoteModItem> SearchResults { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBrowseTab))]
+    private bool _isInstalledTab;
+
+    public bool IsBrowseTab => !IsInstalledTab;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsModType))]
+    [NotifyPropertyChangedFor(nameof(IsResourcePackType))]
+    [NotifyPropertyChangedFor(nameof(IsShaderType))]
+    private ModContentType _selectedContentType = ModContentType.Mod;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCatAll))]
+    [NotifyPropertyChangedFor(nameof(IsCatOpt))]
+    [NotifyPropertyChangedFor(nameof(IsCatAdv))]
+    [NotifyPropertyChangedFor(nameof(IsCatTech))]
+    [NotifyPropertyChangedFor(nameof(IsCatMagic))]
+    private string _selectedCategory = "all";
+
+    public bool IsModType => SelectedContentType == ModContentType.Mod;
+    public bool IsResourcePackType => SelectedContentType == ModContentType.ResourcePack;
+    public bool IsShaderType => SelectedContentType == ModContentType.Shader;
+    public bool IsCatAll => SelectedCategory == "all";
+    public bool IsCatOpt => SelectedCategory == "optimization";
+    public bool IsCatAdv => SelectedCategory == "adventure";
+    public bool IsCatTech => SelectedCategory == "technology";
+    public bool IsCatMagic => SelectedCategory == "magic";
+
+    [ObservableProperty]
+    private bool _isLoadingInstalled;
+
+    [ObservableProperty]
+    private bool _isSearching;
+
+    [ObservableProperty]
+    private string _searchQuery = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsModrinthSelected))]
+    [NotifyPropertyChangedFor(nameof(IsCurseForgeSelected))]
+    private ModSearchSource _searchSource = ModSearchSource.Modrinth;
+
+    [ObservableProperty]
+    private string _statusMessage = string.Empty;
+
+    public bool IsModrinthSelected => SearchSource == ModSearchSource.Modrinth;
+    public bool IsCurseForgeSelected => SearchSource == ModSearchSource.CurseForge;
+    public bool HasWarnings => Warnings.Count > 0;
+
+    public ModsViewModel(
+        ISettingsService settings,
+        IModService modService,
+        Action<string, string, WarningSeverity> notify)
+    {
+        _settings = settings;
+        _modService = modService;
+        _notify = notify;
+    }
+
+    public override async Task OnNavigatedToAsync()
+    {
+        Profiles.Clear();
+        foreach (var p in _settings.Config.Profiles)
+            Profiles.Add(p);
+
+        ActiveProfile = _settings.Config.Profiles.FirstOrDefault(p => p.Id == _settings.Config.SelectedProfileId)
+                        ?? _settings.Config.Profiles.FirstOrDefault()
+                        ?? LaunchProfile.CreateDefault();
+
+        await ReloadInstalledAsync();
+        if (SearchResults.Count == 0)
+            await SearchOnlineModsAsync();
+    }
+
+    [RelayCommand]
+    private async Task SelectContentTypeAsync(string contentTypeName)
+    {
+        if (Enum.TryParse<ModContentType>(contentTypeName, true, out var parsed))
+        {
+            SelectedContentType = parsed;
+            IsInstalledTab = false;
+            await SearchOnlineModsAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task SelectCategoryAsync(string category)
+    {
+        SelectedCategory = category;
+        IsInstalledTab = false;
+        await SearchOnlineModsAsync();
+    }
+
+    [RelayCommand]
+    private async Task InstallFpsBoostPackAsync()
+    {
+        StatusMessage = $"Установка 1-клик FPS-пака для {ActiveProfile.MinecraftVersion} ({ActiveProfile.PrimaryLoader})...";
+        try
+        {
+            var (count, summary) = await _modService.InstallFpsBoostPackAsync(ActiveProfile);
+            StatusMessage = summary;
+            if (count > 0)
+            {
+                await ReloadInstalledAsync();
+                _notify("FPS-пак установлен", summary, WarningSeverity.Info);
+            }
+            else
+            {
+                _notify("FPS-пак", summary, WarningSeverity.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            LauncherLogger.Current?.Error("Mods", $"Ошибка установки FPS-пака: {ex}");
+            StatusMessage = $"Ошибка установки FPS-пака: {ex.Message}";
+            _notify("Ошибка FPS-пака", ex.Message, WarningSeverity.Error);
+        }
+    }
+
+    partial void OnActiveProfileChanged(LaunchProfile value)
+    {
+        if (value is null) return;
+        _ = ReloadInstalledAsync();
+    }
+
+    [RelayCommand]
+    private void SwitchTab(string tab)
+    {
+        IsInstalledTab = !string.Equals(tab, "browse", StringComparison.OrdinalIgnoreCase);
+        if (!IsInstalledTab && SearchResults.Count == 0)
+            _ = SearchOnlineModsAsync();
+    }
+
+    [RelayCommand]
+    private async Task SelectSourceAsync(string sourceName)
+    {
+        if (Enum.TryParse<ModSearchSource>(sourceName, true, out var src))
+        {
+            SearchSource = src;
+            await SearchOnlineModsAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task ReloadInstalledAsync()
+    {
+        IsLoadingInstalled = true;
+        try
+        {
+            var mods = await _modService.ScanInstalledModsAsync(ActiveProfile);
+            InstalledMods.Clear();
+            foreach (var m in mods)
+                InstalledMods.Add(m);
+
+            RebuildWarnings();
+        }
+        catch (Exception ex)
+        {
+            LauncherLogger.Current?.Error("Mods", $"Ошибка сканирования модов: {ex}");
+            _notify("Ошибка сканирования модов", ex.Message, WarningSeverity.Error);
+        }
+        finally
+        {
+            IsLoadingInstalled = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task ToggleModAsync(InstalledMod? mod)
+    {
+        if (mod is null) return;
+        await _modService.ToggleModAsync(mod);
+        await ReloadInstalledAsync();
+    }
+
+    [RelayCommand]
+    private async Task DeleteModAsync(InstalledMod? mod)
+    {
+        if (mod is null) return;
+        await _modService.DeleteModAsync(mod);
+        InstalledMods.Remove(mod);
+        RebuildWarnings();
+        _notify("Мод удалён", mod.Name, WarningSeverity.Info);
+    }
+
+    [RelayCommand]
+    private async Task SearchOnlineModsAsync()
+    {
+        var previous = _searchCts;
+        previous?.Cancel();
+        previous?.Dispose();
+
+        var cts = new CancellationTokenSource();
+        _searchCts = cts;
+        var token = cts.Token;
+
+        IsSearching = true;
+        StatusMessage = string.Empty;
+        try
+        {
+            if (SearchSource == ModSearchSource.CurseForge &&
+                string.IsNullOrWhiteSpace(_settings.Config.Launcher.CurseForgeApiKey) &&
+                string.IsNullOrWhiteSpace(EnvConfig.Get("DL_CURSEFORGE_API_KEY")))
+            {
+                SearchResults.Clear();
+                StatusMessage = "Для поиска CurseForge укажите API-ключ в Настройки → Лаунчер или .env (Modrinth работает без ключа).";
+                return;
+            }
+
+            var hits = await _modService.SearchModsAsync(
+                SearchQuery,
+                ActiveProfile.MinecraftVersion,
+                ActiveProfile.PrimaryLoader,
+                SearchSource,
+                SelectedContentType,
+                SelectedCategory,
+                ct: token);
+
+            token.ThrowIfCancellationRequested();
+
+            SearchResults.Clear();
+            foreach (var h in hits)
+                SearchResults.Add(h);
+
+            if (SearchResults.Count == 0)
+                StatusMessage = $"По запросу ничего не найдено для {ActiveProfile.MinecraftVersion} ({ActiveProfile.PrimaryLoader}).";
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by newer search request
+        }
+        catch (Exception ex)
+        {
+            LauncherLogger.Current?.Error("Mods", $"Ошибка поиска модов: {ex}");
+            StatusMessage = $"Ошибка каталога модов: {ex.Message}";
+            _notify("Ошибка каталога", ex.Message, WarningSeverity.Error);
+        }
+        finally
+        {
+            if (ReferenceEquals(_searchCts, cts))
+                IsSearching = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task InstallRemoteModAsync(RemoteModItem? mod)
+    {
+        if (mod is null) return;
+        StatusMessage = $"Установка «{mod.Title}» (+ автопроверка зависимостей)...";
+
+        try
+        {
+            var (ok, count, msg) = await _modService.DownloadAndInstallModAsync(ActiveProfile, mod);
+            StatusMessage = msg;
+            if (ok)
+            {
+                _notify("Установлено", msg, WarningSeverity.Info);
+                await ReloadInstalledAsync();
+            }
+            else
+            {
+                _notify("Несовместимо", msg, WarningSeverity.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            LauncherLogger.Current?.Error("Mods", $"Ошибка установки «{mod.Title}»: {ex}");
+            StatusMessage = $"Ошибка установки «{mod.Title}»: {ex.Message}";
+            _notify("Ошибка установки мода", ex.Message, WarningSeverity.Error);
+        }
+    }
+
+    public async Task HandleDroppedFilesAsync(IEnumerable<string> filePaths)
+    {
+        try
+        {
+            var count = await _modService.InstallLocalFilesAsync(ActiveProfile, filePaths);
+            if (count > 0)
+            {
+                await ReloadInstalledAsync();
+                _notify("Моды добавлены", $"Установлено {count} .jar файл(ов) в {ActiveProfile.Name}.", WarningSeverity.Info);
+            }
+        }
+        catch (Exception ex)
+        {
+            LauncherLogger.Current?.Error("Mods", $"Ошибка добавления файлов: {ex}");
+            _notify("Ошибка импорта", ex.Message, WarningSeverity.Error);
+        }
+    }
+
+    [RelayCommand]
+    private void OpenModsFolder()
+    {
+        var dir = _modService.GetModsDirectory(ActiveProfile);
+        try
+        {
+            Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
+        }
+        catch { /* ignore */ }
+    }
+
+    private void RebuildWarnings()
+    {
+        Warnings.Clear();
+        var list = _modService.AnalyzeCompatibility(ActiveProfile, InstalledMods);
+        foreach (var w in list)
+            Warnings.Add(w);
+        OnPropertyChanged(nameof(HasWarnings));
+    }
+}

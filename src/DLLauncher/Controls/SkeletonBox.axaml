@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="DLLauncher.Controls.SkeletonBox">
+    <UserControl.Styles>
+        <Style Selector="Border.skeleton-sweep">
+            <Style.Animations>
+                <Animation Duration="0:0:1.45" IterationCount="INFINITE" Easing="SineEaseInOut">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="TranslateTransform.X" Value="-260" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="TranslateTransform.X" Value="440" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+    </UserControl.Styles>
+
+    <Border CornerRadius="12"
+            ClipToBounds="True"
+            Background="#261B2338"
+            BorderBrush="#1CFFFFFF"
+            BorderThickness="1"
+            MinHeight="72">
+        <Border Classes="skeleton-sweep"
+                Width="220"
+                HorizontalAlignment="Left"
+                IsHitTestVisible="False">
+            <Border.RenderTransform>
+                <TranslateTransform X="-260" />
+            </Border.RenderTransform>
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0%,25%" EndPoint="100%,75%">
+                    <GradientStop Color="#00FFFFFF" Offset="0" />
+                    <GradientStop Color="#2CFFFFFF" Offset="0.5" />
+                    <GradientStop Color="#00FFFFFF" Offset="1" />
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+    </Border>
+</UserControl>
