@@ -22,9 +22,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly ISkinService _skinService;
     private readonly IDialogService _dialogs;
     private readonly AccountStateStore _accountStore;
+    private readonly UpdateService _updateService;
     private readonly Action<string, string, WarningSeverity> _notify;
 
     private bool _isBinding;
+    private UpdateCheckResult? _pendingUpdate;
 
     // 1. Game
     public int SystemRamLimitMb { get; } = Math.Max(4096, GameLaunchService.GetSafeSystemRamLimitMb());
@@ -103,15 +105,22 @@ public sealed partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private string _skinServerUrl = "http://localhost:5180";
     [ObservableProperty] private bool _enableSkinInjection = true;
 
-    // 5. Launcher
+    // 5. Launcher & Auto-Update
     [ObservableProperty] private bool _autoStartWithOs;
     [ObservableProperty] private bool _autoCheckUpdates = true;
     [ObservableProperty] private bool _closeLauncherOnGameStart;
-    [ObservableProperty] private bool _minimizeToTray = true;
+    [ObservableProperty] private bool _minimizeToTray = false;
     [ObservableProperty] private string _curseForgeApiKey = string.Empty;
 
+    [ObservableProperty] private bool _isCheckingUpdates;
+    [ObservableProperty] private bool _isUpdateAvailable;
+    [ObservableProperty] private bool _isDownloadingUpdate;
+    [ObservableProperty] private double _updateDownloadProgress;
+    [ObservableProperty] private string _updateStatusText = string.Empty;
+    [ObservableProperty] private string _updateReleaseNotes = string.Empty;
+
     // 6. About
-    public string AppVersion => "DL Launcher v1.0.0 (.NET 8 / Avalonia 11.2)";
+    public string AppVersion => $"DL Launcher v{UpdateService.CurrentVersionString} (.NET 8 / Avalonia 11.2)";
     public string AuthorCredit => "Автор: dimaladno";
     public string ConfigPathDisplay => _settings.ConfigFilePath;
     public string CachePathDisplay => _settings.CacheDirectory;
@@ -125,6 +134,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         ISkinService skinService,
         IDialogService dialogs,
         AccountStateStore accountStore,
+        UpdateService updateService,
         Action<string, string, WarningSeverity> notify)
     {
         _settings = settings;
@@ -135,6 +145,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _skinService = skinService;
         _dialogs = dialogs;
         _accountStore = accountStore;
+        _updateService = updateService;
         _notify = notify;
 
         LoadFromConfig();
@@ -451,10 +462,80 @@ public sealed partial class SettingsViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void CheckUpdates()
+    private async Task CheckUpdatesAsync()
     {
-        _notify("Обновления", "Установлена актуальная версия DL Launcher 1.0.0.", WarningSeverity.Info);
+        if (IsCheckingUpdates) return;
+        IsCheckingUpdates = true;
+        IsUpdateAvailable = false;
+        UpdateStatusText = "Проверка релизов на GitHub...";
+
+        try
+        {
+            var res = await _updateService.CheckForUpdatesAsync();
+            _pendingUpdate = res;
+
+            if (!string.IsNullOrWhiteSpace(res.ErrorMessage))
+            {
+                UpdateStatusText = $"Не удалось проверить обновления: {res.ErrorMessage}";
+                _notify("Обновления", UpdateStatusText, WarningSeverity.Warning);
+                return;
+            }
+
+            if (res.IsUpdateAvailable)
+            {
+                IsUpdateAvailable = true;
+                UpdateStatusText = $"Доступна новая версия v{res.LatestVersion} (текущая v{res.CurrentVersion})";
+                UpdateReleaseNotes = res.ReleaseNotes;
+                _notify("Доступно обновление", $"Вышла версия DL Launcher v{res.LatestVersion}!", WarningSeverity.Info);
+            }
+            else
+            {
+                UpdateStatusText = $"У вас актуальная версия DL Launcher v{res.CurrentVersion}.";
+                UpdateReleaseNotes = string.Empty;
+                _notify("Обновления", UpdateStatusText, WarningSeverity.Info);
+            }
+        }
+        finally
+        {
+            IsCheckingUpdates = false;
+        }
     }
+
+    [RelayCommand]
+    private async Task InstallUpdateAsync()
+    {
+        if (_pendingUpdate is null || !_pendingUpdate.IsUpdateAvailable || IsDownloadingUpdate) return;
+        IsDownloadingUpdate = true;
+        UpdateDownloadProgress = 0;
+        UpdateStatusText = $"Скачивание {_pendingUpdate.AssetFileName ?? "обновления"}...";
+
+        try
+        {
+            var progress = new Progress<double>(p =>
+            {
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => UpdateDownloadProgress = p);
+            });
+
+            var (ok, shouldExit, msg) = await _updateService.DownloadAndApplyUpdateAsync(_pendingUpdate, progress);
+            UpdateStatusText = msg;
+            _notify("Обновление", msg, ok ? WarningSeverity.Info : WarningSeverity.Warning);
+
+            if (ok && shouldExit)
+            {
+                await Task.Delay(500);
+                if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
+                    desktop.Shutdown();
+            }
+        }
+        finally
+        {
+            IsDownloadingUpdate = false;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenReleasePage()
+        => UpdateService.OpenUrl(_pendingUpdate?.ReleaseUrl ?? UpdateService.ReleasesPageUrl);
 
     private void RefreshCacheSize()
     {

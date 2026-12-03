@@ -493,11 +493,41 @@
 
                     <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
                         <Button Classes="glass-btn" Content="{Binding Loc.OpenLogsFolder}" Command="{Binding OpenLogsFolderCommand}" />
-                        <Button Classes="glass-btn" Content="Проверить обновления" Command="{Binding CheckUpdatesCommand}" />
+                        <Button Classes="glass-btn" Content="Проверить обновления" IsEnabled="{Binding !IsCheckingUpdates}" Command="{Binding CheckUpdatesCommand}" />
+                        <Button Classes="glass-btn" Content="Релизы GitHub ↗" Command="{Binding OpenReleasePageCommand}" />
                         <Button Classes="glass-btn" Foreground="#FF5C7A"
                                 Content="{Binding Loc.ResetDefaults}"
                                 Command="{Binding ResetDefaultsCommand}" />
                     </StackPanel>
+
+                    <Border Classes="glass-subcard"
+                            Padding="12,10"
+                            CornerRadius="12"
+                            IsVisible="{Binding UpdateStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{Binding UpdateStatusText}"
+                                       FontSize="12.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="#67E8F9"
+                                       TextWrapping="Wrap" />
+                            <ProgressBar Classes="dl-progress"
+                                         Height="4"
+                                         Minimum="0"
+                                         Maximum="100"
+                                         Value="{Binding UpdateDownloadProgress}"
+                                         IsVisible="{Binding IsDownloadingUpdate}" />
+                            <Button Classes="play-cta"
+                                    Height="36"
+                                    MinWidth="0"
+                                    HorizontalAlignment="Left"
+                                    Padding="16,0"
+                                    FontSize="12.5"
+                                    Content="Скачать и установить обновление"
+                                    IsVisible="{Binding IsUpdateAvailable}"
+                                    IsEnabled="{Binding !IsDownloadingUpdate}"
+                                    Command="{Binding InstallUpdateCommand}" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Border>
 

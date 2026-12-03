@@ -17,6 +17,7 @@ public sealed partial class ModsViewModel : ViewModelBase
 {
     private readonly ISettingsService _settings;
     private readonly IModService _modService;
+    private readonly ModpackService _modpackService;
     private readonly Action<string, string, WarningSeverity> _notify;
     private CancellationTokenSource? _searchCts;
 
@@ -82,10 +83,12 @@ public sealed partial class ModsViewModel : ViewModelBase
     public ModsViewModel(
         ISettingsService settings,
         IModService modService,
+        ModpackService modpackService,
         Action<string, string, WarningSeverity> notify)
     {
         _settings = settings;
         _modService = modService;
+        _modpackService = modpackService;
         _notify = notify;
     }
 
@@ -302,11 +305,68 @@ public sealed partial class ModsViewModel : ViewModelBase
         }
     }
 
-    public async Task HandleDroppedFilesAsync(IEnumerable<string> filePaths)
+    public async Task ExportDlPackToPathAsync(string destinationPath)
     {
+        var author = _settings.Config.Accounts.FirstOrDefault(a => a.IsPrimary)?.Username ?? "DL Player";
+        StatusMessage = $"Упаковка сборки «{ActiveProfile.Name}» в .dlpack...";
         try
         {
-            var count = await _modService.InstallLocalFilesAsync(ActiveProfile, filePaths);
+            var (ok, _, msg) = await _modpackService.ExportProfileAsync(ActiveProfile, destinationPath, author);
+            StatusMessage = msg;
+            _notify(ok ? "Экспорт .dlpack готов" : "Ошибка экспорта", msg, ok ? WarningSeverity.Info : WarningSeverity.Error);
+        }
+        catch (Exception ex)
+        {
+            LauncherLogger.Current?.Error("Modpack", $"Ошибка экспорта .dlpack: {ex}");
+            StatusMessage = $"Ошибка экспорта: {ex.Message}";
+            _notify("Ошибка экспорта", ex.Message, WarningSeverity.Error);
+        }
+    }
+
+    public async Task ImportDlPackFromPathAsync(string sourcePath)
+    {
+        StatusMessage = "Импорт модпака .dlpack...";
+        try
+        {
+            var (ok, profile, _, msg) = await _modpackService.ImportDlPackAsync(sourcePath);
+            StatusMessage = msg;
+            if (ok && profile is not null)
+            {
+                Profiles.Clear();
+                foreach (var p in _settings.Config.Profiles)
+                    Profiles.Add(p);
+                ActiveProfile = profile;
+                IsInstalledTab = true;
+                await ReloadInstalledAsync();
+                _notify("Модпак импортирован", msg, WarningSeverity.Info);
+            }
+            else
+            {
+                _notify("Ошибка .dlpack", msg, WarningSeverity.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            LauncherLogger.Current?.Error("Modpack", $"Ошибка импорта .dlpack: {ex}");
+            StatusMessage = $"Ошибка импорта: {ex.Message}";
+            _notify("Ошибка импорта", ex.Message, WarningSeverity.Error);
+        }
+    }
+
+    public async Task HandleDroppedFilesAsync(IEnumerable<string> filePaths)
+    {
+        var allPaths = filePaths.ToList();
+        var dlPacks = allPaths.Where(p => p.EndsWith(".dlpack", StringComparison.OrdinalIgnoreCase)).ToList();
+        var modFiles = allPaths.Where(p => !p.EndsWith(".dlpack", StringComparison.OrdinalIgnoreCase)).ToList();
+
+        foreach (var pack in dlPacks)
+            await ImportDlPackFromPathAsync(pack);
+
+        if (modFiles.Count == 0) return;
+
+        try
+        {
+            var count = await _modService.InstallLocalFilesAsync(ActiveProfile, modFiles);
             if (count > 0)
             {
                 await ReloadInstalledAsync();

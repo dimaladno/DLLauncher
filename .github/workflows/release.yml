@@ -79,7 +79,7 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Publish DLLauncher (linux-x64)
+      - name: Publish DLLauncher (linux-x64 + AppImage)
         run: |
           dotnet publish src/DLLauncher/DLLauncher.csproj \
             -c Release -r linux-x64 --self-contained true \
@@ -123,13 +123,118 @@ jobs:
           chmod +x pkg_linux/DLLauncher pkg_linux/install.sh
           tar -czf dist/DLLauncher-linux-x64.tar.gz -C pkg_linux .
 
+          # Build portable Linux AppImage
+          mkdir -p AppDir/usr/bin
+          cp publish_linux/DLLauncher AppDir/usr/bin/DLLauncher
+          chmod +x AppDir/usr/bin/DLLauncher
+          cp src/DLLauncher/Assets/dl-logo.png AppDir/dl-launcher.png
+          cp src/DLLauncher/Assets/dl-logo.png AppDir/.DirIcon
+
+          cat << 'EOF' > AppDir/AppRun
+          #!/usr/bin/env bash
+          HERE="$(dirname "$(readlink -f "${0}")")"
+          exec "${HERE}/usr/bin/DLLauncher" "$@"
+          EOF
+          chmod +x AppDir/AppRun
+
+          cat << 'EOF' > AppDir/dl-launcher.desktop
+          [Desktop Entry]
+          Name=DL Launcher
+          Comment=Modern Minecraft Launcher by dimaladno
+          Exec=DLLauncher
+          Icon=dl-launcher
+          Terminal=false
+          Type=Application
+          Categories=Game;
+          EOF
+
+          curl -fsSL -o appimagetool.AppImage \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool.AppImage
+          ARCH=x86_64 ./appimagetool.AppImage --appimage-extract-and-run AppDir dist/DL-Launcher-x86_64.AppImage
+          chmod +x dist/DL-Launcher-x86_64.AppImage
+
       - uses: actions/upload-artifact@v4
         with:
           name: linux-binaries
-          path: dist/DLLauncher-linux-x64.tar.gz
+          path: |
+            dist/DLLauncher-linux-x64.tar.gz
+            dist/DL-Launcher-x86_64.AppImage
+
+  build-macos:
+    runs-on: macos-14
+    strategy:
+      matrix:
+        include:
+          - rid: osx-arm64
+            archLabel: arm64
+          - rid: osx-x64
+            archLabel: x64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build .app bundle & .dmg (${{ matrix.rid }})
+        run: |
+          dotnet publish src/DLLauncher/DLLauncher.csproj \
+            -c Release -r ${{ matrix.rid }} --self-contained true \
+            -p:PublishSingleFile=true -p:PublishTrimmed=true \
+            -p:EnableCompressionInSingleFile=true -p:NuGetAudit=false \
+            -o publish_mac
+
+          APP_DIR="dmg_stage/DL Launcher.app"
+          mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources" dist
+          cp publish_mac/DLLauncher "$APP_DIR/Contents/MacOS/DLLauncher"
+          chmod +x "$APP_DIR/Contents/MacOS/DLLauncher"
+
+          # Generate Apple .icns from dl-logo.png
+          mkdir -p icon.iconset
+          for sz in 16 32 64 128 256 512; do
+            sips -z $sz $sz src/DLLauncher/Assets/dl-logo.png --out "icon.iconset/icon_${sz}x${sz}.png" >/dev/null
+          done
+          cp icon.iconset/icon_32x32.png icon.iconset/icon_16x16@2x.png
+          cp icon.iconset/icon_64x64.png icon.iconset/icon_32x32@2x.png
+          cp icon.iconset/icon_256x256.png icon.iconset/icon_128x128@2x.png
+          cp icon.iconset/icon_512x512.png icon.iconset/icon_256x256@2x.png
+          iconutil -c icns icon.iconset -o "$APP_DIR/Contents/Resources/dl-logo.icns"
+
+          VER="${GITHUB_REF_NAME#v}"
+          if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="1.3.0"; fi
+
+          cat << EOF > "$APP_DIR/Contents/Info.plist"
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>DL Launcher</string>
+            <key>CFBundleDisplayName</key><string>DL Launcher</string>
+            <key>CFBundleIdentifier</key><string>com.dimaladno.dllauncher</string>
+            <key>CFBundleVersion</key><string>$VER</string>
+            <key>CFBundleShortVersionString</key><string>$VER</string>
+            <key>CFBundleExecutable</key><string>DLLauncher</string>
+            <key>CFBundleIconFile</key><string>dl-logo</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>NSHighResolutionCapable</key><true/>
+            <key>LSMinimumSystemVersion</key><string>12.0</string>
+          </dict>
+          </plist>
+          EOF
+
+          ln -s /Applications dmg_stage/Applications
+          hdiutil create -volname "DL Launcher" -srcfolder dmg_stage -ov -format UDZO \
+            "dist/DL-Launcher-macOS-${{ matrix.archLabel }}.dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.archLabel }}
+          path: dist/DL-Launcher-macOS-${{ matrix.archLabel }}.dmg
 
   release:
-    needs: [build-windows, build-linux]
+    needs: [build-windows, build-linux, build-macos]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -146,4 +251,7 @@ jobs:
           files: |
             release-assets/DL-Launcher-Setup.exe
             release-assets/DLLauncher.exe
+            release-assets/DL-Launcher-x86_64.AppImage
             release-assets/DLLauncher-linux-x64.tar.gz
+            release-assets/DL-Launcher-macOS-arm64.dmg
+            release-assets/DL-Launcher-macOS-x64.dmg

@@ -37,6 +37,14 @@
                             </StackPanel>
                         </Button>
                         <Button Classes="glass-btn" Padding="11,6" FontSize="12"
+                                Foreground="#34D399"
+                                ToolTip.Tip="Упаковать текущий профиль и моды в один файл .dlpack для друзей"
+                                Content="Экспорт .dlpack" Click="OnExportDlPackClick" />
+                        <Button Classes="glass-btn" Padding="11,6" FontSize="12"
+                                Foreground="#67E8F9"
+                                ToolTip.Tip="Импортировать модпак из файла .dlpack (можно также перетащить файл мышкой)"
+                                Content="Импорт .dlpack" Click="OnImportDlPackClick" />
+                        <Button Classes="glass-btn" Padding="11,6" FontSize="12"
                                 Content="Папка mods" Command="{Binding OpenModsFolderCommand}" />
                     </StackPanel>
                 </Grid>

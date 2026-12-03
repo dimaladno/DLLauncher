@@ -1,6 +1,8 @@
+using System;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using DLLauncher.ViewModels;
 
@@ -8,11 +10,55 @@ namespace DLLauncher.Views;
 
 public partial class ModsView : UserControl
 {
+    private static readonly FilePickerFileType DlPackFileType = new("DL Launcher Modpack (.dlpack)")
+    {
+        Patterns = ["*.dlpack"],
+        MimeTypes = ["application/zip"]
+    };
+
     public ModsView()
     {
         InitializeComponent();
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
+    }
+
+    private async void OnExportDlPackClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ModsViewModel vm) return;
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel?.StorageProvider is not { CanSave: true } sp) return;
+
+        var safeName = string.Join("_", (vm.ActiveProfile?.Name ?? "modpack").Split(System.IO.Path.GetInvalidFileNameChars()));
+        var file = await sp.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Экспорт модпака в один файл .dlpack",
+            SuggestedFileName = $"{safeName}.dlpack",
+            DefaultExtension = "dlpack",
+            FileTypeChoices = [DlPackFileType]
+        });
+
+        var localPath = file?.TryGetLocalPath();
+        if (!string.IsNullOrWhiteSpace(localPath))
+            await vm.ExportDlPackToPathAsync(localPath);
+    }
+
+    private async void OnImportDlPackClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ModsViewModel vm) return;
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel?.StorageProvider is not { CanOpen: true } sp) return;
+
+        var files = await sp.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Выберите файл модпака .dlpack",
+            AllowMultiple = false,
+            FileTypeFilter = [DlPackFileType]
+        });
+
+        var localPath = files.FirstOrDefault()?.TryGetLocalPath();
+        if (!string.IsNullOrWhiteSpace(localPath))
+            await vm.ImportDlPackFromPathAsync(localPath);
     }
 
     private void OnDragOver(object? sender, DragEventArgs e)

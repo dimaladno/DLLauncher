@@ -86,10 +86,13 @@ public partial class App : Application
 
             var gameLaunchService = new GameLaunchService(settingsService, versionService, loaderService, javaService, authService, skinService, logger);
             var modService = new ModService(settingsService, downloadService);
+            var modpackService = new ModpackService(settingsService);
+            var updateService = new UpdateService();
 
             desktop.Exit += (_, _) =>
             {
                 logger.Info("Startup", "Завершение работы DL Launcher...");
+                updateService.Dispose();
                 embeddedSkinServer.Dispose();
                 skinService.Dispose();
                 downloadService.Dispose();
@@ -144,11 +147,11 @@ public partial class App : Application
                 accountStore,
                 playVm,
                 () => new AccountsViewModel(accountStore, dialogService, Notify, () => _ = mainVm?.NavigateCommand.ExecuteAsync("Skins")),
-                () => new ModsViewModel(settingsService, modService, Notify),
+                () => new ModsViewModel(settingsService, modService, modpackService, Notify),
                 () => new SkinsViewModel(settingsService, skinService, accountStore, Notify),
                 () => new ServerViewModel(settingsService, new ServerService(settingsService, loaderService, javaService), versionService, Notify),
                 () => new LogsViewModel(logger, settingsService),
-                () => new SettingsViewModel(settingsService, themeService, downloadService, javaService, authService, skinService, dialogService, accountStore, Notify));
+                () => new SettingsViewModel(settingsService, themeService, downloadService, javaService, authService, skinService, dialogService, accountStore, updateService, Notify));
 
             splashVm.Progress = 100;
             splashVm.StatusMessage = "Готово!";
@@ -236,6 +239,22 @@ public partial class App : Application
                     : "Встроенный скин-сервер не запущен (порт недоступен).");
             });
             _ = mainVm.InitializeHomeAsync();
+
+            if (cfg.Launcher.AutoCheckUpdates)
+            {
+                _ = Task.Run(async () =>
+                {
+                    await Task.Delay(3200);
+                    var res = await updateService.CheckForUpdatesAsync();
+                    if (res.IsUpdateAvailable)
+                    {
+                        Notify(
+                            "Доступно обновление DL Launcher",
+                            $"Вышла версия v{res.LatestVersion} (у вас v{res.CurrentVersion}). Откройте Настройки → Проверить обновления.",
+                            Models.WarningSeverity.Info);
+                    }
+                });
+            }
         }
         catch (Exception ex)
         {

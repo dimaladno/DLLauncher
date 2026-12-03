@@ -66,7 +66,7 @@
                                 CornerRadius="999"
                                 Padding="8,2"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="v1.2" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="10.5" FontWeight="Bold" Foreground="#67E8F9" />
+                            <TextBlock Text="v1.3" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="10.5" FontWeight="Bold" Foreground="#67E8F9" />
                         </Border>
                         <Border Background="#28FBBF24"
                                 BorderBrush="#66FBBF24"
