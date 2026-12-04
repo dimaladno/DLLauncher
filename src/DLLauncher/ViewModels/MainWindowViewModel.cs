@@ -57,10 +57,24 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     // Appearance state bound to ParticleBackgroundControl
     [ObservableProperty]
-    private ThemeType _currentTheme = ThemeType.Winter;
+    private ThemeType _currentTheme = ThemeType.Midnight;
 
     [ObservableProperty]
     private FontPreset _currentFontPreset = FontPreset.Manrope;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SidebarWidth))]
+    private bool _isSidebarCollapsed;
+
+    public double SidebarWidth => IsSidebarCollapsed ? 72 : 204;
+
+    [ObservableProperty]
+    private string _ramUsageLabel = "ОЗУ 4 / 16 ГБ";
+
+    [ObservableProperty]
+    private double _ramUsagePercent = 25;
+
+    public System.Collections.Generic.IReadOnlyList<ThemePalette> AllThemes => _themeService.GetAllPalettes();
 
     [ObservableProperty]
     private byte[]? _activeAccountSkinBytes;
@@ -189,6 +203,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
         await CurrentPage.OnNavigatedToAsync();
     }
+
+    [RelayCommand]
+    private void ToggleSidebar() => IsSidebarCollapsed = !IsSidebarCollapsed;
 
     [RelayCommand]
     private async Task CycleFontPresetAsync()
@@ -361,6 +378,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         ActiveAccount = cfg.Accounts.FirstOrDefault(a => a.IsPrimary)
                         ?? cfg.Accounts.FirstOrDefault()
                         ?? AccountProfile.CreateDefault();
+
+        var totalBytes = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
+        var totalGb = Math.Max(4.0, Math.Round(totalBytes / (1024.0 * 1024.0 * 1024.0)));
+        var allocGb = cfg.Game.MaxRamMb / 1024.0;
+        RamUsageLabel = $"ОЗУ {allocGb:0.#} / {totalGb:0} ГБ";
+        RamUsagePercent = Math.Clamp((allocGb / totalGb) * 100.0, 5, 100);
 
         if (!IsDownloading)
             StatusText = Loc.StatusReady;

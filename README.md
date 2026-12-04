@@ -1,119 +1,99 @@
-<div align="center">
+<p align="center">
+  <img src="assets/branding/dl-logo-512.png" alt="DL Launcher Logo" width="120" />
+</p>
 
-<img src="assets/branding/dl-logo-512.png" alt="DL Launcher Logo" width="128" height="128" />
+<h1 align="center">DL Launcher v2.0</h1>
 
-# DL Launcher
+<p align="center">
+  <b>Минималистичный, сверхбыстрый лаунчер Minecraft нового поколения</b><br/>
+  Zero-Lag архитектура • 100% процедурный 3D-рендер скинов • Единый хаб контента • 16 модульных тем
+</p>
 
-**Минималистичный, сверхбыстрый Minecraft-лаунчер нового поколения, оптимизированный под слабые ПК.**
-
-[![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
-[![Avalonia UI](https://img.shields.io/badge/Avalonia_UI-11.2.3-8B44AC?style=for-the-badge)](https://avaloniaui.net/)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-0EA5E9?style=for-the-badge)](#-установка-и-запуск)
-[![Low-End PC](https://img.shields.io/badge/Low--End_PC-Optimized-10B981?style=for-the-badge)](#-оптимизация-под-слабые-пк)
-[![License: MIT](https://img.shields.io/badge/License-MIT-34D399?style=for-the-badge)](LICENSE)
-
-</div>
-
----
-
-## ✨ Возможности (Features)
-
-- **4 типа авторизации (Strategy Pattern + локальное шифрование DPAPI / AES-GCM):**
-  - **Offline / Пиратский** — мгновенный старт с детерминированным UUID.
-  - **Microsoft (Лицензия)** — официальный OAuth2 + Device Code Flow → Xbox Live → XSTS → Minecraft Services.
-  - **Ely.by** — вход по логину/паролю + 2FA (TOTP) или OAuth2 с подгрузкой скинов `skinsystem.ely.by`.
-  - **Custom Authlib / Yggdrasil** — автообнаружение `X-Authlib-Injector-API-Location`, совместимость с LittleSkin / Blessing Skin.
-- **Встроенный движок синхронизации скинов (Zero-Config):**
-  - Поддержка живой 3D-ходьбы персонажа (100% непрозрачные UV-слои, вращение на 360° мышью).
-  - Кросс-лицензионный поиск скинов по нику (`Mojang` + `Ely.by` + встроенный локальный сервер `Yggdrasil / CSL / REST`).
-  - Автоинъекция `-javaagent:authlib-injector.jar` и `CustomSkinLoader.json`.
-- **Все 7 загрузчиков Minecraft из коробки:**
-  - `Vanilla`, `OptiFine`, `Fabric` (+ Yarn), `Forge` (включая стекирование **Forge + OptiFine**), `NeoForge`, `Quilt`, `LiteLoader`.
-  - Автоподбор и скачивание совместимой **Java 8 / 17 / 21** (Eclipse Temurin).
-- **Каталог модов без браузера:**
-  - Поиск и установка в 1 клик через **Modrinth API v2** и **CurseForge API v1** (с автопроверкой зависимостей).
-  - Поддержка Drag & Drop `.jar`, ресурс-паков и шейдеров прямо в единый корень с лаунчером.
-- **Живые сезонные темы и 2026 Motion UI:**
-  - **12+ тем** (Зима, Весна, Лето, Осень, Костёр, Ночь/Сияние, Энд, Незер, Deep Dark, Пещеры, Изумруд, OLED, Светлая).
-  - **WebP-обои** с Ken Burns зумом, параллаксом курсора и физикой частиц (снег, искры, лепестки, светлячки).
-  - Работает системный трей (`DL_logo`) с быстрым запуском игры и сворачиванием к часам.
+<p align="center">
+  <a href="https://github.com/dimaladno/DLLauncher/releases/latest">
+    <img src="https://img.shields.io/github/v/release/dimaladno/DLLauncher?style=flat-square&color=3B82F6&label=Release" alt="Latest Release" />
+  </a>
+  <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-1E293B?style=flat-square" alt="Platforms" />
+  <img src="https://img.shields.io/badge/.NET-8.0%20Avalonia-2563EB?style=flat-square" alt="Tech" />
+</p>
 
 ---
 
-## ⚡ Оптимизация под слабые ПК (Low-End Ready)
+## Что нового в v2.0
 
-DL Launcher изначально спроектирован для быстрой работы даже на бюджетных ноутбуках и старых ПК:
-
-1. **Автодетект железа (`HardwareProfileService`):** при первом запуске определяет число ядер CPU и объём ОЗУ и при `<= 4` ядер или `<= 6 ГБ RAM` автоматически включает **Low-End режим** (либо активируется в 1 клик в `Настройки → Оформление`).
-2. **Динамический скейлинг FPS и частиц:** при просадках времени кадра движок плавно снижает плотность частиц (`100% → 65% → 35% → 0%`) и отключает ресурсоёмкие эффекты.
-3. **Graceful fallback для блюра и теней:** в режиме слабого GPU тяжёлые полупрозрачные слои, плёночный шум и пульсирующие `BoxShadow` отключаются в пользу плоских цветов без лишнего overdraw.
-4. **~0% нагрузки в простое и трее (`PerformanceGovernor`):** при потере фокуса фон ограничивается до `10 FPS`, а при сворачивании в системный трей все таймеры анимации полностью останавливаются.
-5. **Lazy Load & WebP:** интерфейс открывается **менее чем за 1 секунду**; встроенный скин-сервер, загрузка версий и кеширование скинов запускаются асинхронно уже после отрисовки главного окна.
+* **Новый минималистичный UI (Linear / Raycast / Prism)** — глубокий обсидианово-тёмный интерфейс (`Midnight` по умолчанию), тонкие `1px` границы, сворачиваемый сайдбар (`5` чётких вкладок: *Играть, Контент, Скины, Аккаунты, Настройки*) и компактный индикатор ОЗУ.
+* **Безупречный 3D-рендер скина + плащ** — полностью непрозрачное тело (`transparent: false`), попиксельный второй слой, автоопределение **Slim (3px) / Classic (4px)**, студийный пьедестал, пресеты камеры (`Спереди` / `Сзади` / `360°`) и зум колесом мыши.
+* **Единый хаб «Контент»** — Моды, Ресурс-паки, Шейдеры, Сборки и Датапаки с поиском по **Modrinth** и **CurseForge**, установкой оптимизации **«Слабый ПК (FPS)»** в 1 клик, Drag & Drop локальных `.jar`/`.zip` и экспортом/импортом сборок `.dlpack`.
+* **16 модульных тем + режим для слабых ПК** — `Midnight`, `Nord`, `Dracula`, `Catppuccin`, `TokyoNight`, `Light`, а также атмосферные темы (`Winter`, `Christmas`, `Aurora`, `Ocean`, `Sakura` и др.). Автоматическая пауза 3D и частиц при скрытии/сворачивании окна.
+* **Setup Wizard v2.0** — компактный 5-шаговый установщик с выбором стартовой темы, умным импортом `.minecraft` / TLauncher / Prism, проверкой SHA-256 и привязкой `.dlpack`.
+* **4 типа аккаунтов** — Offline, Microsoft (Device Code OAuth), Ely.by и кастомный Authlib-Injector с изоляцией скин-серверов.
 
 ---
 
-## 📦 Установка и запуск
+## Установка
 
-### Вариант 1 — Готовые сборки ([Releases](https://github.com/dimaladno/DLLauncher/releases))
-- **Windows:** скачайте **`DL-Launcher-Setup.exe`** — фирменный установщик с выбором стартовой темы, ярлыками и автообновлением.
-- **Linux (`x64`):** скачайте **`DL-Launcher-x86_64.AppImage`**, сделайте `chmod +x DL-Launcher-x86_64.AppImage` и запустите.
-- **macOS (`Apple Silicon / Intel`):** скачайте **`DL-Launcher-macOS-arm64.dmg`** или **`DL-Launcher-macOS-x64.dmg`** и перетащите `DL Launcher.app` в `Applications`.
+### Windows (рекомендуется)
+Скачайте **`DL-Launcher-Setup.exe`** со страницы [Releases](https://github.com/dimaladno/DLLauncher/releases/latest) и запустите мастер установки:
+* Установщик сам распакует единственный компактный `DLLauncher.exe`, предложит стартовую тему, профиль ПК и импорт существующих миров/профилей `.minecraft`.
 
-### Вариант 2 — Сборка из исходников
+---
 
-Требуется [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+### Linux (Ubuntu, Debian, Mint, Fedora, openSUSE, Arch, SteamOS)
+
+Скачайте нужный пакет из [Releases](https://github.com/dimaladno/DLLauncher/releases/latest) или выполните команды для вашего дистрибутива:
+
+#### Ubuntu / Debian / Linux Mint / Pop!_OS (`.deb`)
+```bash
+curl -fsSL -o dl-launcher_amd64.deb \
+  https://github.com/dimaladno/DLLauncher/releases/latest/download/dl-launcher_2.0.0_amd64.deb
+sudo apt update && sudo apt install -y ./dl-launcher_amd64.deb
+dl-launcher
+```
+
+#### Fedora / RHEL / openSUSE (`.rpm`)
+```bash
+curl -fsSL -o dl-launcher.rpm \
+  https://github.com/dimaladno/DLLauncher/releases/latest/download/dl-launcher-2.0.0-1.x86_64.rpm
+sudo dnf install -y ./dl-launcher.rpm
+# Для openSUSE вместо dnf используйте: sudo zypper install -y ./dl-launcher.rpm
+dl-launcher
+```
+
+#### Любой Linux / Arch / Manjaro / SteamOS (`.AppImage`)
+```bash
+curl -fsSL -o DL-Launcher-x86_64.AppImage \
+  https://github.com/dimaladno/DLLauncher/releases/latest/download/DL-Launcher-x86_64.AppImage
+chmod +x DL-Launcher-x86_64.AppImage
+./DL-Launcher-x86_64.AppImage
+```
+> *Примечание: если на Ubuntu 24.04 AppImage просит FUSE, установите `sudo apt install -y libfuse2` или запускайте с флагом `--appimage-extract-and-run`.*
+
+---
+
+### macOS (Apple Silicon & Intel)
+
+1. Скачайте образ для вашего Mac со страницы [Releases](https://github.com/dimaladno/DLLauncher/releases/latest):
+   * **`DL-Launcher-macOS-arm64.dmg`** — для Apple Silicon (M1 / M2 / M3 / M4)
+   * **`DL-Launcher-macOS-x64.dmg`** — для Intel Mac
+2. Откройте `.dmg` и перетащите **DL Launcher.app** в папку **Applications (Программы)**.
+3. Если macOS Gatekeeper показывает предупреждение о неподписанном разработчике, выполните в Терминале одну команду:
+```bash
+xattr -cr "/Applications/DL Launcher.app"
+open "/Applications/DL Launcher.app"
+```
+
+---
+
+## Сборка из исходников
+
+Требуется [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0):
 
 ```bash
-# 1. Клонирование репозитория
 git clone https://github.com/dimaladno/DLLauncher.git
 cd DLLauncher
-
-# 2. (Опционально) Конфигурация API-ключей и Client ID
-cp .env.example .env
-
-# 3. Запуск в режиме разработки
-dotnet run --project src/DLLauncher/DLLauncher.csproj
+dotnet publish src/DLLauncher/DLLauncher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:PublishTrimmed=true -o ./publish
 ```
 
-Сборка оптимизированного однофайлового `.exe` с tree-shaking (`PublishTrimmed`):
-
-```bash
-dotnet publish src/DLLauncher/DLLauncher.csproj -c Release -r win-x64 ^
-  --self-contained true ^
-  -p:PublishSingleFile=true ^
-  -p:PublishTrimmed=true ^
-  -p:TrimMode=partial ^
-  -p:IncludeNativeLibrariesForSelfExtract=true ^
-  -p:EnableCompressionInSingleFile=true ^
-  -o dist_publish
-```
-
-Сборка установщика `DL-Launcher-Setup.exe`:
-
-```bat
-C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe ^
-  /target:winexe /optimize+ /out:dist\DL-Launcher-Setup.exe ^
-  /win32icon:src\DLLauncher\Assets\dl-logo.ico ^
-  /resource:dist\DLLauncher.exe,DLLauncher.exe ^
-  /resource:src\DLLauncher\Assets\dl-logo.png,dl-logo.png ^
-  src\DLLauncher.Setup\SetupProgram.cs
-```
-
----
-
-## 🗺 Roadmap
-
-- [x] 4 провайдера аккаунтов (Offline, Microsoft, Ely.by, Authlib) + шифрование токенов
-- [x] Встроенный Yggdrasil / CSL скин-сервер и 3D-предпросмотр с анимацией ходьбы
-- [x] 7 мод-лоадеров + каталог Modrinth / CurseForge без браузера
-- [x] Конвертация ассетов в WebP + Low-End оптимизация и системный трей
-- [x] Единый векторный брендинг `DL_logo.svg` (`.ico`, `.icns`, UI, Splash, Tray, Setup)
-- [x] Автообновление лаунчера через GitHub Releases API
-- [x] Готовые сборки `.AppImage` (Linux) и `.app` / `.dmg` (macOS)
-- [x] Экспорт и шаринг модпаков в один файл `.dlpack` + готовые сборки в 1 клик
-
----
-
-<div align="center">
-Сделано с фокусом на скорость и минимализм • <a href="LICENSE">MIT License</a> • 2026
-</div>
+<p align="center">
+  Made by <b>dimaladno</b>
+</p>

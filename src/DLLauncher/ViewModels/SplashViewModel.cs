@@ -8,10 +8,10 @@ public sealed partial class SplashViewModel : ViewModelBase
     private double _progress;
 
     [ObservableProperty]
-    private string _statusMessage = "Инициализация орбитальных систем...";
+    private string _statusMessage = "Подготовка интерфейса...";
 
-    public string BrandTag => "DL";
+    public string BrandTag => "DL✦";
     public string AppTitle => "DL Launcher";
     public string AuthorSubtitle => "by dimaladno";
-    public string VersionTag => "v1.0.0";
+    public string VersionTag => "v2.0.0";
 }

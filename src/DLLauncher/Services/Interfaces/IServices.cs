@@ -38,7 +38,13 @@ public sealed record ThemePalette(
     Color ParticlePrimary,
     Color ParticleSecondary,
     string? WallpaperUri = null
-);
+)
+{
+    public IBrush BgPreviewBrush => new SolidColorBrush(BgTop);
+    public IBrush CardPreviewBrush => new SolidColorBrush(CardColor);
+    public IBrush AccentPreviewBrush => new SolidColorBrush(AccentPrimary);
+    public IBrush AccentSecondaryPreviewBrush => new SolidColorBrush(AccentSecondary);
+}
 
 public interface IThemeService
 {

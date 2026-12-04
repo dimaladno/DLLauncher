@@ -9,224 +9,287 @@ namespace DLLauncher.Services;
 
 public sealed class ThemeService : IThemeService
 {
+    // 16 modular minimalist & seasonal themes (Midnight matches the DL✦ brand icon)
     private static readonly Dictionary<ThemeType, ThemePalette> Palettes = new()
     {
-        [ThemeType.Winter] = new ThemePalette(
-            ThemeType.Winter,
-            "Зима • Снежная тайга", "Winter Taiga",
-            BgTop: Color.Parse("#081326"),
-            BgBottom: Color.Parse("#132844"),
-            NebulaPrimary: Color.Parse("#38E1FF"),
-            NebulaSecondary: Color.Parse("#60A5FA"),
-            CardColor: Color.Parse("#0F1A2D"),
-            AccentPrimary: Color.Parse("#38BDF8"),
-            AccentSecondary: Color.Parse("#A5F3FC"),
-            ParticlePrimary: Color.Parse("#FFFFFF"),
-            ParticleSecondary: Color.Parse("#7DD3FC"),
+        // ==================== 6 CORE MINIMALIST THEMES ====================
+        [ThemeType.Midnight] = new ThemePalette(
+            ThemeType.Midnight,
+            "Midnight • Классика DL✦", "Midnight DL✦",
+            BgTop: Color.Parse("#0B0E14"),
+            BgBottom: Color.Parse("#11151F"),
+            NebulaPrimary: Color.Parse("#3B82F6"),
+            NebulaSecondary: Color.Parse("#1D4ED8"),
+            CardColor: Color.Parse("#11151F"),
+            AccentPrimary: Color.Parse("#2563EB"),
+            AccentSecondary: Color.Parse("#60A5FA"),
+            ParticlePrimary: Color.Parse("#93C5FD"),
+            ParticleSecondary: Color.Parse("#3B82F6"),
             WallpaperUri: null
         ),
-        [ThemeType.Spring] = new ThemePalette(
-            ThemeType.Spring,
-            "Весна • Вишнёвая роща", "Cherry Grove",
-            BgTop: Color.Parse("#101F1C"),
-            BgBottom: Color.Parse("#29172C"),
-            NebulaPrimary: Color.Parse("#F472B6"),
-            NebulaSecondary: Color.Parse("#34D399"),
-            CardColor: Color.Parse("#171E26"),
-            AccentPrimary: Color.Parse("#F472B6"),
-            AccentSecondary: Color.Parse("#6EE7B7"),
-            ParticlePrimary: Color.Parse("#FBCFE8"),
-            ParticleSecondary: Color.Parse("#6EE7B7"),
+        [ThemeType.Nord] = new ThemePalette(
+            ThemeType.Nord,
+            "Nord • Скандинавия", "Nord Frost",
+            BgTop: Color.Parse("#1E2430"),
+            BgBottom: Color.Parse("#2E3440"),
+            NebulaPrimary: Color.Parse("#88C0D0"),
+            NebulaSecondary: Color.Parse("#5E81AC"),
+            CardColor: Color.Parse("#292F3C"),
+            AccentPrimary: Color.Parse("#5E81AC"),
+            AccentSecondary: Color.Parse("#88C0D0"),
+            ParticlePrimary: Color.Parse("#E5E9F0"),
+            ParticleSecondary: Color.Parse("#88C0D0"),
             WallpaperUri: null
         ),
-        [ThemeType.Summer] = new ThemePalette(
-            ThemeType.Summer,
-            "Лето • Закатный берег", "Sunset Coast",
-            BgTop: Color.Parse("#091E29"),
-            BgBottom: Color.Parse("#281D16"),
-            NebulaPrimary: Color.Parse("#FBBF24"),
-            NebulaSecondary: Color.Parse("#06B6D4"),
-            CardColor: Color.Parse("#101F2B"),
-            AccentPrimary: Color.Parse("#22D3EE"),
-            AccentSecondary: Color.Parse("#FDE047"),
-            ParticlePrimary: Color.Parse("#FEF08A"),
-            ParticleSecondary: Color.Parse("#38E1FF"),
+        [ThemeType.Dracula] = new ThemePalette(
+            ThemeType.Dracula,
+            "Dracula • Графит", "Dracula",
+            BgTop: Color.Parse("#191A24"),
+            BgBottom: Color.Parse("#21222C"),
+            NebulaPrimary: Color.Parse("#BD93F9"),
+            NebulaSecondary: Color.Parse("#FF79C6"),
+            CardColor: Color.Parse("#242633"),
+            AccentPrimary: Color.Parse("#8B5CF6"),
+            AccentSecondary: Color.Parse("#BD93F9"),
+            ParticlePrimary: Color.Parse("#F8F8F2"),
+            ParticleSecondary: Color.Parse("#BD93F9"),
             WallpaperUri: null
         ),
-        [ThemeType.Autumn] = new ThemePalette(
-            ThemeType.Autumn,
-            "Осень • Золотая тайга", "Golden Taiga",
-            BgTop: Color.Parse("#1B0F0A"),
-            BgBottom: Color.Parse("#321912"),
-            NebulaPrimary: Color.Parse("#F97316"),
-            NebulaSecondary: Color.Parse("#EAB308"),
-            CardColor: Color.Parse("#221510"),
-            AccentPrimary: Color.Parse("#F97316"),
-            AccentSecondary: Color.Parse("#FBBF24"),
-            ParticlePrimary: Color.Parse("#FB923C"),
-            ParticleSecondary: Color.Parse("#FACC15"),
+        [ThemeType.Catppuccin] = new ThemePalette(
+            ThemeType.Catppuccin,
+            "Catppuccin • Mocha", "Catppuccin Mocha",
+            BgTop: Color.Parse("#181825"),
+            BgBottom: Color.Parse("#1E1E2E"),
+            NebulaPrimary: Color.Parse("#89B4FA"),
+            NebulaSecondary: Color.Parse("#CBA6F7"),
+            CardColor: Color.Parse("#232436"),
+            AccentPrimary: Color.Parse("#89B4FA"),
+            AccentSecondary: Color.Parse("#B4BEFE"),
+            ParticlePrimary: Color.Parse("#CDD6F4"),
+            ParticleSecondary: Color.Parse("#89B4FA"),
             WallpaperUri: null
         ),
-        [ThemeType.Campfire] = new ThemePalette(
-            ThemeType.Campfire,
-            "Уют • Костёр в тайге", "Cozy Campfire",
-            BgTop: Color.Parse("#14111A"),
-            BgBottom: Color.Parse("#241816"),
-            NebulaPrimary: Color.Parse("#FB923C"),
-            NebulaSecondary: Color.Parse("#FBBF24"),
-            CardColor: Color.Parse("#1B1620"),
-            AccentPrimary: Color.Parse("#FB923C"),
-            AccentSecondary: Color.Parse("#FDE68A"),
-            ParticlePrimary: Color.Parse("#FDBA74"),
-            ParticleSecondary: Color.Parse("#FEF08A"),
-            WallpaperUri: null
-        ),
-        [ThemeType.Space] = new ThemePalette(
-            ThemeType.Space,
-            "Ночь • Полярное сияние", "Aurora Night",
-            BgTop: Color.Parse("#0B0E1A"),
-            BgBottom: Color.Parse("#151A2E"),
-            NebulaPrimary: Color.Parse("#7B5CFF"),
-            NebulaSecondary: Color.Parse("#38E1FF"),
-            CardColor: Color.Parse("#14192B"),
-            AccentPrimary: Color.Parse("#7B5CFF"),
-            AccentSecondary: Color.Parse("#38E1FF"),
-            ParticlePrimary: Color.Parse("#E8ECF7"),
-            ParticleSecondary: Color.Parse("#38E1FF"),
-            WallpaperUri: null
-        ),
-        [ThemeType.EndCity] = new ThemePalette(
-            ThemeType.EndCity,
-            "Энд • Острова Края", "End Dimension",
-            BgTop: Color.Parse("#11091F"),
-            BgBottom: Color.Parse("#201136"),
-            NebulaPrimary: Color.Parse("#A855F7"),
-            NebulaSecondary: Color.Parse("#E879F9"),
-            CardColor: Color.Parse("#19102B"),
-            AccentPrimary: Color.Parse("#A855F7"),
-            AccentSecondary: Color.Parse("#F0ABFC"),
-            ParticlePrimary: Color.Parse("#E9D5FF"),
-            ParticleSecondary: Color.Parse("#C084FC"),
-            WallpaperUri: null
-        ),
-        [ThemeType.Nether] = new ThemePalette(
-            ThemeType.Nether,
-            "Незер • Багровый лес", "Crimson Nether",
-            BgTop: Color.Parse("#1A0A0E"),
-            BgBottom: Color.Parse("#2B1117"),
-            NebulaPrimary: Color.Parse("#FF5C7A"),
-            NebulaSecondary: Color.Parse("#FB923C"),
-            CardColor: Color.Parse("#221016"),
-            AccentPrimary: Color.Parse("#FF5C7A"),
-            AccentSecondary: Color.Parse("#FB923C"),
-            ParticlePrimary: Color.Parse("#FDBA74"),
-            ParticleSecondary: Color.Parse("#FDA4AF"),
-            WallpaperUri: null
-        ),
-        [ThemeType.DeepDark] = new ThemePalette(
-            ThemeType.DeepDark,
-            "Deep Dark • Древний город", "Ancient City",
-            BgTop: Color.Parse("#050D12"),
-            BgBottom: Color.Parse("#091C24"),
-            NebulaPrimary: Color.Parse("#06B6D4"),
-            NebulaSecondary: Color.Parse("#14B8A6"),
-            CardColor: Color.Parse("#0C1922"),
-            AccentPrimary: Color.Parse("#06B6D4"),
-            AccentSecondary: Color.Parse("#2DD4BF"),
-            ParticlePrimary: Color.Parse("#5EEAD4"),
-            ParticleSecondary: Color.Parse("#38BDF8"),
-            WallpaperUri: null
-        ),
-        [ThemeType.LushCaves] = new ThemePalette(
-            ThemeType.LushCaves,
-            "Пещеры • Светящиеся ягоды", "Lush Caves",
-            BgTop: Color.Parse("#0E1912"),
-            BgBottom: Color.Parse("#1E2414"),
-            NebulaPrimary: Color.Parse("#4ADE80"),
-            NebulaSecondary: Color.Parse("#FBBF24"),
-            CardColor: Color.Parse("#142118"),
-            AccentPrimary: Color.Parse("#4ADE80"),
-            AccentSecondary: Color.Parse("#FBBF24"),
-            ParticlePrimary: Color.Parse("#86EFAC"),
-            ParticleSecondary: Color.Parse("#FDE047"),
-            WallpaperUri: null
-        ),
-        [ThemeType.Emerald] = new ThemePalette(
-            ThemeType.Emerald,
-            "Изумруд • Тёмный неон", "Emerald Neon",
-            BgTop: Color.Parse("#071310"),
-            BgBottom: Color.Parse("#0D211B"),
-            NebulaPrimary: Color.Parse("#10B981"),
-            NebulaSecondary: Color.Parse("#34D399"),
-            CardColor: Color.Parse("#101F1B"),
-            AccentPrimary: Color.Parse("#10B981"),
-            AccentSecondary: Color.Parse("#6EE7B7"),
-            ParticlePrimary: Color.Parse("#6EE7B7"),
-            ParticleSecondary: Color.Parse("#A7F3D0"),
-            WallpaperUri: null
-        ),
-        [ThemeType.MinimalOled] = new ThemePalette(
-            ThemeType.MinimalOled,
-            "OLED • Чистый минимал", "OLED Minimal",
-            BgTop: Color.Parse("#090A0E"),
-            BgBottom: Color.Parse("#101218"),
-            NebulaPrimary: Color.Parse("#F64B00"),
-            NebulaSecondary: Color.Parse("#FF8A3D"),
-            CardColor: Color.Parse("#13151C"),
-            AccentPrimary: Color.Parse("#F64B00"),
-            AccentSecondary: Color.Parse("#FF8A3D"),
-            ParticlePrimary: Color.Parse("#FF8A3D"),
-            ParticleSecondary: Color.Parse("#FFFFFF"),
+        [ThemeType.TokyoNight] = new ThemePalette(
+            ThemeType.TokyoNight,
+            "Tokyo Night • Индиго", "Tokyo Night",
+            BgTop: Color.Parse("#13141F"),
+            BgBottom: Color.Parse("#1A1B26"),
+            NebulaPrimary: Color.Parse("#7AA2F7"),
+            NebulaSecondary: Color.Parse("#BB9AF7"),
+            CardColor: Color.Parse("#1D1F2E"),
+            AccentPrimary: Color.Parse("#5B82E8"),
+            AccentSecondary: Color.Parse("#7AA2F7"),
+            ParticlePrimary: Color.Parse("#C0CAF5"),
+            ParticleSecondary: Color.Parse("#7AA2F7"),
             WallpaperUri: null
         ),
         [ThemeType.Light] = new ThemePalette(
             ThemeType.Light,
-            "Светлая • Дневной минимал", "Light Minimal",
-            BgTop: Color.Parse("#EEF2F8"),
-            BgBottom: Color.Parse("#E2E8F0"),
-            NebulaPrimary: Color.Parse("#6366F1"),
-            NebulaSecondary: Color.Parse("#0EA5E9"),
+            "Light • Дневной свет", "Clean Light",
+            BgTop: Color.Parse("#F4F6FB"),
+            BgBottom: Color.Parse("#E9EEF7"),
+            NebulaPrimary: Color.Parse("#3B82F6"),
+            NebulaSecondary: Color.Parse("#60A5FA"),
             CardColor: Color.Parse("#FFFFFF"),
-            AccentPrimary: Color.Parse("#6366F1"),
-            AccentSecondary: Color.Parse("#0EA5E9"),
-            ParticlePrimary: Color.Parse("#6366F1"),
-            ParticleSecondary: Color.Parse("#0EA5E9"),
+            AccentPrimary: Color.Parse("#2563EB"),
+            AccentSecondary: Color.Parse("#3B82F6"),
+            ParticlePrimary: Color.Parse("#3B82F6"),
+            ParticleSecondary: Color.Parse("#93C5FD"),
+            WallpaperUri: null
+        ),
+
+        // ==================== 10 SEASONAL & THEMATIC THEMES ====================
+        [ThemeType.Winter] = new ThemePalette(
+            ThemeType.Winter,
+            "Winter • Лёд и снег", "Winter Frost",
+            BgTop: Color.Parse("#09111E"),
+            BgBottom: Color.Parse("#101D33"),
+            NebulaPrimary: Color.Parse("#38BDF8"),
+            NebulaSecondary: Color.Parse("#60A5FA"),
+            CardColor: Color.Parse("#111B2E"),
+            AccentPrimary: Color.Parse("#0284C7"),
+            AccentSecondary: Color.Parse("#7DD3FC"),
+            ParticlePrimary: Color.Parse("#F0F9FF"),
+            ParticleSecondary: Color.Parse("#BAE6FD"),
+            WallpaperUri: null
+        ),
+        [ThemeType.Christmas] = new ThemePalette(
+            ThemeType.Christmas,
+            "Christmas • Хвоя и тепло", "Christmas Pine",
+            BgTop: Color.Parse("#0B1612"),
+            BgBottom: Color.Parse("#13241D"),
+            NebulaPrimary: Color.Parse("#10B981"),
+            NebulaSecondary: Color.Parse("#F59E0B"),
+            CardColor: Color.Parse("#12201A"),
+            AccentPrimary: Color.Parse("#059669"),
+            AccentSecondary: Color.Parse("#FBBF24"),
+            ParticlePrimary: Color.Parse("#ECFDF5"),
+            ParticleSecondary: Color.Parse("#FDE68A"),
+            WallpaperUri: null
+        ),
+        [ThemeType.Aurora] = new ThemePalette(
+            ThemeType.Aurora,
+            "Aurora • Сияние", "Aurora Borealis",
+            BgTop: Color.Parse("#091118"),
+            BgBottom: Color.Parse("#111D2B"),
+            NebulaPrimary: Color.Parse("#2DD4BF"),
+            NebulaSecondary: Color.Parse("#818CF8"),
+            CardColor: Color.Parse("#111B26"),
+            AccentPrimary: Color.Parse("#0D9488"),
+            AccentSecondary: Color.Parse("#5EEAD4"),
+            ParticlePrimary: Color.Parse("#CCFBF1"),
+            ParticleSecondary: Color.Parse("#99F6E4"),
+            WallpaperUri: null
+        ),
+        [ThemeType.Summer] = new ThemePalette(
+            ThemeType.Summer,
+            "Summer • Закат и солнце", "Golden Summer",
+            BgTop: Color.Parse("#0E1520"),
+            BgBottom: Color.Parse("#1C1A19"),
+            NebulaPrimary: Color.Parse("#F59E0B"),
+            NebulaSecondary: Color.Parse("#0EA5E9"),
+            CardColor: Color.Parse("#161B24"),
+            AccentPrimary: Color.Parse("#D97706"),
+            AccentSecondary: Color.Parse("#FBBF24"),
+            ParticlePrimary: Color.Parse("#FEF3C7"),
+            ParticleSecondary: Color.Parse("#7DD3FC"),
+            WallpaperUri: null
+        ),
+        [ThemeType.Autumn] = new ThemePalette(
+            ThemeType.Autumn,
+            "Autumn • Янтарный лес", "Amber Autumn",
+            BgTop: Color.Parse("#140E0B"),
+            BgBottom: Color.Parse("#221611"),
+            NebulaPrimary: Color.Parse("#EA580C"),
+            NebulaSecondary: Color.Parse("#D97706"),
+            CardColor: Color.Parse("#1C1410"),
+            AccentPrimary: Color.Parse("#C2410C"),
+            AccentSecondary: Color.Parse("#FB923C"),
+            ParticlePrimary: Color.Parse("#FDBA74"),
+            ParticleSecondary: Color.Parse("#FBBF24"),
+            WallpaperUri: null
+        ),
+        [ThemeType.Golden] = new ThemePalette(
+            ThemeType.Golden,
+            "Golden • Чёрное золото", "Black & Gold",
+            BgTop: Color.Parse("#0A0A0D"),
+            BgBottom: Color.Parse("#141316"),
+            NebulaPrimary: Color.Parse("#D97706"),
+            NebulaSecondary: Color.Parse("#FBBF24"),
+            CardColor: Color.Parse("#141418"),
+            AccentPrimary: Color.Parse("#B45309"),
+            AccentSecondary: Color.Parse("#F59E0B"),
+            ParticlePrimary: Color.Parse("#FDE68A"),
+            ParticleSecondary: Color.Parse("#F59E0B"),
+            WallpaperUri: null
+        ),
+        [ThemeType.Ocean] = new ThemePalette(
+            ThemeType.Ocean,
+            "Ocean • Глубокий океан", "Deep Ocean",
+            BgTop: Color.Parse("#07111A"),
+            BgBottom: Color.Parse("#0C1E2E"),
+            NebulaPrimary: Color.Parse("#0284C7"),
+            NebulaSecondary: Color.Parse("#06B6D4"),
+            CardColor: Color.Parse("#0D1B28"),
+            AccentPrimary: Color.Parse("#0284C7"),
+            AccentSecondary: Color.Parse("#38BDF8"),
+            ParticlePrimary: Color.Parse("#E0F2FE"),
+            ParticleSecondary: Color.Parse("#22D3EE"),
+            WallpaperUri: null
+        ),
+        [ThemeType.Forest] = new ThemePalette(
+            ThemeType.Forest,
+            "Forest • Изумрудный лес", "Emerald Forest",
+            BgTop: Color.Parse("#09130F"),
+            BgBottom: Color.Parse("#102119"),
+            NebulaPrimary: Color.Parse("#10B981"),
+            NebulaSecondary: Color.Parse("#059669"),
+            CardColor: Color.Parse("#101D17"),
+            AccentPrimary: Color.Parse("#059669"),
+            AccentSecondary: Color.Parse("#34D399"),
+            ParticlePrimary: Color.Parse("#D1FAE5"),
+            ParticleSecondary: Color.Parse("#6EE7B7"),
+            WallpaperUri: null
+        ),
+        [ThemeType.Sakura] = new ThemePalette(
+            ThemeType.Sakura,
+            "Sakura • Лепестки сакуры", "Cherry Sakura",
+            BgTop: Color.Parse("#130E15"),
+            BgBottom: Color.Parse("#1E1521"),
+            NebulaPrimary: Color.Parse("#EC4899"),
+            NebulaSecondary: Color.Parse("#A855F7"),
+            CardColor: Color.Parse("#1A131D"),
+            AccentPrimary: Color.Parse("#DB2777"),
+            AccentSecondary: Color.Parse("#F472B6"),
+            ParticlePrimary: Color.Parse("#FCE7F3"),
+            ParticleSecondary: Color.Parse("#F9A8D4"),
+            WallpaperUri: null
+        ),
+        [ThemeType.CyberNight] = new ThemePalette(
+            ThemeType.CyberNight,
+            "Cyber Night • Электрик", "Cyber Night",
+            BgTop: Color.Parse("#080B14"),
+            BgBottom: Color.Parse("#101426"),
+            NebulaPrimary: Color.Parse("#6366F1"),
+            NebulaSecondary: Color.Parse("#38BDF8"),
+            CardColor: Color.Parse("#111526"),
+            AccentPrimary: Color.Parse("#4F46E5"),
+            AccentSecondary: Color.Parse("#60A5FA"),
+            ParticlePrimary: Color.Parse("#E0E7FF"),
+            ParticleSecondary: Color.Parse("#38BDF8"),
             WallpaperUri: null
         )
     };
 
-    public ThemeType CurrentTheme { get; private set; } = ThemeType.Winter;
-    public ThemePalette CurrentPalette => Palettes[CurrentTheme];
+    public ThemeType CurrentTheme { get; private set; } = ThemeType.Midnight;
+    public ThemePalette CurrentPalette => GetPalette(CurrentTheme);
 
     public event EventHandler<ThemePalette>? ThemeChanged;
 
+    public static ThemeType NormalizeTheme(ThemeType theme) => theme switch
+    {
+        ThemeType.Spring => ThemeType.Sakura,
+        ThemeType.Space => ThemeType.Aurora,
+        ThemeType.Campfire => ThemeType.Autumn,
+        ThemeType.EndCity => ThemeType.CyberNight,
+        ThemeType.Nether => ThemeType.Dracula,
+        ThemeType.DeepDark => ThemeType.Ocean,
+        ThemeType.LushCaves => ThemeType.Forest,
+        ThemeType.Emerald => ThemeType.Forest,
+        ThemeType.MinimalOled => ThemeType.Midnight,
+        _ => Palettes.ContainsKey(theme) ? theme : ThemeType.Midnight
+    };
+
     public ThemePalette GetPalette(ThemeType theme)
-        => Palettes.TryGetValue(theme, out var p) ? p : Palettes[ThemeType.Winter];
+    {
+        var norm = NormalizeTheme(theme);
+        return Palettes.TryGetValue(norm, out var p) ? p : Palettes[ThemeType.Midnight];
+    }
 
     public IReadOnlyList<ThemePalette> GetAllPalettes() => [.. Palettes.Values];
 
     public void ApplyTheme(ThemeType theme, double cardOpacity, bool blurEnabled, UiDensity density)
     {
-        CurrentTheme = Palettes.ContainsKey(theme) ? theme : ThemeType.Winter;
+        CurrentTheme = NormalizeTheme(theme);
         var palette = Palettes[CurrentTheme];
 
         if (Application.Current is { Resources: var res })
         {
             var isLight = CurrentTheme == ThemeType.Light;
             var effectiveAlpha = blurEnabled
-                ? (byte)Math.Clamp(cardOpacity * 255.0, 180, 250)
-                : (byte)255; // Solid zero-blend fallback when blur / Low-End mode disables transparency
+                ? (byte)Math.Clamp(cardOpacity * 255.0, 200, 250)
+                : (byte)255;
 
             var cardGlass = Color.FromArgb(effectiveAlpha, palette.CardColor.R, palette.CardColor.G, palette.CardColor.B);
             var cardElevated = Color.FromArgb(
-                blurEnabled ? (byte)Math.Min(255, effectiveAlpha + 16) : (byte)255,
-                (byte)Math.Min(255, palette.CardColor.R + 12),
-                (byte)Math.Min(255, palette.CardColor.G + 14),
-                (byte)Math.Min(255, palette.CardColor.B + 18));
+                blurEnabled ? (byte)Math.Min(255, effectiveAlpha + 12) : (byte)255,
+                (byte)Math.Min(255, palette.CardColor.R + 10),
+                (byte)Math.Min(255, palette.CardColor.G + 12),
+                (byte)Math.Min(255, palette.CardColor.B + 16));
 
-            var accentSoft = Color.FromArgb(52, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B);
-            var accentBorder = Color.FromArgb(115, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B);
-            var cyanSoft = Color.FromArgb(46, palette.AccentSecondary.R, palette.AccentSecondary.G, palette.AccentSecondary.B);
+            var accentSoft = Color.FromArgb(38, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B);
+            var accentBorder = Color.FromArgb(115, palette.AccentSecondary.R, palette.AccentSecondary.G, palette.AccentSecondary.B);
+            var cyanSoft = Color.FromArgb(34, palette.AccentSecondary.R, palette.AccentSecondary.G, palette.AccentSecondary.B);
 
             res["ThemeBgTopColor"] = palette.BgTop;
             res["ThemeBgBottomColor"] = palette.BgBottom;
@@ -241,26 +304,26 @@ public sealed class ThemeService : IThemeService
             res["ThemeAccentBorderBrush"] = new SolidColorBrush(accentBorder);
             res["ThemeCyanSoftBrush"] = new SolidColorBrush(cyanSoft);
 
-            res["ThemeTextPrimaryBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#0F172A" : "#E2E8F0"));
+            res["ThemeTextPrimaryBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#0F172A" : "#F1F5F9"));
             res["ThemeTextSecondaryBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#475569" : "#94A3B8"));
             if (blurEnabled)
             {
-                res["ThemeTopBarBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#EBF8FAFC" : "#CC0F1117"));
-                res["ThemeSidebarBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#EFF1F5F9" : "#B30F1117"));
-                res["ThemeStatusBarBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#F2E2E8F0" : "#D40B0E14"));
-                res["ThemeSurfaceInputBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#F2FFFFFF" : "#BA161B26"));
-                res["ThemeSubCardBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#D8F8FAFC" : "#A6161B26"));
+                res["ThemeTopBarBrush"] = new SolidColorBrush(Color.FromArgb(228, palette.BgTop.R, palette.BgTop.G, palette.BgTop.B));
+                res["ThemeSidebarBrush"] = new SolidColorBrush(Color.FromArgb(232, palette.BgTop.R, palette.BgTop.G, palette.BgTop.B));
+                res["ThemeStatusBarBrush"] = new SolidColorBrush(Color.FromArgb(236, palette.BgTop.R, palette.BgTop.G, palette.BgTop.B));
+                res["ThemeSurfaceInputBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#F8FFFFFF" : "#D6161B26"));
+                res["ThemeSubCardBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#EFF1F5F9" : "#B8161B28"));
             }
             else
             {
-                res["ThemeTopBarBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#FFF8FAFC" : "#FF0F1117"));
-                res["ThemeSidebarBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#FFF1F5F9" : "#FF0F1117"));
-                res["ThemeStatusBarBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#FFE2E8F0" : "#FF0B0E14"));
+                res["ThemeTopBarBrush"] = new SolidColorBrush(palette.BgTop);
+                res["ThemeSidebarBrush"] = new SolidColorBrush(palette.BgTop);
+                res["ThemeStatusBarBrush"] = new SolidColorBrush(palette.BgTop);
                 res["ThemeSurfaceInputBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#FFFFFFFF" : "#FF161B26"));
-                res["ThemeSubCardBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#FFF8FAFC" : "#FF161B26"));
+                res["ThemeSubCardBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#FFF1F5F9" : "#FF161B28"));
             }
-            res["ThemeSurfaceBorderBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#220F172A" : "#28FFFFFF"));
-            res["ThemeToastBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#F5FFFFFF" : "#F2121620"));
+            res["ThemeSurfaceBorderBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#1E0F172A" : "#15FFFFFF"));
+            res["ThemeToastBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#FAFFFFFF" : "#F511151F"));
 
             res["ThemeBackgroundBrush"] = new LinearGradientBrush
             {
@@ -290,21 +353,21 @@ public sealed class ThemeService : IThemeService
                 EndPoint = new RelativePoint(1, 0.5, RelativeUnit.Relative),
                 GradientStops =
                 [
-                    new GradientStop(Color.FromArgb(80, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B), 0.0),
-                    new GradientStop(Color.FromArgb(20, palette.AccentSecondary.R, palette.AccentSecondary.G, palette.AccentSecondary.B), 1.0)
+                    new GradientStop(Color.FromArgb(46, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B), 0.0),
+                    new GradientStop(Color.FromArgb(14, palette.AccentSecondary.R, palette.AccentSecondary.G, palette.AccentSecondary.B), 1.0)
                 ]
             };
 
             var cardPadding = density switch
             {
                 UiDensity.Compact => new Thickness(14),
-                UiDensity.Spacious => new Thickness(22),
+                UiDensity.Spacious => new Thickness(20),
                 _ => new Thickness(16)
             };
             var sectionSpacing = density switch
             {
                 UiDensity.Compact => 10.0,
-                UiDensity.Spacious => 18.0,
+                UiDensity.Spacious => 16.0,
                 _ => 12.0
             };
 
@@ -329,13 +392,13 @@ public sealed class ThemeService : IThemeService
             FontPreset.Rubik => (
                 "avares://DLLauncher/Assets/Fonts#Rubik, Inter, sans-serif",
                 "avares://DLLauncher/Assets/Fonts#Rubik, Inter, sans-serif",
-                "avares://DLLauncher/Assets/Fonts#Rubik, Inter, sans-serif"),
+                "Inter, Segoe UI, sans-serif"),
             FontPreset.Inter => (
                 "Inter, Segoe UI, sans-serif",
                 "Inter, Segoe UI, sans-serif",
                 "Inter, Segoe UI, sans-serif"),
             _ => (
-                "avares://DLLauncher/Assets/Fonts#Unbounded, Inter, sans-serif",
+                "avares://DLLauncher/Assets/Fonts#Manrope, Inter, sans-serif",
                 "avares://DLLauncher/Assets/Fonts#Manrope, Inter, sans-serif",
                 "avares://DLLauncher/Assets/Fonts#Manrope, Inter, sans-serif")
         };

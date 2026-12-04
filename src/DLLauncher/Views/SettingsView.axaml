@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DLLauncher.ViewModels"
              xmlns:models="using:DLLauncher.Models"
+             xmlns:iface="using:DLLauncher.Services.Interfaces"
              xmlns:controls="using:DLLauncher.Controls"
              xmlns:conv="using:DLLauncher.Converters"
              x:Name="SettingsRoot"
@@ -120,102 +121,40 @@
 
                     <Separator Background="#1EFFFFFF" Height="1" />
 
-                    <!-- Seasonal & Biome Theme Switcher (12 designs with smooth 2.5s wallpaper crossfade) -->
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="Времена года и миры Minecraft (12 дизайнов, плавный кроссфейд 2.5 сек)" FontWeight="Medium" />
-                        <WrapPanel Orientation="Horizontal">
-                            <Button Classes="chip-btn" Classes.active="{Binding IsWinterTheme}" Margin="0,0,8,8"
-                                    Command="{Binding SelectThemeCommand}" CommandParameter="Winter">
-                                <StackPanel Orientation="Horizontal" Spacing="7">
-                                    <Ellipse Width="10" Height="10" Fill="#38BDF8" />
-                                    <TextBlock Text="Зима • Снежная тайга" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="chip-btn" Classes.active="{Binding IsSpringTheme}" Margin="0,0,8,8"
-                                    Command="{Binding SelectThemeCommand}" CommandParameter="Spring">
-                                <StackPanel Orientation="Horizontal" Spacing="7">
-                                    <Ellipse Width="10" Height="10" Fill="#F472B6" />
-                                    <TextBlock Text="Весна • Вишнёвая роща" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="chip-btn" Classes.active="{Binding IsSummerTheme}" Margin="0,0,8,8"
-                                    Command="{Binding SelectThemeCommand}" CommandParameter="Summer">
-                                <StackPanel Orientation="Horizontal" Spacing="7">
-                                    <Ellipse Width="10" Height="10" Fill="#22D3EE" />
-                                    <TextBlock Text="Лето • Закатный берег" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="chip-btn" Classes.active="{Binding IsAutumnTheme}" Margin="0,0,8,8"
-                                    Command="{Binding SelectThemeCommand}" CommandParameter="Autumn">
-                                <StackPanel Orientation="Horizontal" Spacing="7">
-                                    <Ellipse Width="10" Height="10" Fill="#F97316" />
-                                    <TextBlock Text="Осень • Золотая тайга" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="chip-btn" Classes.active="{Binding IsCampfireTheme}" Margin="0,0,8,8"
-                                    Command="{Binding SelectThemeCommand}" CommandParameter="Campfire">
-                                <StackPanel Orientation="Horizontal" Spacing="7">
-                                    <Ellipse Width="10" Height="10" Fill="#FB923C" />
-                                    <TextBlock Text="Уют • Костёр в тайге" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="chip-btn" Classes.active="{Binding IsSpaceTheme}" Margin="0,0,8,8"
-                                    Command="{Binding SelectThemeCommand}" CommandParameter="Space">
-                                <StackPanel Orientation="Horizontal" Spacing="7">
-                                    <Ellipse Width="10" Height="10" Fill="#7B5CFF" />
-                                    <TextBlock Text="Ночь • Полярное сияние" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="chip-btn" Classes.active="{Binding IsEndCityTheme}" Margin="0,0,8,8"
-                                    Command="{Binding SelectThemeCommand}" CommandParameter="EndCity">
-                                <StackPanel Orientation="Horizontal" Spacing="7">
-                                    <Ellipse Width="10" Height="10" Fill="#A855F7" />
-                                    <TextBlock Text="Энд • Острова Края" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="chip-btn" Classes.active="{Binding IsNetherTheme}" Margin="0,0,8,8"
-                                    Command="{Binding SelectThemeCommand}" CommandParameter="Nether">
-                                <StackPanel Orientation="Horizontal" Spacing="7">
-                                    <Ellipse Width="10" Height="10" Fill="#FF5C7A" />
-                                    <TextBlock Text="Незер • Багровый лес" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="chip-btn" Classes.active="{Binding IsDeepDarkTheme}" Margin="0,0,8,8"
-                                    Command="{Binding SelectThemeCommand}" CommandParameter="DeepDark">
-                                <StackPanel Orientation="Horizontal" Spacing="7">
-                                    <Ellipse Width="10" Height="10" Fill="#06B6D4" />
-                                    <TextBlock Text="Deep Dark • Древний город" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="chip-btn" Classes.active="{Binding IsLushCavesTheme}" Margin="0,0,8,8"
-                                    Command="{Binding SelectThemeCommand}" CommandParameter="LushCaves">
-                                <StackPanel Orientation="Horizontal" Spacing="7">
-                                    <Ellipse Width="10" Height="10" Fill="#4ADE80" />
-                                    <TextBlock Text="Пещеры • Светящиеся ягоды" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="chip-btn" Classes.active="{Binding IsEmeraldTheme}" Margin="0,0,8,8"
-                                    Command="{Binding SelectThemeCommand}" CommandParameter="Emerald">
-                                <StackPanel Orientation="Horizontal" Spacing="7">
-                                    <Ellipse Width="10" Height="10" Fill="#10B981" />
-                                    <TextBlock Text="Изумруд • Тёмный неон" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="chip-btn" Classes.active="{Binding IsMinimalOledTheme}" Margin="0,0,8,8"
-                                    Command="{Binding SelectThemeCommand}" CommandParameter="MinimalOled">
-                                <StackPanel Orientation="Horizontal" Spacing="7">
-                                    <Ellipse Width="10" Height="10" Fill="#F64B00" />
-                                    <TextBlock Text="OLED • Чистый минимал" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="chip-btn" Classes.active="{Binding IsLightTheme}" Margin="0,0,8,8"
-                                    Command="{Binding SelectThemeCommand}" CommandParameter="Light">
-                                <StackPanel Orientation="Horizontal" Spacing="7">
-                                    <Ellipse Width="10" Height="10" Fill="#6366F1" Stroke="#0F172A" StrokeThickness="1" />
-                                    <TextBlock Text="Светлая • Дневной минимал" />
-                                </StackPanel>
-                            </Button>
-                        </WrapPanel>
+                    <!-- 16 Modular Themes with Live Visual Mini-Cards -->
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Темы оформления (16 тем — мгновенное переключение)" FontWeight="SemiBold" />
+                        <ItemsControl ItemsSource="{Binding AllThemes}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="4" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="iface:ThemePalette">
+                                    <Button Classes="glass-btn"
+                                            Margin="0,0,8,8"
+                                            Padding="10,9"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch"
+                                            Command="{Binding #SettingsRoot.((vm:SettingsViewModel)DataContext).SelectThemeCommand}"
+                                            CommandParameter="{Binding Theme}">
+                                        <Grid ColumnDefinitions="Auto,10,*,Auto">
+                                            <!-- Live Mini Preview Swatch -->
+                                            <Border Grid.Column="0" Width="28" Height="22" CornerRadius="6"
+                                                    Background="{Binding BgPreviewBrush}"
+                                                    BorderBrush="#33FFFFFF" BorderThickness="1" Padding="3">
+                                                <Border CornerRadius="3" Background="{Binding CardPreviewBrush}" />
+                                            </Border>
+                                            <TextBlock Grid.Column="2" Text="{Binding DisplayNameRu}" FontSize="11.5"
+                                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            <Ellipse Grid.Column="3" Width="8" Height="8" Fill="{Binding AccentSecondaryPreviewBrush}"
+                                                     VerticalAlignment="Center" Margin="6,0,0,0" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
 
                     <Grid ColumnDefinitions="*,14,*,14,*,14,*">

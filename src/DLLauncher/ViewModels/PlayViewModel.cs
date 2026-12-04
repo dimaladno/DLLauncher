@@ -171,6 +171,12 @@ public sealed partial class PlayViewModel : ViewModelBase
     [ObservableProperty]
     private bool _includeSnapshots;
 
+    [ObservableProperty]
+    private string _optimizationPresetLabel = "Пресет: Сбалансированный";
+
+    public string ProfileCapsuleSummary => $"{SelectedProfile.MinecraftVersion} • {SelectedProfile.LoaderSummary}";
+    public string RamAllocatedBadge => $"{RamMb / 1024.0:0.#} ГБ RAM";
+
     partial void OnIncludeSnapshotsChanged(bool value)
     {
         VersionFilter = value ? "All" : "Release";
@@ -185,6 +191,7 @@ public sealed partial class PlayViewModel : ViewModelBase
         if (SelectedProfile.MinecraftVersion == value.Id) return;
         SelectedProfile.MinecraftVersion = value.Id;
         OnPropertyChanged(nameof(HeroVersionTitle));
+        OnPropertyChanged(nameof(ProfileCapsuleSummary));
         _ = _settings.SaveAsync();
         _ = RefreshLoaderVersionsAsync();
         if (EnableSecondaryOptiFine)
@@ -204,6 +211,7 @@ public sealed partial class PlayViewModel : ViewModelBase
             EnableSecondaryOptiFine = false;
 
         OnPropertyChanged(nameof(HeroVersionTitle));
+        OnPropertyChanged(nameof(ProfileCapsuleSummary));
         _ = _settings.SaveAsync();
         _ = RefreshLoaderVersionsAsync();
     }
@@ -300,6 +308,9 @@ public sealed partial class PlayViewModel : ViewModelBase
 
     public override async Task OnNavigatedToAsync()
     {
+        SyncProfilesFromConfig();
+        RefreshOptimizationPresetLabel();
+
         if (_initialized)
         {
             await RefreshActiveSkinAsync();
@@ -311,6 +322,13 @@ public sealed partial class PlayViewModel : ViewModelBase
         var javaTask = DetectJavasAsync();
         var skinTask = RefreshActiveSkinAsync();
         await Task.WhenAll(versionsTask, javaTask, skinTask);
+    }
+
+    private void RefreshOptimizationPresetLabel()
+    {
+        OptimizationPresetLabel = _settings.Config.Appearance.LowGpuMode
+            ? "Пресет: Слабый ПК (240+ FPS)"
+            : "Пресет: Сбалансированный";
     }
 
     private void SyncActiveAccountFromStore(AccountItemState? item)
@@ -430,6 +448,7 @@ public sealed partial class PlayViewModel : ViewModelBase
         }
 
         OnPropertyChanged(nameof(HeroVersionTitle));
+        OnPropertyChanged(nameof(ProfileCapsuleSummary));
         _ = _settings.SaveAsync();
     }
 

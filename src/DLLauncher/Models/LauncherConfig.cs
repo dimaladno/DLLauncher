@@ -7,19 +7,36 @@ namespace DLLauncher.Models;
 
 public enum ThemeType
 {
+    // 6 Core Minimalist Themes
+    Midnight,
+    Nord,
+    Dracula,
+    Catppuccin,
+    TokyoNight,
+    Light,
+
+    // 10 Seasonal & Thematic Themes
     Winter,
-    Spring,
+    Christmas,
+    Aurora,
     Summer,
     Autumn,
-    Campfire,
+    Golden,
+    Ocean,
+    Forest,
+    Sakura,
+    CyberNight,
+
+    // Legacy aliases preserved for backwards config compatibility
+    Spring,
     Space,
+    Campfire,
     EndCity,
     Nether,
     DeepDark,
     LushCaves,
     Emerald,
-    MinimalOled,
-    Light
+    MinimalOled
 }
 
 public enum UiDensity
@@ -93,7 +110,7 @@ public sealed class GameSettings
 public sealed class AppearanceSettings
 {
     [JsonConverter(typeof(JsonStringEnumConverter))]
-    public ThemeType Theme { get; set; } = ThemeType.Winter;
+    public ThemeType Theme { get; set; } = ThemeType.Midnight;
 
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public UiDensity Density { get; set; } = UiDensity.Compact;

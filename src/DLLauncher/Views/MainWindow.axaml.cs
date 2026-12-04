@@ -94,11 +94,11 @@ public partial class MainWindow : Window
         Button? activeBtn = _vm.ActiveSection switch
         {
             NavSection.Play => NavBtnPlay,
-            NavSection.Accounts => NavBtnAccounts,
             NavSection.Mods => NavBtnMods,
             NavSection.Skins => NavBtnSkins,
-            NavSection.Logs => NavBtnLogs,
+            NavSection.Accounts => NavBtnAccounts,
             NavSection.Settings => NavBtnSettings,
+            NavSection.Logs => NavBtnSettings,
             _ => NavBtnPlay
         };
 

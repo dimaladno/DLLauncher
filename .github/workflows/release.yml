@@ -72,8 +72,16 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Build DL-Launcher-x86_64.AppImage
+      - name: Install Linux packaging tools (rpm)
         run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm
+
+      - name: Build Linux AppImage, DEB and RPM
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="2.0.0"; fi
+
           dotnet publish src/DLLauncher/DLLauncher.csproj \
             -c Release -r linux-x64 --self-contained true \
             -p:PublishSingleFile=true -p:PublishTrimmed=true \
@@ -110,10 +118,97 @@ jobs:
           ARCH=x86_64 ./appimagetool.AppImage --appimage-extract-and-run AppDir dist/DL-Launcher-x86_64.AppImage
           chmod +x dist/DL-Launcher-x86_64.AppImage
 
+          # Build .deb package (Ubuntu / Debian / Linux Mint / Pop!_OS)
+          DEB_ROOT="deb_pkg"
+          mkdir -p "$DEB_ROOT/DEBIAN" \
+                   "$DEB_ROOT/opt/dl-launcher" \
+                   "$DEB_ROOT/usr/bin" \
+                   "$DEB_ROOT/usr/share/applications" \
+                   "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps"
+          cp publish_linux/DLLauncher "$DEB_ROOT/opt/dl-launcher/DLLauncher"
+          chmod 0755 "$DEB_ROOT/opt/dl-launcher/DLLauncher"
+          ln -s /opt/dl-launcher/DLLauncher "$DEB_ROOT/usr/bin/dl-launcher"
+          cp src/DLLauncher/Assets/dl-logo.png "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps/dl-launcher.png"
+          cat << 'EOF' > "$DEB_ROOT/usr/share/applications/dl-launcher.desktop"
+          [Desktop Entry]
+          Name=DL Launcher
+          Comment=Next-Gen Minimalist Minecraft Launcher
+          Exec=/usr/bin/dl-launcher %u
+          Icon=dl-launcher
+          Terminal=false
+          Type=Application
+          Categories=Game;
+          StartupWMClass=DLLauncher
+          EOF
+          cat << EOF > "$DEB_ROOT/DEBIAN/control"
+          Package: dl-launcher
+          Version: ${VER}
+          Section: games
+          Priority: optional
+          Architecture: amd64
+          Maintainer: dimaladno <https://github.com/dimaladno/DLLauncher>
+          Depends: libc6, libfontconfig1, libx11-6
+          Description: DL Launcher - Next-Gen Minimalist Minecraft Launcher
+           Fast, compact, zero-lag Minecraft launcher with 3D skins, 16 modular themes,
+           and Modrinth/CurseForge content hub.
+          EOF
+          dpkg-deb --build --root-owner-group "$DEB_ROOT" "dist/dl-launcher_${VER}_amd64.deb"
+
+          # Build .rpm package (Fedora / RHEL / openSUSE)
+          RPM_TOP="$PWD/rpmbuild"
+          mkdir -p "$RPM_TOP"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+          cat << EOF > "$RPM_TOP/SPECS/dl-launcher.spec"
+          %global debug_package %{nil}
+          %global _build_id_links none
+          %global __strip /bin/true
+
+          Name:           dl-launcher
+          Version:        ${VER}
+          Release:        1
+          Summary:        Next-Gen Minimalist Minecraft Launcher
+          License:        MIT
+          URL:            https://github.com/dimaladno/DLLauncher
+
+          %description
+          DL Launcher is a fast, compact, zero-lag Minecraft launcher with 3D skins,
+          16 modular themes, and Modrinth/CurseForge content hub.
+
+          %install
+          mkdir -p %{buildroot}/opt/dl-launcher
+          mkdir -p %{buildroot}/usr/bin
+          mkdir -p %{buildroot}/usr/share/applications
+          mkdir -p %{buildroot}/usr/share/icons/hicolor/256x256/apps
+          install -m 0755 $PWD/publish_linux/DLLauncher %{buildroot}/opt/dl-launcher/DLLauncher
+          ln -s /opt/dl-launcher/DLLauncher %{buildroot}/usr/bin/dl-launcher
+          install -m 0644 $PWD/src/DLLauncher/Assets/dl-logo.png %{buildroot}/usr/share/icons/hicolor/256x256/apps/dl-launcher.png
+          cat << 'DESK' > %{buildroot}/usr/share/applications/dl-launcher.desktop
+          [Desktop Entry]
+          Name=DL Launcher
+          Comment=Next-Gen Minimalist Minecraft Launcher
+          Exec=/usr/bin/dl-launcher %u
+          Icon=dl-launcher
+          Terminal=false
+          Type=Application
+          Categories=Game;
+          StartupWMClass=DLLauncher
+          DESK
+
+          %files
+          /opt/dl-launcher/DLLauncher
+          /usr/bin/dl-launcher
+          /usr/share/applications/dl-launcher.desktop
+          /usr/share/icons/hicolor/256x256/apps/dl-launcher.png
+          EOF
+          rpmbuild --define "_topdir $RPM_TOP" --target x86_64 -bb "$RPM_TOP/SPECS/dl-launcher.spec"
+          cp "$RPM_TOP"/RPMS/x86_64/dl-launcher-*.rpm dist/
+
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-appimage
-          path: dist/DL-Launcher-x86_64.AppImage
+          name: linux-packages
+          path: |
+            dist/DL-Launcher-x86_64.AppImage
+            dist/*.deb
+            dist/*.rpm
 
   build-macos:
     runs-on: macos-14
@@ -156,7 +251,7 @@ jobs:
           iconutil -c icns icon.iconset -o "$APP_DIR/Contents/Resources/dl-logo.icns"
 
           VER="${GITHUB_REF_NAME#v}"
-          if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="1.3.1"; fi
+          if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="2.0.0"; fi
 
           cat << EOF > "$APP_DIR/Contents/Info.plist"
           <?xml version="1.0" encoding="UTF-8"?>
@@ -178,6 +273,7 @@ jobs:
           EOF
 
           ln -s /Applications dmg_stage/Applications
+          codesign --force --deep --sign - "$APP_DIR"
           hdiutil create -volname "DL Launcher" -srcfolder dmg_stage -ov -format UDZO \
             "dist/DL-Launcher-macOS-${{ matrix.archLabel }}.dmg"
 
@@ -204,5 +300,7 @@ jobs:
           files: |
             release-assets/DL-Launcher-Setup.exe
             release-assets/DL-Launcher-x86_64.AppImage
+            release-assets/*.deb
+            release-assets/*.rpm
             release-assets/DL-Launcher-macOS-arm64.dmg
             release-assets/DL-Launcher-macOS-x64.dmg

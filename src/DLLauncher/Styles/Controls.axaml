@@ -94,15 +94,15 @@
         <Setter Property="BoxShadow" Value="0 0 20 0 #4A38E1FF" />
     </Style>
 
-    <!-- Primary CTA "PLAY" Button (#7B5CFF -> #38E1FF + neon hover BoxShadow) -->
+    <!-- Primary CTA "PLAY" Button (Calm Electric-Blue Linear/Raycast Aesthetic) -->
     <Style Selector="Button.play-cta">
         <Setter Property="Foreground" Value="#FFFFFF" />
-        <Setter Property="FontFamily" Value="{DynamicResource ThemeDisplayFont}" />
-        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontFamily" Value="{DynamicResource ThemeHeadingFont}" />
+        <Setter Property="FontSize" Value="15" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Height" Value="54" />
-        <Setter Property="MinWidth" Value="210" />
-        <Setter Property="Padding" Value="28,0" />
+        <Setter Property="Height" Value="46" />
+        <Setter Property="MinWidth" Value="180" />
+        <Setter Property="Padding" Value="24,0" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Cursor" Value="Hand" />
@@ -110,15 +110,15 @@
             <ControlTemplate>
                 <Border x:Name="PART_Root"
                         Background="{DynamicResource ThemePlayGradientBrush}"
-                        CornerRadius="14"
+                        CornerRadius="12"
                         Padding="{TemplateBinding Padding}"
                         RenderTransform="scale(1)"
-                        BoxShadow="0 6 20 0 #557B5CFF, 0 0 0 0 #0038E1FF">
+                        BoxShadow="0 4 14 0 #382563EB">
                     <Border.Transitions>
                         <Transitions>
-                            <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" />
-                            <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.22" />
-                            <DoubleTransition Property="Opacity" Duration="0:0:0.16" />
+                            <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" />
+                            <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.18" />
+                            <DoubleTransition Property="Opacity" Duration="0:0:0.14" />
                         </Transitions>
                     </Border.Transitions>
                     <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -129,35 +129,22 @@
         </Setter>
     </Style>
 
-    <Style Selector="Window:not(.low-end) Button.play-cta /template/ Border#PART_Root">
-        <Style.Animations>
-            <Animation Duration="0:0:2.6" IterationCount="INFINITE" PlaybackDirection="Alternate">
-                <KeyFrame Cue="0%">
-                    <Setter Property="BoxShadow" Value="0 6 18 0 #447B5CFF, 0 0 8 0 #2638E1FF" />
-                </KeyFrame>
-                <KeyFrame Cue="100%">
-                    <Setter Property="BoxShadow" Value="0 8 28 2 #887B5CFF, 0 0 18 1 #5538E1FF" />
-                </KeyFrame>
-            </Animation>
-        </Style.Animations>
-    </Style>
-
     <Style Selector="Button.play-cta TextBlock">
-        <Setter Property="LetterSpacing" Value="1.4" />
+        <Setter Property="LetterSpacing" Value="0.6" />
     </Style>
 
     <Style Selector="Button.play-cta:pointerover /template/ Border#PART_Root">
-        <Setter Property="RenderTransform" Value="scale(1.028)" />
-        <Setter Property="BoxShadow" Value="0 0 28 2 #997B5CFF, 0 0 20 0 #8038E1FF" />
+        <Setter Property="RenderTransform" Value="scale(1.016)" />
+        <Setter Property="BoxShadow" Value="0 6 20 0 #553B82F6" />
     </Style>
 
     <Style Selector="Button.play-cta:pressed /template/ Border#PART_Root">
-        <Setter Property="RenderTransform" Value="scale(0.98)" />
-        <Setter Property="BoxShadow" Value="0 2 12 0 #667B5CFF, 0 0 6 0 #4438E1FF" />
+        <Setter Property="RenderTransform" Value="scale(0.985)" />
+        <Setter Property="BoxShadow" Value="0 2 8 0 #302563EB" />
     </Style>
 
     <Style Selector="Button.play-cta:disabled /template/ Border#PART_Root">
-        <Setter Property="Opacity" Value="0.55" />
+        <Setter Property="Opacity" Value="0.52" />
     </Style>
 
     <!-- Danger / Stop Button -->

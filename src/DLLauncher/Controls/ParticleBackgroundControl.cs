@@ -209,7 +209,9 @@ public sealed class ParticleBackgroundControl : Control
             _adaptiveEffectsDisabled = false;
         }
 
-        var shouldAnimate = AnimationsEnabled && !LowGpuMode && SeasonalTheme != ThemeType.MinimalOled;
+        var effTheme = ThemeService.NormalizeTheme(SeasonalTheme);
+        var hasAnimatedParticles = IsParticleTheme(effTheme);
+        var shouldAnimate = AnimationsEnabled && !LowGpuMode && hasAnimatedParticles;
         if (shouldAnimate || _crossfadeProgress < 1.0)
         {
             if (!_timer.IsEnabled)
@@ -224,6 +226,10 @@ public sealed class ParticleBackgroundControl : Control
             InvalidateVisual();
         }
     }
+
+    private static bool IsParticleTheme(ThemeType theme) => ThemeService.NormalizeTheme(theme) is
+        ThemeType.Winter or ThemeType.Christmas or ThemeType.Aurora or
+        ThemeType.Summer or ThemeType.Autumn or ThemeType.Sakura or ThemeType.CyberNight;
 
     private void OnTick(object? sender, EventArgs e)
     {
@@ -331,24 +337,24 @@ public sealed class ParticleBackgroundControl : Control
         };
         context.FillRectangle(bgBrush, new Rect(bounds.Size));
 
-        // 2. Animated 4-node procedural Mesh Gradient blobs (pure vector math, 0 images!)
+        // 2. Subtle ambient gradient orbs (calm & ultra-lightweight, zero visual clutter)
         var phase = liveMotion ? _elapsedTime : 0.0;
-        DrawMeshOrb(context, bounds, 0.16 + Math.Sin(phase * 0.24) * 0.07, 0.18 + Math.Cos(phase * 0.19) * 0.06, 0.52, activePalette.NebulaPrimary, 78, px, py);
-        DrawMeshOrb(context, bounds, 0.84 + Math.Cos(phase * 0.21) * 0.08, 0.78 + Math.Sin(phase * 0.27) * 0.06, 0.56, activePalette.NebulaSecondary, 66, -px * 0.8, -py * 0.8);
-        DrawMeshOrb(context, bounds, 0.78 + Math.Sin(phase * 0.31) * 0.06, 0.16 + Math.Cos(phase * 0.22) * 0.05, 0.38, activePalette.AccentPrimary, 54, px * 0.6, py * 0.6);
-        DrawMeshOrb(context, bounds, 0.22 + Math.Cos(phase * 0.17) * 0.07, 0.84 + Math.Sin(phase * 0.23) * 0.05, 0.42, activePalette.AccentSecondary, 44, -px * 0.5, -py * 0.5);
+        var normTheme = ThemeService.NormalizeTheme(SeasonalTheme);
+        var orbAlpha = IsParticleTheme(normTheme) ? (byte)42 : (byte)26;
+        DrawMeshOrb(context, bounds, 0.16 + Math.Sin(phase * 0.22) * 0.05, 0.14 + Math.Cos(phase * 0.18) * 0.04, 0.46, activePalette.NebulaPrimary, orbAlpha, px * 0.5, py * 0.5);
+        DrawMeshOrb(context, bounds, 0.85 + Math.Cos(phase * 0.19) * 0.05, 0.84 + Math.Sin(phase * 0.24) * 0.04, 0.50, activePalette.NebulaSecondary, (byte)(orbAlpha * 0.8), -px * 0.4, -py * 0.4);
 
-        // 3. Procedural seasonal atmospheric lighting layers
+        // 3. Minimal seasonal accents
         if (t < 1.0)
-            DrawSeasonalAtmosphere(context, bounds, _previousTheme, _previousPalette, phase, 1.0 - t, px, py);
-        DrawSeasonalAtmosphere(context, bounds, SeasonalTheme, activePalette, phase, t, px, py);
+            DrawSeasonalAtmosphere(context, bounds, ThemeService.NormalizeTheme(_previousTheme), _previousPalette, phase, 1.0 - t, px, py);
+        DrawSeasonalAtmosphere(context, bounds, normTheme, activePalette, phase, t, px, py);
 
-        // 4. Outgoing & incoming procedural particles
-        if (_previousParticles.Count > 0 && t < 1.0)
-            DrawParticles(context, bounds, _previousParticles, _previousTheme, _previousPalette, 1.0 - t);
+        // 4. Sparse lightweight seasonal particles (disabled on core minimalist themes and in Low-End mode)
+        if (_previousParticles.Count > 0 && t < 1.0 && IsParticleTheme(_previousTheme))
+            DrawParticles(context, bounds, _previousParticles, ThemeService.NormalizeTheme(_previousTheme), _previousPalette, 1.0 - t);
 
-        if (SeasonalTheme != ThemeType.MinimalOled)
-            DrawParticles(context, bounds, _currentParticles, SeasonalTheme, _currentPalette, t);
+        if (IsParticleTheme(normTheme))
+            DrawParticles(context, bounds, _currentParticles, normTheme, _currentPalette, t);
     }
 
     private static void DrawMeshOrb(
@@ -423,7 +429,8 @@ public sealed class ParticleBackgroundControl : Control
             }
 
             case ThemeType.Winter:
-            case ThemeType.Space:
+            case ThemeType.Christmas:
+            case ThemeType.Aurora:
             {
                 // Drifting cold Aurora Borealis wave ribbon across the upper sky
                 var auroraBrush = new LinearGradientBrush
@@ -492,18 +499,16 @@ public sealed class ParticleBackgroundControl : Control
             var col = Color.FromArgb(alpha, baseColor.R, baseColor.G, baseColor.B);
             var brush = new SolidColorBrush(col);
 
-            switch (theme)
+            switch (ThemeService.NormalizeTheme(theme))
             {
                 case ThemeType.Winter:
+                case ThemeType.Christmas:
                 {
-                    // Pure procedural 6-pointed geometric crystal snowflake + soft frost halo
-                    var r = p.Size * 1.85;
-                    var halo = new SolidColorBrush(Color.FromArgb((byte)(alpha / 4), baseColor.R, baseColor.G, baseColor.B));
-                    context.DrawEllipse(halo, null, new Point(x, y), r * 1.35, r * 1.35);
-
+                    // Subtle crystal snowflakes
+                    var r = p.Size * 1.65;
                     if (p.Size >= 2.2)
                     {
-                        var pen = new Pen(brush, 1.15);
+                        var pen = new Pen(brush, 1.05);
                         for (int k = 0; k < 3; k++)
                         {
                             double a = p.Rotation + k * (Math.PI / 3.0);
@@ -514,60 +519,38 @@ public sealed class ParticleBackgroundControl : Control
                     }
                     else
                     {
-                        context.DrawEllipse(brush, null, new Point(x, y), p.Size * 0.9, p.Size * 0.9);
+                        context.DrawEllipse(brush, null, new Point(x, y), p.Size * 0.8, p.Size * 0.8);
                     }
                     break;
                 }
 
-                case ThemeType.Spring:
+                case ThemeType.Sakura:
                 {
-                    // Procedural sakura petal with 3D wind tumble squash
                     double squashY = Math.Max(0.32, Math.Abs(Math.Cos(p.Rotation * 0.7 + p.Phase)));
-                    double scale = p.Size * 1.45;
-                    var mat = Matrix.CreateScale(scale, scale * squashY)
-                              * Matrix.CreateRotation(p.Rotation)
-                              * Matrix.CreateTranslation(x, y);
-                    using (context.PushTransform(mat))
-                    {
-                        context.DrawGeometry(brush, null, SakuraPetalGeometry);
-                    }
-                    break;
-                }
-
-                case ThemeType.Autumn:
-                {
-                    // Procedural 5-lobed golden/crimson autumn leaf tumbling in breeze
-                    double squashY = Math.Max(0.38, Math.Abs(Math.Cos(p.Rotation * 0.65 + p.Phase)));
                     double scale = p.Size * 1.35;
                     var mat = Matrix.CreateScale(scale, scale * squashY)
                               * Matrix.CreateRotation(p.Rotation)
                               * Matrix.CreateTranslation(x, y);
                     using (context.PushTransform(mat))
-                    {
-                        context.DrawGeometry(brush, null, AutumnLeafGeometry);
-                    }
+                        context.DrawGeometry(brush, null, SakuraPetalGeometry);
                     break;
                 }
 
-                case ThemeType.Summer:
-                case ThemeType.Campfire:
-                case ThemeType.Nether:
-                case ThemeType.LushCaves:
+                case ThemeType.Autumn:
                 {
-                    var glow = new SolidColorBrush(Color.FromArgb((byte)(alpha / 3), baseColor.R, baseColor.G, baseColor.B));
-                    context.DrawEllipse(glow, null, new Point(x, y), p.Size * 2.8, p.Size * 2.8);
-                    context.DrawEllipse(brush, null, new Point(x, y), p.Size, p.Size);
+                    double squashY = Math.Max(0.38, Math.Abs(Math.Cos(p.Rotation * 0.65 + p.Phase)));
+                    double scale = p.Size * 1.25;
+                    var mat = Matrix.CreateScale(scale, scale * squashY)
+                              * Matrix.CreateRotation(p.Rotation)
+                              * Matrix.CreateTranslation(x, y);
+                    using (context.PushTransform(mat))
+                        context.DrawGeometry(brush, null, AutumnLeafGeometry);
                     break;
                 }
 
                 default:
                 {
                     context.DrawEllipse(brush, null, new Point(x, y), p.Size, p.Size);
-                    if (p.Size > 1.7)
-                    {
-                        var halo = new SolidColorBrush(Color.FromArgb((byte)(alpha / 4), baseColor.R, baseColor.G, baseColor.B));
-                        context.DrawEllipse(halo, null, new Point(x, y), p.Size * 2.8, p.Size * 2.8);
-                    }
                     break;
                 }
             }
@@ -577,17 +560,14 @@ public sealed class ParticleBackgroundControl : Control
     private void SeedParticles(List<Particle> list, ThemeType theme)
     {
         list.Clear();
-        var count = theme switch
+        var norm = ThemeService.NormalizeTheme(theme);
+        var count = norm switch
         {
-            ThemeType.Winter => 72,
-            ThemeType.Space or ThemeType.EndCity => 68,
-            ThemeType.Autumn => 34,
-            ThemeType.Spring => 42,
-            ThemeType.Summer or ThemeType.Campfire => 48,
-            ThemeType.Nether or ThemeType.LushCaves => 48,
-            ThemeType.DeepDark or ThemeType.Emerald => 46,
-            ThemeType.MinimalOled => 0,
-            _ => 48
+            ThemeType.Winter or ThemeType.Christmas => 28,
+            ThemeType.Sakura => 22,
+            ThemeType.Autumn => 20,
+            ThemeType.Aurora or ThemeType.CyberNight or ThemeType.Summer => 26,
+            _ => 0
         };
 
         for (var i = 0; i < count; i++)
@@ -602,47 +582,38 @@ public sealed class ParticleBackgroundControl : Control
                 UseSecondaryColor = _rng.NextDouble() > 0.60
             };
 
-            switch (theme)
+            switch (norm)
             {
                 case ThemeType.Winter:
-                    p.Vx = (_rng.NextDouble() - 0.5) * 0.016;
-                    p.Vy = 0.026 + _rng.NextDouble() * 0.048;
-                    p.Size = 1.5 + _rng.NextDouble() * 2.3;
-                    p.Alpha = 0.45 + _rng.NextDouble() * 0.48;
-                    p.RotationSpeed = (_rng.NextDouble() - 0.5) * 1.1;
+                case ThemeType.Christmas:
+                    p.Vx = (_rng.NextDouble() - 0.5) * 0.012;
+                    p.Vy = 0.020 + _rng.NextDouble() * 0.036;
+                    p.Size = 1.4 + _rng.NextDouble() * 2.0;
+                    p.Alpha = 0.35 + _rng.NextDouble() * 0.38;
+                    p.RotationSpeed = (_rng.NextDouble() - 0.5) * 0.9;
                     break;
 
                 case ThemeType.Autumn:
-                    p.Vx = 0.018 + _rng.NextDouble() * 0.026;
-                    p.Vy = 0.032 + _rng.NextDouble() * 0.046;
-                    p.Size = 1.8 + _rng.NextDouble() * 1.5;
-                    p.Alpha = 0.52 + _rng.NextDouble() * 0.42;
-                    p.RotationSpeed = (_rng.NextDouble() - 0.5) * 2.6;
-                    break;
-
-                case ThemeType.Spring:
                     p.Vx = 0.014 + _rng.NextDouble() * 0.022;
-                    p.Vy = 0.020 + _rng.NextDouble() * 0.032;
+                    p.Vy = 0.024 + _rng.NextDouble() * 0.038;
                     p.Size = 1.6 + _rng.NextDouble() * 1.4;
-                    p.Alpha = 0.48 + _rng.NextDouble() * 0.45;
+                    p.Alpha = 0.42 + _rng.NextDouble() * 0.38;
                     p.RotationSpeed = (_rng.NextDouble() - 0.5) * 2.2;
                     break;
 
-                case ThemeType.Space:
-                case ThemeType.EndCity:
-                case ThemeType.DeepDark:
-                case ThemeType.Emerald:
-                    p.Vx = (_rng.NextDouble() - 0.5) * 0.004;
-                    p.Vy = -0.003 - _rng.NextDouble() * 0.008;
-                    p.Size = 0.8 + _rng.NextDouble() * 1.8;
-                    p.Alpha = 0.28 + _rng.NextDouble() * 0.65;
+                case ThemeType.Sakura:
+                    p.Vx = 0.012 + _rng.NextDouble() * 0.018;
+                    p.Vy = 0.018 + _rng.NextDouble() * 0.028;
+                    p.Size = 1.5 + _rng.NextDouble() * 1.3;
+                    p.Alpha = 0.40 + _rng.NextDouble() * 0.38;
+                    p.RotationSpeed = (_rng.NextDouble() - 0.5) * 2.0;
                     break;
 
                 default:
-                    p.Vx = (_rng.NextDouble() - 0.5) * 0.014;
-                    p.Vy = -0.016 - _rng.NextDouble() * 0.028;
-                    p.Size = 1.4 + _rng.NextDouble() * 2.3;
-                    p.Alpha = 0.38 + _rng.NextDouble() * 0.55;
+                    p.Vx = (_rng.NextDouble() - 0.5) * 0.008;
+                    p.Vy = -0.008 - _rng.NextDouble() * 0.016;
+                    p.Size = 1.0 + _rng.NextDouble() * 1.6;
+                    p.Alpha = 0.25 + _rng.NextDouble() * 0.40;
                     break;
             }
 
@@ -657,10 +628,11 @@ public sealed class ParticleBackgroundControl : Control
         const double repelRadius = 135.0;
         var damp = Math.Pow(0.06, dt);
 
+        var norm = ThemeService.NormalizeTheme(theme);
         foreach (var p in list)
         {
-            var sway = theme is ThemeType.Winter or ThemeType.Autumn or ThemeType.Spring
-                ? Math.Sin(_elapsedTime * 1.5 + p.Phase) * 0.014
+            var sway = norm is ThemeType.Winter or ThemeType.Christmas or ThemeType.Autumn or ThemeType.Sakura
+                ? Math.Sin(_elapsedTime * 1.4 + p.Phase) * 0.011
                 : 0.0;
 
             if (_hasPointer)
@@ -757,10 +729,10 @@ public sealed class ParticleBackgroundControl : Control
         null);
 
     private static ThemePalette FallbackPalette(ThemeType theme) => new(
-        theme, "Зима • Снежная тайга", "Winter Taiga",
-        Color.Parse("#081326"), Color.Parse("#132844"),
-        Color.Parse("#38E1FF"), Color.Parse("#60A5FA"),
-        Color.Parse("#0F1A2D"), Color.Parse("#38BDF8"), Color.Parse("#A5F3FC"),
-        Color.Parse("#FFFFFF"), Color.Parse("#7DD3FC"),
+        theme, "Midnight • Классика DL✦", "Midnight DL✦",
+        Color.Parse("#0B0E14"), Color.Parse("#11151F"),
+        Color.Parse("#3B82F6"), Color.Parse("#1D4ED8"),
+        Color.Parse("#11151F"), Color.Parse("#2563EB"), Color.Parse("#60A5FA"),
+        Color.Parse("#93C5FD"), Color.Parse("#3B82F6"),
         null);
 }

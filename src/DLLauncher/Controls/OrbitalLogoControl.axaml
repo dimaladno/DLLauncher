@@ -3,55 +3,52 @@
              x:Class="DLLauncher.Controls.OrbitalLogoControl"
              Width="40"
              Height="40">
-    <!-- Pure vector recreation of DL_logo.svg for crisp rendering at any DPI -->
+    <!-- Pure vector DL✦ Midnight Squircle Emblem matching reference brand icon -->
     <Viewbox Stretch="Uniform">
         <Canvas Width="256" Height="256">
-            <Path Data="M72,56 C52,96 58,154 96,184 C128,210 178,204 206,170 C184,182 146,184 122,162 C94,136 92,88 112,56 Z"
-                  Opacity="0.92">
+            <!-- Base dark obsidian rounded squircle with bottom-right electric-blue glow -->
+            <Border Width="240" Height="240" Canvas.Left="8" Canvas.Top="8" CornerRadius="54"
+                    BorderBrush="#3D93C5FD" BorderThickness="3" ClipToBounds="True">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="20%,100%">
+                        <GradientStop Color="#0D1322" Offset="0" />
+                        <GradientStop Color="#080C16" Offset="0.62" />
+                        <GradientStop Color="#10254D" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Border CornerRadius="54">
+                    <Border.Background>
+                        <RadialGradientBrush Center="62%,98%" GradientOrigin="62%,98%" RadiusX="72%" RadiusY="68%">
+                            <GradientStop Color="#BA60A5FA" Offset="0" />
+                            <GradientStop Color="#4D3B82F6" Offset="0.48" />
+                            <GradientStop Color="#003B82F6" Offset="1" />
+                        </RadialGradientBrush>
+                    </Border.Background>
+                </Border>
+            </Border>
+
+            <!-- Italicized white DL monogram -->
+            <Path Data="M48,88 H94 C120,88 134,104 134,128 C134,152 120,168 94,168 H48 Z M69,106 V150 H92 C105,150 112,142 112,128 C112,114 105,106 92,106 Z M143,88 H165 V149 H199 V168 H143 Z">
+                <Path.RenderTransform>
+                    <SkewTransform AngleX="-11" />
+                </Path.RenderTransform>
                 <Path.Fill>
-                    <LinearGradientBrush StartPoint="100%,0%" EndPoint="0%,100%">
-                        <GradientStop Color="#34D399" Offset="0" />
-                        <GradientStop Color="#0D9488" Offset="0.55" />
-                        <GradientStop Color="#115E59" Offset="1" />
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                        <GradientStop Color="#FFFFFF" Offset="0" />
+                        <GradientStop Color="#DCE8FF" Offset="1" />
                     </LinearGradientBrush>
                 </Path.Fill>
             </Path>
 
-            <Path Data="M84,48 C144,34 206,66 206,118 C206,162 162,188 114,174 C146,168 172,146 172,118 C172,86 136,68 90,82 Z">
+            <!-- Sharp 4-point electric-blue star ✦ -->
+            <Path Data="M196,42 L203,65 L226,72 L203,79 L196,102 L189,79 L166,72 L189,65 Z">
                 <Path.Fill>
                     <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                        <GradientStop Color="#67E8F9" Offset="0" />
-                        <GradientStop Color="#34D399" Offset="0.45" />
-                        <GradientStop Color="#0D9488" Offset="1" />
+                        <GradientStop Color="#BFDBFE" Offset="0" />
+                        <GradientStop Color="#3B82F6" Offset="1" />
                     </LinearGradientBrush>
                 </Path.Fill>
             </Path>
-
-            <Path Data="M92,52 C142,42 196,70 198,116"
-                  Stroke="#ECFEFF"
-                  StrokeThickness="2.6"
-                  StrokeLineCap="Round"
-                  Opacity="0.8" />
-
-            <Path Data="M76,102 C74,142 96,174 134,186"
-                  Stroke="#A7F3D0"
-                  StrokeThickness="2.2"
-                  StrokeLineCap="Round"
-                  Opacity="0.75" />
-
-            <Border Canvas.Left="50" Canvas.Top="48" Width="14" Height="14" CornerRadius="2" Background="#67E8F9">
-                <Border.RenderTransform>
-                    <RotateTransform Angle="15" />
-                </Border.RenderTransform>
-            </Border>
-            <Border Canvas.Left="38" Canvas.Top="72" Width="9" Height="9" CornerRadius="1.5" Background="#34D399" />
-            <Border Canvas.Left="196" Canvas.Top="182" Width="13" Height="13" CornerRadius="2" Background="#34D399">
-                <Border.RenderTransform>
-                    <RotateTransform Angle="-12" />
-                </Border.RenderTransform>
-            </Border>
-            <Border Canvas.Left="214" Canvas.Top="164" Width="8" Height="8" CornerRadius="1.5" Background="#67E8F9" />
-            <Border Canvas.Left="182" Canvas.Top="202" Width="7" Height="7" CornerRadius="1" Background="#0D9488" />
         </Canvas>
     </Viewbox>
 </UserControl>

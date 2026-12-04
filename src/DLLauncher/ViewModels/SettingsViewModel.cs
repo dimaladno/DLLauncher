@@ -42,22 +42,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     public ObservableCollection<JavaInstallation> DetectedJavas { get; } = [];
 
-    // 2. Appearance (12 seasonal & Minecraft biome designs)
+    // 2. Appearance (16 Modular Themes)
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSpaceTheme))]
-    [NotifyPropertyChangedFor(nameof(IsWinterTheme))]
-    [NotifyPropertyChangedFor(nameof(IsAutumnTheme))]
-    [NotifyPropertyChangedFor(nameof(IsSpringTheme))]
-    [NotifyPropertyChangedFor(nameof(IsSummerTheme))]
-    [NotifyPropertyChangedFor(nameof(IsCampfireTheme))]
-    [NotifyPropertyChangedFor(nameof(IsEndCityTheme))]
-    [NotifyPropertyChangedFor(nameof(IsNetherTheme))]
-    [NotifyPropertyChangedFor(nameof(IsDeepDarkTheme))]
-    [NotifyPropertyChangedFor(nameof(IsLushCavesTheme))]
-    [NotifyPropertyChangedFor(nameof(IsEmeraldTheme))]
-    [NotifyPropertyChangedFor(nameof(IsMinimalOledTheme))]
-    [NotifyPropertyChangedFor(nameof(IsLightTheme))]
-    private ThemeType _selectedTheme = ThemeType.Winter;
+    private ThemeType _selectedTheme = ThemeType.Midnight;
+
+    public IReadOnlyList<ThemePalette> AllThemes => _themeService.GetAllPalettes();
 
     [ObservableProperty] private UiDensity _selectedDensity = UiDensity.Compact;
     [ObservableProperty] private AppLanguage _selectedLanguage = AppLanguage.Ru;
@@ -75,20 +64,6 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public IReadOnlyList<AppLanguage> LanguageOptions { get; } = [AppLanguage.Ru, AppLanguage.En];
     public IReadOnlyList<FontPreset> FontPresetOptions { get; } = [FontPreset.Manrope, FontPreset.Unbounded, FontPreset.Rubik, FontPreset.Inter];
     public IReadOnlyList<int> FpsOptions { get; } = [15, 30, 60];
-
-    public bool IsSpaceTheme => SelectedTheme == ThemeType.Space;
-    public bool IsWinterTheme => SelectedTheme == ThemeType.Winter;
-    public bool IsAutumnTheme => SelectedTheme == ThemeType.Autumn;
-    public bool IsSpringTheme => SelectedTheme == ThemeType.Spring;
-    public bool IsSummerTheme => SelectedTheme == ThemeType.Summer;
-    public bool IsCampfireTheme => SelectedTheme == ThemeType.Campfire;
-    public bool IsEndCityTheme => SelectedTheme == ThemeType.EndCity;
-    public bool IsNetherTheme => SelectedTheme == ThemeType.Nether;
-    public bool IsDeepDarkTheme => SelectedTheme == ThemeType.DeepDark;
-    public bool IsLushCavesTheme => SelectedTheme == ThemeType.LushCaves;
-    public bool IsEmeraldTheme => SelectedTheme == ThemeType.Emerald;
-    public bool IsMinimalOledTheme => SelectedTheme == ThemeType.MinimalOled;
-    public bool IsLightTheme => SelectedTheme == ThemeType.Light;
 
     // 3. Downloads
     [ObservableProperty] private int _maxConcurrentDownloads = 8;
@@ -270,7 +245,18 @@ public sealed partial class SettingsViewModel : ViewModelBase
     partial void OnSelectedLanguageChanged(AppLanguage value) => _ = PersistAsync();
     partial void OnSelectedFontPresetChanged(FontPreset value) => _ = PersistAsync();
     partial void OnAnimationsEnabledChanged(bool value) => _ = PersistAsync();
-    partial void OnLowGpuModeChanged(bool value) => _ = PersistAsync();
+    partial void OnLowGpuModeChanged(bool value)
+    {
+        if (!_isBinding)
+        {
+            _isBinding = true;
+            AnimationsEnabled = !value;
+            BlurEnabled = !value;
+            TargetFps = value ? 15 : 60;
+            _isBinding = false;
+        }
+        _ = PersistAsync();
+    }
     partial void OnAutoDetectHardwareChanged(bool value) => _ = PersistAsync();
     partial void OnTargetFpsChanged(int value) => _ = PersistAsync();
     partial void OnCardOpacityChanged(double value) => _ = PersistAsync();
@@ -314,11 +300,18 @@ public sealed partial class SettingsViewModel : ViewModelBase
     partial void OnEnableSkinInjectionChanged(bool value) => _ = PersistAsync();
 
     [RelayCommand]
-    private async Task SelectThemeAsync(string themeName)
+    private async Task SelectThemeAsync(object? themeArg)
     {
-        if (!Enum.TryParse<ThemeType>(themeName, true, out var theme)) return;
-        SelectedTheme = theme;
-        await PersistAsync();
+        if (themeArg is ThemeType directTheme)
+        {
+            SelectedTheme = directTheme;
+            await PersistAsync();
+        }
+        else if (themeArg is string themeName && Enum.TryParse<ThemeType>(themeName, true, out var parsed))
+        {
+            SelectedTheme = parsed;
+            await PersistAsync();
+        }
     }
 
     [RelayCommand]

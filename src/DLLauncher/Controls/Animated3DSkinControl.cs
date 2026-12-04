@@ -51,8 +51,11 @@ public sealed class Animated3DSkinControl : Control
     public static readonly StyledProperty<bool> AnimateProperty =
         AvaloniaProperty.Register<Animated3DSkinControl, bool>(nameof(Animate), true);
 
+    public static readonly StyledProperty<bool> AutoRotateProperty =
+        AvaloniaProperty.Register<Animated3DSkinControl, bool>(nameof(AutoRotate), true);
+
     public static readonly StyledProperty<Color> AccentColorProperty =
-        AvaloniaProperty.Register<Animated3DSkinControl, Color>(nameof(AccentColor), Color.Parse("#38E1FF"));
+        AvaloniaProperty.Register<Animated3DSkinControl, Color>(nameof(AccentColor), Color.Parse("#3B82F6"));
 
     public byte[]? SkinBytes
     {
@@ -102,6 +105,12 @@ public sealed class Animated3DSkinControl : Control
         set => SetValue(AnimateProperty, value);
     }
 
+    public bool AutoRotate
+    {
+        get => GetValue(AutoRotateProperty);
+        set => SetValue(AutoRotateProperty, value);
+    }
+
     public Color AccentColor
     {
         get => GetValue(AccentColorProperty);
@@ -125,13 +134,28 @@ public sealed class Animated3DSkinControl : Control
     private double _time;
     private DateTime _lastTick = DateTime.UtcNow;
 
-    // 360-degree camera state + smooth drag inertia
-    private double _yaw = -0.48;
+    // 360-degree camera state + wheel zoom + smooth drag inertia
+    private double _yaw = -0.42;
     private double _pitch = 0.08;
+    private double _targetYaw = -0.42;
+    private double _targetPitch = 0.08;
+    private bool _hasCameraTarget;
+    private double _zoom = 1.0;
     private double _yawVel;
     private double _pitchVel;
     private bool _isDragging;
     private Point _lastPointerPos;
+
+    public void SetCameraAngle(double yaw, double pitch, bool autoRotate)
+    {
+        AutoRotate = autoRotate;
+        _yawVel = 0;
+        _pitchVel = 0;
+        _targetYaw = yaw;
+        _targetPitch = Math.Clamp(pitch, -0.55, 0.55);
+        _hasCameraTarget = !autoRotate;
+        InvalidateVisual();
+    }
 
     private static readonly Vector3 KeyLightDir = Vector3.Normalize(new Vector3(0.42f, -0.48f, 0.77f));
     private static readonly Vector3 RimLightDir = Vector3.Normalize(new Vector3(-0.72f, -0.25f, -0.64f));
@@ -217,11 +241,19 @@ public sealed class Animated3DSkinControl : Control
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             _isDragging = true;
+            _hasCameraTarget = false;
             _yawVel = 0;
             _pitchVel = 0;
             _lastPointerPos = e.GetPosition(this);
             e.Pointer.Capture(this);
         }
+    }
+
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+    {
+        base.OnPointerWheelChanged(e);
+        _zoom = Math.Clamp(_zoom + e.Delta.Y * 0.07, 0.78, 1.38);
+        InvalidateVisual();
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
@@ -664,13 +696,28 @@ public sealed class Animated3DSkinControl : Control
 
         if (!_isDragging)
         {
-            // Smooth inertial glide after drag release + subtle continuous idle turntable rotation
-            var damp = Math.Pow(0.05, dt);
-            _yawVel *= damp;
-            _pitchVel *= damp;
+            if (_hasCameraTarget)
+            {
+                var blend = Math.Min(1.0, dt * 10.0);
+                _yaw += (_targetYaw - _yaw) * blend;
+                _pitch += (_targetPitch - _pitch) * blend;
+                if (Math.Abs(_targetYaw - _yaw) < 0.004 && Math.Abs(_targetPitch - _pitch) < 0.004)
+                {
+                    _yaw = _targetYaw;
+                    _pitch = _targetPitch;
+                    _hasCameraTarget = false;
+                }
+            }
+            else
+            {
+                // Smooth inertial glide after drag release + subtle idle turntable when AutoRotate is on
+                var damp = Math.Pow(0.05, dt);
+                _yawVel *= damp;
+                _pitchVel *= damp;
 
-            _yaw += _yawVel * dt + dt * 0.34;
-            _pitch = Math.Clamp(_pitch + _pitchVel * dt, -0.55, 0.55);
+                _yaw += _yawVel * dt + (AutoRotate ? dt * 0.34 : 0.0);
+                _pitch = Math.Clamp(_pitch + _pitchVel * dt, -0.55, 0.55);
+            }
         }
 
         InvalidateVisual();
@@ -694,16 +741,16 @@ public sealed class Animated3DSkinControl : Control
         var cx = bounds.Width * 0.5;
         var nameSpace = ShowNameTag && !string.IsNullOrWhiteSpace(PlayerName) ? 32.0 : 8.0;
         var availH = Math.Max(60, bounds.Height - nameSpace - 24);
-        var scale = Math.Min((bounds.Width - 24) / 22.0, availH / 34.0);
+        var scale = Math.Min((bounds.Width - 24) / 22.0, availH / 34.0) * _zoom;
         var baseCenterY = nameSpace + availH * 0.50;
         var footY = baseCenterY + 16.3 * scale;
 
         float t = (float)_time;
-        const float walkSpeed = 4.2f;
+        const float walkSpeed = 4.0f;
         float walkCycle = Animate && IsWalking ? MathF.Sin(t * walkSpeed) : 0f;
-        float stepBob = Animate && IsWalking ? -MathF.Abs(MathF.Cos(t * walkSpeed)) * 0.42f : MathF.Sin(t * 2.2f) * 0.18f;
+        float stepBob = Animate && IsWalking ? -MathF.Abs(MathF.Cos(t * walkSpeed)) * 0.36f : MathF.Sin(t * 2.2f) * 0.14f;
 
-        // 1. Multi-layer Glassmorphism Neon Podium + Dynamic Cast Shadow
+        // 1. Minimalist Dark-Glass Studio Pedestal + Subtle Rim Reflection & Soft Studio Cast Shadow
         var neonCol = AccentColor;
         var podiumOuter = new RadialGradientBrush
         {
@@ -713,17 +760,20 @@ public sealed class Animated3DSkinControl : Control
             RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
             GradientStops =
             [
-                new GradientStop(Color.FromArgb(115, neonCol.R, neonCol.G, neonCol.B), 0.0),
-                new GradientStop(Color.FromArgb(48, 52, 211, 153), 0.55),
+                new GradientStop(Color.FromArgb(46, neonCol.R, neonCol.G, neonCol.B), 0.0),
+                new GradientStop(Color.FromArgb(16, neonCol.R, neonCol.G, neonCol.B), 0.55),
                 new GradientStop(Color.FromArgb(0, neonCol.R, neonCol.G, neonCol.B), 1.0)
             ]
         };
-        context.DrawEllipse(podiumOuter, null, new Point(cx, footY + 1.5), 11.4 * scale, 3.3 * scale);
+        context.DrawEllipse(podiumOuter, null, new Point(cx, footY + 1.8), 10.6 * scale, 2.9 * scale);
 
-        // Glowing crisp neon rim ring on podium disc
-        var ringPen = new Pen(new SolidColorBrush(Color.FromArgb(140, neonCol.R, neonCol.G, neonCol.B)), 1.4);
-        var discFill = new SolidColorBrush(Color.FromArgb(88, 10, 15, 28));
-        context.DrawEllipse(discFill, ringPen, new Point(cx, footY), 9.2 * scale, 2.35 * scale);
+        var ringPen = new Pen(new SolidColorBrush(Color.FromArgb(95, neonCol.R, neonCol.G, neonCol.B)), 1.1);
+        var discFill = new SolidColorBrush(Color.FromArgb(175, 14, 19, 30));
+        context.DrawEllipse(discFill, ringPen, new Point(cx, footY), 9.0 * scale, 2.25 * scale);
+
+        // Inner bevel highlight on pedestal
+        var innerPen = new Pen(new SolidColorBrush(Color.FromArgb(24, 255, 255, 255)), 1.0);
+        context.DrawEllipse(null, innerPen, new Point(cx, footY - 0.3), 7.4 * scale, 1.75 * scale);
 
         // Soft cast shadow directly beneath character (shifts slightly with step bob)
         double shadowSpread = 7.2 * scale * (1.0 - Math.Abs(stepBob) * 0.14);

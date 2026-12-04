@@ -66,6 +66,7 @@ public sealed partial class ModService : IModService, IDisposable
         {
             ModContentType.ResourcePack => "resourcepacks",
             ModContentType.Shader => "shaderpacks",
+            ModContentType.Datapack => "datapacks",
             _ => "mods"
         };
         var dir = Path.Combine(_settings.GetProfileDirectory(profile), folder);
@@ -135,11 +136,26 @@ public sealed partial class ModService : IModService, IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 if (!File.Exists(src)) continue;
-                if (!src.EndsWith(".jar", StringComparison.OrdinalIgnoreCase) &&
-                    !src.EndsWith(".jar.disabled", StringComparison.OrdinalIgnoreCase))
-                    continue;
 
-                var dest = Path.Combine(modsDir, Path.GetFileName(src));
+                string? targetSubDir = null;
+                if (src.EndsWith(".jar", StringComparison.OrdinalIgnoreCase) ||
+                    src.EndsWith(".jar.disabled", StringComparison.OrdinalIgnoreCase))
+                {
+                    targetSubDir = modsDir;
+                }
+                else if (src.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                {
+                    var name = Path.GetFileName(src);
+                    var sub = name.Contains("shader", StringComparison.OrdinalIgnoreCase) || name.Contains("bsl", StringComparison.OrdinalIgnoreCase) || name.Contains("complementary", StringComparison.OrdinalIgnoreCase)
+                        ? "shaderpacks"
+                        : "resourcepacks";
+                    targetSubDir = Path.Combine(_settings.GetProfileDirectory(profile), sub);
+                    Directory.CreateDirectory(targetSubDir);
+                }
+
+                if (targetSubDir is null) continue;
+
+                var dest = Path.Combine(targetSubDir, Path.GetFileName(src));
                 if (!string.Equals(Path.GetFullPath(src), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase))
                 {
                     File.Copy(src, dest, overwrite: true);
@@ -180,6 +196,7 @@ public sealed partial class ModService : IModService, IDisposable
             {
                 ModContentType.ResourcePack => "resourcepack",
                 ModContentType.Shader => "shader",
+                ModContentType.Datapack => "datapack",
                 _ => "mod"
             };
 
@@ -327,13 +344,13 @@ public sealed partial class ModService : IModService, IDisposable
     {
         string[] slugs = profile.PrimaryLoader switch
         {
-            LoaderType.Fabric or LoaderType.Quilt => ["fabric-api", "sodium", "lithium", "iris", "entityculling"],
-            LoaderType.Forge or LoaderType.NeoForge => ["embeddium", "ferrite-core", "entityculling"],
+            LoaderType.Fabric or LoaderType.Quilt => ["fabric-api", "sodium", "lithium", "ferrite-core", "entityculling", "immediatelyfast", "modernfix"],
+            LoaderType.Forge or LoaderType.NeoForge => ["embeddium", "ferrite-core", "entityculling", "modernfix"],
             _ => []
         };
 
         if (slugs.Length == 0)
-            return (0, "Для FPS-пака выберите загрузчик Fabric, Quilt, Forge или NeoForge.");
+            return (0, "Для пресета «Слабый ПК» выберите загрузчик Fabric, Quilt, Forge или NeoForge.");
 
         var total = 0;
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

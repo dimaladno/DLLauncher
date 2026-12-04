@@ -7,351 +7,264 @@
              x:Class="DLLauncher.Views.PlayView"
              x:DataType="vm:PlayViewModel">
 
-    <Grid RowDefinitions="*,14,Auto" Margin="18,14,20,14">
+    <!-- LESS UI, MORE EXPERIENCE: Generous Negative Space + Clean Profile Capsule + Studio 3D Showcase -->
+    <Grid ColumnDefinitions="1.15*,28,0.85*" Margin="28,24,28,24">
 
-        <!-- HERO MAIN MENU: Left Command Center + Right Walking 3D Showcase -->
-        <Grid Grid.Row="0" ColumnDefinitions="1.15*,22,0.95*">
+        <!-- LEFT/CENTER CLEAN LAUNCH STAGE -->
+        <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16" MaxWidth="520">
 
-            <!-- LEFT COMMAND CENTER: Display Heading, Quick Loaders, Telemetry Chips & Seasonal Mood -->
-            <Border Grid.Column="0"
-                    Classes="glass-card"
-                    Padding="24,22"
-                    VerticalAlignment="Center"
-                    CornerRadius="22">
-                <StackPanel Spacing="16">
+            <!-- 1. Centered Glass Profile Capsule: [●] 1.21.1 • Fabric • Готов + Info Popover ('i') -->
+            <Border Classes="glass-card"
+                    CornerRadius="999"
+                    Padding="18,10"
+                    HorizontalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Ellipse Width="8" Height="8" Fill="#34D399" IsVisible="{Binding !IsLaunching}" VerticalAlignment="Center" />
+                    <Ellipse Width="8" Height="8" Fill="#3B82F6" IsVisible="{Binding IsLaunching}" VerticalAlignment="Center" />
 
-                    <!-- Eyebrow Badge -->
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Border Background="#2234D399"
-                                BorderBrush="#5534D399"
-                                BorderThickness="1"
-                                CornerRadius="999"
-                                Padding="10,4">
-                            <StackPanel Orientation="Horizontal" Spacing="7">
-                                <Ellipse Width="7" Height="7" Fill="#34D399" VerticalAlignment="Center" />
-                                <TextBlock Text="АКТИВНАЯ СБОРКА"
-                                           FontFamily="{DynamicResource ThemeMonoFont}"
-                                           FontSize="10.5"
-                                           FontWeight="Bold"
-                                           LetterSpacing="1.2"
-                                           Foreground="#6EE7B7" />
-                            </StackPanel>
-                        </Border>
-                        <Border Background="#2238E1FF"
-                                BorderBrush="#4438E1FF"
-                                BorderThickness="1"
-                                CornerRadius="999"
-                                Padding="10,4"
-                                IsVisible="{Binding CanStackSecondaryLoader}">
-                            <TextBlock Text="OptiFine Ready" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="10.5" FontWeight="SemiBold" Foreground="#67E8F9" />
-                        </Border>
-                    </StackPanel>
+                    <TextBlock Text="{Binding ProfileCapsuleSummary}"
+                               FontFamily="{DynamicResource ThemeHeadingFont}"
+                               FontSize="14.5"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+                               VerticalAlignment="Center" />
 
-                    <!-- Huge Display Heading (Unbounded / Manrope / Rubik) -->
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="{Binding HeroVersionTitle}"
-                                   FontFamily="{DynamicResource ThemeDisplayFont}"
-                                   FontSize="28"
-                                   FontWeight="Bold"
-                                   LetterSpacing="0.5"
-                                   TextWrapping="Wrap"
-                                   Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                    <TextBlock Text="• Готов"
+                               FontSize="13"
+                               Foreground="{DynamicResource ThemeTextSecondaryBrush}"
+                               IsVisible="{Binding !IsLaunching}"
+                               VerticalAlignment="Center" />
 
-                        <TextBlock Text="{Binding SelectedLoaderDescription}"
-                                   FontSize="13"
-                                   Foreground="{DynamicResource ThemeTextSecondaryBrush}"
-                                   TextWrapping="Wrap" />
-                    </StackPanel>
+                    <!-- Clean 'i' Info Popover hiding technical details until clicked -->
+                    <Button Classes="icon-btn"
+                            Width="24" Height="24"
+                            CornerRadius="999"
+                            FontSize="11.5"
+                            FontWeight="Bold"
+                            Content="i"
+                            ToolTip.Tip="Технические детали профиля">
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight">
+                                <Border Width="290"
+                                        Background="{DynamicResource ThemeToastBrush}"
+                                        BorderBrush="{DynamicResource ThemeSurfaceBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="12"
+                                        Padding="14">
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Text="Детали профиля" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                        <Separator Background="{DynamicResource ThemeSurfaceBorderBrush}" Height="1" />
+                                        <Grid RowDefinitions="Auto,6,Auto,6,Auto" ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Версия и ядро" FontSize="12" Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
+                                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ProfileCapsuleSummary}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="12" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Совместимость" FontSize="12" Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
+                                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding LoaderCompatibilityMessage}" FontSize="11.5" Foreground="{DynamicResource ThemeAccentSecondaryBrush}" />
+                                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Память (JVM)" FontSize="12" Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
+                                            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding RamAllocatedBadge}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="12" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                        </Grid>
+                                        <Separator Background="{DynamicResource ThemeSurfaceBorderBrush}" Height="1" />
+                                        <Grid ColumnDefinitions="*,8,*">
+                                            <Button Grid.Column="0" Classes="glass-btn" Padding="8,6" FontSize="12"
+                                                    HorizontalAlignment="Stretch" Content="Папка игры" Command="{Binding OpenMinecraftFolderCommand}" />
+                                            <Button Grid.Column="2" Classes="glass-btn" Padding="8,6" FontSize="12"
+                                                    HorizontalAlignment="Stretch" Content="Логи запуска" Command="{Binding OpenLogsSectionCommand}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+            </Border>
 
-                    <!-- 1-Click Loader Pills -->
+            <!-- 2. Optimization Preset Badge -->
+            <Border Background="{DynamicResource ThemeAccentSoftBrush}"
+                    BorderBrush="{DynamicResource ThemeSurfaceBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="999"
+                    Padding="12,5"
+                    HorizontalAlignment="Center">
+                <TextBlock Text="{Binding OptimizationPresetLabel}"
+                           FontFamily="{DynamicResource ThemeMonoFont}"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource ThemeAccentSecondaryBrush}" />
+            </Border>
+
+            <!-- 3. Clean Minimal Version & Loader Selector -->
+            <Border Classes="glass-card" CornerRadius="16" Padding="18,16" Margin="0,6,0,0">
+                <StackPanel Spacing="14">
+                    <Grid ColumnDefinitions="*,12,Auto">
+                        <StackPanel Grid.Column="0" Spacing="5">
+                            <TextBlock Text="Версия Minecraft" FontSize="11.5" Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
+                            <ComboBox Classes="dl-combo"
+                                      HorizontalAlignment="Stretch"
+                                      Height="40"
+                                      ItemsSource="{Binding FilteredVersions}"
+                                      SelectedItem="{Binding SelectedVersionEntry}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:MinecraftVersionEntry">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="{Binding Id}" FontWeight="SemiBold" FontFamily="{DynamicResource ThemeMonoFont}" />
+                                            <TextBlock Text="{Binding TypeBadge}" FontSize="11" Foreground="{DynamicResource ThemeTextSecondaryBrush}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <CheckBox Grid.Column="2"
+                                  Content="Снапшоты"
+                                  IsChecked="{Binding IncludeSnapshots}"
+                                  VerticalAlignment="Bottom"
+                                  Margin="0,0,0,7"
+                                  FontSize="12"
+                                  Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
+                    </Grid>
+
                     <StackPanel Spacing="7">
-                        <TextBlock Text="ЗАГРУЗЧИК"
-                                   FontFamily="{DynamicResource ThemeMonoFont}"
-                                   FontSize="10.5"
-                                   FontWeight="Bold"
-                                   LetterSpacing="1.1"
-                                   Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
+                        <TextBlock Text="Загрузчик" FontSize="11.5" Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
                         <WrapPanel Orientation="Horizontal">
-                            <Button Classes="chip-btn" Classes.active="{Binding IsVanillaSelected}" Margin="0,0,7,7"
+                            <Button Classes="chip-btn" Classes.active="{Binding IsVanillaSelected}" Margin="0,0,6,6"
                                     Content="Vanilla" Command="{Binding SelectLoaderCommand}" CommandParameter="Vanilla" />
-                            <Button Classes="chip-btn" Classes.active="{Binding IsFabricSelected}" Margin="0,0,7,7"
+                            <Button Classes="chip-btn" Classes.active="{Binding IsFabricSelected}" Margin="0,0,6,6"
                                     Content="Fabric" Command="{Binding SelectLoaderCommand}" CommandParameter="Fabric" />
-                            <Button Classes="chip-btn" Classes.active="{Binding IsForgeSelected}" Margin="0,0,7,7"
+                            <Button Classes="chip-btn" Classes.active="{Binding IsForgeSelected}" Margin="0,0,6,6"
                                     Content="Forge" Command="{Binding SelectLoaderCommand}" CommandParameter="Forge" />
-                            <Button Classes="chip-btn" Classes.active="{Binding IsNeoForgeSelected}" Margin="0,0,7,7"
+                            <Button Classes="chip-btn" Classes.active="{Binding IsNeoForgeSelected}" Margin="0,0,6,6"
                                     Content="NeoForge" Command="{Binding SelectLoaderCommand}" CommandParameter="NeoForge" />
-                            <Button Classes="chip-btn" Classes.active="{Binding IsOptiFineSelected}" Margin="0,0,7,7"
+                            <Button Classes="chip-btn" Classes.active="{Binding IsOptiFineSelected}" Margin="0,0,6,6"
                                     Content="OptiFine" Command="{Binding SelectLoaderCommand}" CommandParameter="OptiFine" />
-                            <Button Classes="chip-btn" Classes.active="{Binding IsQuiltSelected}" Margin="0,0,7,7"
+                            <Button Classes="chip-btn" Classes.active="{Binding IsQuiltSelected}" Margin="0,0,6,6"
                                     Content="Quilt" Command="{Binding SelectLoaderCommand}" CommandParameter="Quilt" />
                         </WrapPanel>
+                        <CheckBox Content="+ Добавить OptiFine поверх Forge"
+                                  IsChecked="{Binding EnableSecondaryOptiFine}"
+                                  IsVisible="{Binding CanStackSecondaryLoader}"
+                                  FontSize="12"
+                                  Foreground="{DynamicResource ThemeAccentSecondaryBrush}" />
                     </StackPanel>
 
-                    <!-- 4-Season Quick Switcher (100% Procedural Mesh + Particles, Zero Emoji Clutter) -->
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="СЕЗОН И АТМОСФЕРА"
-                                   FontFamily="{DynamicResource ThemeMonoFont}"
-                                   FontSize="10.5"
-                                   FontWeight="Bold"
-                                   LetterSpacing="1.1"
-                                   Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
-                        <WrapPanel Orientation="Horizontal">
-                            <Button Classes="chip-btn" Padding="11,5" Margin="0,0,6,0"
-                                    Command="{Binding QuickSwitchThemeCommand}" CommandParameter="Winter">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <Ellipse Width="8" Height="8" Fill="#38BDF8" />
-                                    <TextBlock Text="Зима" FontSize="11.5" FontWeight="SemiBold" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="chip-btn" Padding="11,5" Margin="0,0,6,0"
-                                    Command="{Binding QuickSwitchThemeCommand}" CommandParameter="Spring">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <Ellipse Width="8" Height="8" Fill="#F472B6" />
-                                    <TextBlock Text="Весна" FontSize="11.5" FontWeight="SemiBold" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="chip-btn" Padding="11,5" Margin="0,0,6,0"
-                                    Command="{Binding QuickSwitchThemeCommand}" CommandParameter="Summer">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <Ellipse Width="8" Height="8" Fill="#FACC15" />
-                                    <TextBlock Text="Лето" FontSize="11.5" FontWeight="SemiBold" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="chip-btn" Padding="11,5" Margin="0,0,6,0"
-                                    Command="{Binding QuickSwitchThemeCommand}" CommandParameter="Autumn">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <Ellipse Width="8" Height="8" Fill="#F97316" />
-                                    <TextBlock Text="Осень" FontSize="11.5" FontWeight="SemiBold" />
-                                </StackPanel>
-                            </Button>
-                        </WrapPanel>
-                    </StackPanel>
+                    <!-- Tactile Primary PLAY CTA with Real Progress + Ripple -->
+                    <Panel>
+                        <Button x:Name="PlayCtaButton"
+                                Classes="play-cta"
+                                Height="48"
+                                HorizontalAlignment="Stretch"
+                                Padding="0"
+                                FontSize="15"
+                                Command="{Binding PlayOrStopCommand}"
+                                IsEnabled="{Binding !IsLaunching}"
+                                IsVisible="{Binding !IsGameRunning}">
+                            <Border CornerRadius="12" ClipToBounds="True" Height="48">
+                                <Panel>
+                                    <controls:RippleOverlayControl x:Name="PlayRippleOverlay" />
+                                    <StackPanel Orientation="Horizontal" Spacing="9" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                IsVisible="{Binding !IsLaunching}">
+                                        <PathIcon Width="15" Height="15" Data="M8 5v14l11-7z" />
+                                        <TextBlock Text="Играть" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                Margin="24,0" IsVisible="{Binding IsLaunching}">
+                                        <TextBlock Text="Подготовка запуска…" FontSize="13.5" HorizontalAlignment="Center" />
+                                        <ProgressBar IsIndeterminate="True" Height="3" Width="180" Foreground="#FFFFFF" Background="#33FFFFFF" />
+                                    </StackPanel>
+                                </Panel>
+                            </Border>
+                        </Button>
 
-                    <!-- Clean Live Launch Status & Progress (shown only during / after launch) -->
-                    <Border Classes="glass-subcard"
-                            Padding="12,10"
-                            CornerRadius="12"
-                            IsVisible="{Binding LaunchStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <StackPanel Spacing="7">
-                            <TextBlock Text="{Binding LaunchStatusText}"
-                                       FontFamily="{DynamicResource ThemeMonoFont}"
-                                       FontSize="12"
-                                       FontWeight="SemiBold"
-                                       Foreground="#67E8F9"
-                                       TextTrimming="CharacterEllipsis" />
-                            <ProgressBar Classes="dl-progress"
-                                         Height="4"
-                                         Minimum="0"
-                                         Maximum="100"
-                                         Value="{Binding LaunchProgressPercent}"
-                                         IsIndeterminate="{Binding IsLaunching}"
-                                         IsVisible="{Binding IsLaunching}" />
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </Border>
-
-            <!-- RIGHT GLASSMORPHISM SHOWCASE CARD: Huge 3D Skin + Cape + Neon Podium + Nickname + Change Skin CTA -->
-            <Border Grid.Column="2"
-                    Classes="glass-card"
-                    CornerRadius="24"
-                    Padding="18,16"
-                    VerticalAlignment="Center"
-                    HorizontalAlignment="Center"
-                    MinWidth="332"
-                    BoxShadow="0 18 44 0 #77000000">
-                <Grid RowDefinitions="Auto,10,Auto">
-                    <!-- Stage with Neon Bottom Glow + Huge 3D Character & Waving Cape -->
-                    <Panel Grid.Row="0" Width="284" Height="314" HorizontalAlignment="Center">
-                        <Ellipse Width="256" Height="64" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,4">
-                            <Ellipse.Fill>
-                                <RadialGradientBrush Center="50%,50%" GradientOrigin="50%,50%" RadiusX="50%" RadiusY="50%">
-                                    <GradientStop Color="#7738E1FF" Offset="0" />
-                                    <GradientStop Color="#3334D399" Offset="0.55" />
-                                    <GradientStop Color="#00000000" Offset="1" />
-                                </RadialGradientBrush>
-                            </Ellipse.Fill>
-                        </Ellipse>
-
-                        <controls:Animated3DSkinControl Width="272"
-                                                        Height="312"
-                                                        HorizontalAlignment="Center"
-                                                        SkinBytes="{Binding ActiveSkinBytes}"
-                                                        SkinModel="{Binding ActiveSkinModel}"
-                                                        PlayerName="{Binding ActiveAccountName}"
-                                                        AccentColor="{DynamicResource ThemeAccentSecondaryColor}"
-                                                        ShowCape="True"
-                                                        ShowNameTag="False"
-                                                        IsWalking="True"
-                                                        Animate="True" />
+                        <Button Classes="danger-btn"
+                                Height="48"
+                                HorizontalAlignment="Stretch"
+                                FontSize="14"
+                                Command="{Binding PlayOrStopCommand}"
+                                IsVisible="{Binding IsGameRunning}"
+                                Content="Остановить игру" />
                     </Panel>
 
-                    <!-- Player Display Name + Account Switch + "Сменить скин" Glass Bar -->
-                    <Border Grid.Row="2"
-                            Classes="glass-subcard"
-                            CornerRadius="16"
-                            Padding="14,11">
-                        <Grid ColumnDefinitions="Auto,12,*,10,Auto,8,Auto">
-                            <controls:SkinHeadAvatarControl Grid.Column="0"
-                                                            Width="42" Height="42"
-                                                            CornerRadius="11"
-                                                            SkinBytes="{Binding ActiveSkinBytes}"
-                                                            FallbackInitials="{Binding ActiveAccountInitials}" />
-
-                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                                <TextBlock Text="{Binding ActiveAccountName}"
-                                           FontFamily="{DynamicResource ThemeDisplayFont}"
-                                           FontSize="17"
-                                           FontWeight="Bold"
-                                           TextTrimming="CharacterEllipsis"
-                                           Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
-                                <TextBlock Text="{Binding ActiveAccountTypeBadge}"
-                                           FontFamily="{DynamicResource ThemeMonoFont}"
-                                           FontSize="11"
-                                           FontWeight="Bold"
-                                           Foreground="{Binding ActiveAccountType, Converter={x:Static conv:LauncherConverters.AccountTypeToBrush}}" />
-                            </StackPanel>
-
-                            <Button Grid.Column="4"
-                                    Classes="glass-btn"
-                                    Padding="10,7"
-                                    FontSize="11.5"
-                                    Content="Аккаунты"
-                                    Command="{Binding OpenAccountsSectionCommand}" />
-
-                            <Button Grid.Column="6"
-                                    Classes="glass-btn"
-                                    Padding="12,7"
-                                    FontSize="12"
-                                    FontWeight="SemiBold"
-                                    Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
-                                    Content="Сменить скин"
-                                    Command="{Binding OpenSkinManagerCommand}" />
-                        </Grid>
-                    </Border>
-                </Grid>
+                    <!-- Clean Launch Status + Real Progress -->
+                    <StackPanel Spacing="5" IsVisible="{Binding LaunchStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding LaunchStatusText}"
+                                   FontFamily="{DynamicResource ThemeMonoFont}"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <ProgressBar Classes="dl-progress"
+                                     Height="3"
+                                     Minimum="0"
+                                     Maximum="100"
+                                     Value="{Binding LaunchProgressPercent}"
+                                     IsVisible="{Binding IsLaunching}" />
+                    </StackPanel>
+                </StackPanel>
             </Border>
-        </Grid>
+        </StackPanel>
 
-        <!-- BOTTOM FLOATING LAUNCH DOCK: Version + Logs + Folder + HUGE RIPPLE PLAY CTA -->
-        <Border Grid.Row="2"
+        <!-- RIGHT 3D STUDIO CHARACTER SHOWCASE (100% Opaque Inner + Binary Alpha Overlay + Dark-Glass Pedestal) -->
+        <Border Grid.Column="2"
                 Classes="glass-card"
-                CornerRadius="20"
-                Padding="18,13"
-                BoxShadow="0 16 40 0 #88000000">
-            <Grid ColumnDefinitions="Auto,12,Auto,*,Auto,10,Auto,12,Auto">
+                CornerRadius="18"
+                Padding="16"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Center"
+                MinWidth="334">
+            <Grid RowDefinitions="Auto,6,Auto,10,Auto">
 
-                <!-- 1. Version Picker -->
-                <StackPanel Grid.Column="0" Spacing="5">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <TextBlock Text="Версия Minecraft" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextSecondaryBrush}" VerticalAlignment="Center" />
-                        <CheckBox Content="Снапшоты"
-                                  IsChecked="{Binding IncludeSnapshots}"
-                                  FontSize="10.5"
-                                  MinHeight="0"
-                                  Padding="4,0,0,0"
-                                  Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
-                    </StackPanel>
-                    <ComboBox Classes="dl-combo"
-                              Width="196"
-                              Height="40"
-                              ItemsSource="{Binding FilteredVersions}"
-                              SelectedItem="{Binding SelectedVersionEntry}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="models:MinecraftVersionEntry">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="{Binding Id}" FontWeight="Bold" FontFamily="{DynamicResource ThemeMonoFont}" />
-                                    <TextBlock Text="{Binding TypeBadge}" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                <!-- Top Camera Angle Preset Bar -->
+                <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6">
+                    <Button Classes="chip-btn" Padding="11,4" FontSize="11.5" Content="Спереди" Click="OnSkinViewFrontClick" />
+                    <Button Classes="chip-btn" Padding="11,4" FontSize="11.5" Content="Сзади" Click="OnSkinViewBackClick" />
+                    <Button Classes="chip-btn" Padding="11,4" FontSize="11.5" Content="360°" Click="OnSkinViewSpinClick" />
                 </StackPanel>
 
-                <!-- Optional Forge + OptiFine checkbox -->
-                <CheckBox Grid.Column="2"
-                          Content="+ OptiFine"
-                          VerticalAlignment="Bottom"
-                          Margin="0,0,0,8"
-                          IsChecked="{Binding EnableSecondaryOptiFine}"
-                          IsVisible="{Binding CanStackSecondaryLoader}"
-                          Foreground="#38E1FF"
-                          FontWeight="SemiBold" />
+                <!-- 100% Solid 3D Character + Studio Pedestal (Drag to rotate, Scroll to zoom) -->
+                <controls:Animated3DSkinControl x:Name="HeroSkin3D"
+                                                Grid.Row="2"
+                                                Width="288"
+                                                Height="326"
+                                                HorizontalAlignment="Center"
+                                                SkinBytes="{Binding ActiveSkinBytes}"
+                                                SkinModel="{Binding ActiveSkinModel}"
+                                                PlayerName="{Binding ActiveAccountName}"
+                                                AccentColor="{DynamicResource ThemeAccentSecondaryColor}"
+                                                ShowCape="True"
+                                                ShowNameTag="False"
+                                                IsWalking="True"
+                                                AutoRotate="True"
+                                                Animate="True" />
 
-                <!-- Compatibility Status -->
-                <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="10,0,14,0">
-                    <TextBlock Text="{Binding LoaderCompatibilityMessage}"
-                               FontSize="11.5"
-                               Foreground="{DynamicResource ThemeTextSecondaryBrush}"
-                               TextTrimming="CharacterEllipsis" />
-                </StackPanel>
+                <!-- Minimal Footer Bar: Avatar + Nickname + Change Skin -->
+                <Border Grid.Row="4"
+                        Classes="glass-subcard"
+                        CornerRadius="12"
+                        Padding="12,9">
+                    <Grid ColumnDefinitions="Auto,10,*,8,Auto">
+                        <controls:SkinHeadAvatarControl Grid.Column="0"
+                                                        Width="36" Height="36"
+                                                        CornerRadius="9"
+                                                        SkinBytes="{Binding ActiveSkinBytes}"
+                                                        FallbackInitials="{Binding ActiveAccountInitials}" />
 
-                <!-- 2. 1-Click Open Logs Section Button -->
-                <Button Grid.Column="4"
-                        Classes="glass-btn"
-                        Height="52"
-                        Padding="15,0"
-                        VerticalAlignment="Center"
-                        ToolTip.Tip="Открыть консоль и логи запуска"
-                        Command="{Binding OpenLogsSectionCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="7">
-                        <PathIcon Width="15" Height="15" Foreground="#67E8F9"
-                                  Data="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM7.5 17l-1.41-1.41L9.67 12 6.09 8.41 7.5 7l5 5-5 5zm10.5 0h-6v-2h6v2z" />
-                        <TextBlock Text="Логи" FontFamily="{DynamicResource ThemeHeadingFont}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="{Binding ActiveAccountName}"
+                                       FontFamily="{DynamicResource ThemeHeadingFont}"
+                                       FontSize="15"
+                                       FontWeight="Bold"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                            <TextBlock Text="{Binding ActiveAccountTypeBadge}"
+                                       FontFamily="{DynamicResource ThemeMonoFont}"
+                                       FontSize="10.5"
+                                       Foreground="{Binding ActiveAccountType, Converter={x:Static conv:LauncherConverters.AccountTypeToBrush}}" />
+                        </StackPanel>
 
-                <!-- 3. Open Unified Minecraft & Mods Root Folder Button -->
-                <Button Grid.Column="6"
-                        Classes="glass-btn"
-                        Height="52"
-                        Padding="15,0"
-                        VerticalAlignment="Center"
-                        ToolTip.Tip="Открыть папку Minecraft и mods"
-                        Command="{Binding OpenMinecraftFolderCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <PathIcon Width="16" Height="16" Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
-                                  Data="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
-                        <TextBlock Text="Папка" FontFamily="{DynamicResource ThemeHeadingFont}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-
-                <!-- 4. HUGE Bottom PLAY / STOP CTA Button with Cursor Ripple + Diagonal Sheen -->
-                <Panel Grid.Column="8" VerticalAlignment="Center">
-                    <Button x:Name="PlayCtaButton"
-                            Classes="play-cta"
-                            Height="52"
-                            MinWidth="225"
-                            Padding="0"
-                            FontSize="16"
-                            Command="{Binding PlayOrStopCommand}"
-                            IsEnabled="{Binding !IsLaunching}"
-                            IsVisible="{Binding !IsGameRunning}">
-                        <Border CornerRadius="14" ClipToBounds="True" MinWidth="225" Height="52">
-                            <Panel>
-                                <controls:RippleOverlayControl x:Name="PlayRippleOverlay" />
-                                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                            Margin="28,0" IsVisible="{Binding !IsLaunching}">
-                                    <PathIcon Width="17" Height="17" Data="M8 5v14l11-7z" />
-                                    <TextBlock Text="{Binding Loc.PlayButton}" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                            Margin="22,0" IsVisible="{Binding IsLaunching}">
-                                    <TextBlock Text="Запуск…" FontSize="14" HorizontalAlignment="Center" />
-                                    <ProgressBar IsIndeterminate="True" Height="3" Width="140" Foreground="#FFFFFF" Background="#33FFFFFF" />
-                                </StackPanel>
-                            </Panel>
-                        </Border>
-                    </Button>
-
-                    <Button Classes="danger-btn"
-                            Height="52"
-                            MinWidth="225"
-                            FontSize="14"
-                            Command="{Binding PlayOrStopCommand}"
-                            IsVisible="{Binding IsGameRunning}"
-                            Content="{Binding Loc.StopGameButton}" />
-                </Panel>
+                        <Button Grid.Column="4"
+                                Classes="glass-btn"
+                                Padding="12,6"
+                                FontSize="12"
+                                Content="Сменить скин"
+                                Command="{Binding OpenSkinManagerCommand}" />
+                    </Grid>
+                </Border>
             </Grid>
         </Border>
     </Grid>

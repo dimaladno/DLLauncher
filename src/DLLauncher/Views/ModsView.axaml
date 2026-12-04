@@ -15,8 +15,8 @@
         <Border Grid.Row="0" Classes="glass-card" Padding="14">
             <StackPanel Spacing="10">
                 <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <TextBlock Text="Моды без браузера и архивов" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <TextBlock Text="Контент" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" />
                         <ComboBox Classes="dl-combo" MinWidth="175" Padding="9,4"
                                   ItemsSource="{Binding Profiles}" SelectedItem="{Binding ActiveProfile}">
                             <ComboBox.ItemTemplate>
@@ -29,46 +29,42 @@
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="7">
                         <Button Classes="play-cta" Height="34" MinWidth="0" Padding="14,0" FontSize="12"
-                                ToolTip.Tip="Установить Sodium + Lithium + Iris + Fabric API (или Embeddium для Forge)"
+                                ToolTip.Tip="Установить проверенный пресет «Слабый ПК»: Sodium + Lithium + FerriteCore + EntityCulling + ImmediatelyFast + ModernFix"
                                 Command="{Binding InstallFpsBoostPackCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <PathIcon Width="13" Height="13" Data="M7 2v11h3v9l7-12h-4l4-8z" />
-                                <TextBlock Text="1-клик FPS-пак" FontWeight="Bold" VerticalAlignment="Center" />
+                                <TextBlock Text="Слабый ПК (FPS)" FontWeight="SemiBold" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
                         <Button Classes="glass-btn" Padding="11,6" FontSize="12"
-                                Foreground="#34D399"
+                                Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
                                 ToolTip.Tip="Упаковать текущий профиль и моды в один файл .dlpack для друзей"
                                 Content="Экспорт .dlpack" Click="OnExportDlPackClick" />
                         <Button Classes="glass-btn" Padding="11,6" FontSize="12"
-                                Foreground="#67E8F9"
-                                ToolTip.Tip="Импортировать модпак из файла .dlpack (можно также перетащить файл мышкой)"
+                                ToolTip.Tip="Импортировать модпак из файла .dlpack (или перетащите файл в окно)"
                                 Content="Импорт .dlpack" Click="OnImportDlPackClick" />
                         <Button Classes="glass-btn" Padding="11,6" FontSize="12"
                                 Content="Папка mods" Command="{Binding OpenModsFolderCommand}" />
                     </StackPanel>
                 </Grid>
 
-                <!-- Mode & Content-Type Strip -->
+                <!-- Segmented Control: 1. Моды | 2. Ресурс-паки | 3. Шейдеры | 4. Сборки | 5. Датапаки + Установленные -->
                 <Grid ColumnDefinitions="*,Auto">
                     <WrapPanel Grid.Column="0" Orientation="Horizontal">
-                        <Button Classes="chip-btn" Classes.active="{Binding IsBrowseTab}" Padding="11,5" Margin="0,0,6,0"
-                                Content="Каталог (1 клик)" Command="{Binding SwitchTabCommand}" CommandParameter="browse" />
-                        <Button Classes="chip-btn" Classes.active="{Binding IsPacksTab}" Padding="11,5" Margin="0,0,6,0"
-                                Foreground="#34D399"
-                                Content="Сборки (6)" Command="{Binding SwitchTabCommand}" CommandParameter="packs" />
-                        <Button Classes="chip-btn" Classes.active="{Binding IsInstalledTab}" Padding="11,5" Margin="0,0,12,0"
-                                Content="Установленные" Command="{Binding SwitchTabCommand}" CommandParameter="installed" />
-
-                        <Button Classes="chip-btn" Classes.active="{Binding IsModType}" Padding="10,4" Margin="0,0,5,0"
-                                IsVisible="{Binding IsBrowseTab}"
+                        <Button Classes="chip-btn" Classes.active="{Binding IsModType}" Padding="11,5" Margin="0,0,5,0"
                                 Content="Моды" Command="{Binding SelectContentTypeCommand}" CommandParameter="Mod" />
-                        <Button Classes="chip-btn" Classes.active="{Binding IsResourcePackType}" Padding="10,4" Margin="0,0,5,0"
-                                IsVisible="{Binding IsBrowseTab}"
-                                Content="Ресурспаки" Command="{Binding SelectContentTypeCommand}" CommandParameter="ResourcePack" />
-                        <Button Classes="chip-btn" Classes.active="{Binding IsShaderType}" Padding="10,4" Margin="0,0,5,0"
-                                IsVisible="{Binding IsBrowseTab}"
+                        <Button Classes="chip-btn" Classes.active="{Binding IsResourcePackType}" Padding="11,5" Margin="0,0,5,0"
+                                Content="Ресурс-паки" Command="{Binding SelectContentTypeCommand}" CommandParameter="ResourcePack" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsShaderType}" Padding="11,5" Margin="0,0,5,0"
                                 Content="Шейдеры" Command="{Binding SelectContentTypeCommand}" CommandParameter="Shader" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsPacksTab}" Padding="11,5" Margin="0,0,5,0"
+                                Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
+                                Content="Сборки (6)" Command="{Binding SwitchTabCommand}" CommandParameter="packs" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsDatapackType}" Padding="11,5" Margin="0,0,12,0"
+                                Content="Датапаки" Command="{Binding SelectContentTypeCommand}" CommandParameter="Datapack" />
+
+                        <Button Classes="chip-btn" Classes.active="{Binding IsInstalledTab}" Padding="11,5" Margin="0,0,6,0"
+                                Content="Установленные" Command="{Binding SwitchTabCommand}" CommandParameter="installed" />
                     </WrapPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" IsVisible="{Binding IsBrowseTab}">

@@ -50,6 +50,7 @@ public sealed partial class ModsViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsModType))]
     [NotifyPropertyChangedFor(nameof(IsResourcePackType))]
     [NotifyPropertyChangedFor(nameof(IsShaderType))]
+    [NotifyPropertyChangedFor(nameof(IsDatapackType))]
     private ModContentType _selectedContentType = ModContentType.Mod;
 
     [ObservableProperty]
@@ -60,9 +61,10 @@ public sealed partial class ModsViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsCatMagic))]
     private string _selectedCategory = "all";
 
-    public bool IsModType => SelectedContentType == ModContentType.Mod;
-    public bool IsResourcePackType => SelectedContentType == ModContentType.ResourcePack;
-    public bool IsShaderType => SelectedContentType == ModContentType.Shader;
+    public bool IsModType => SelectedContentType == ModContentType.Mod && !IsPacksTab;
+    public bool IsResourcePackType => SelectedContentType == ModContentType.ResourcePack && !IsPacksTab;
+    public bool IsShaderType => SelectedContentType == ModContentType.Shader && !IsPacksTab;
+    public bool IsDatapackType => SelectedContentType == ModContentType.Datapack && !IsPacksTab;
     public bool IsCatAll => SelectedCategory == "all";
     public bool IsCatOpt => SelectedCategory == "optimization";
     public bool IsCatAdv => SelectedCategory == "adventure";
@@ -126,7 +128,12 @@ public sealed partial class ModsViewModel : ViewModelBase
         if (Enum.TryParse<ModContentType>(contentTypeName, true, out var parsed))
         {
             SelectedContentType = parsed;
+            IsPacksTab = false;
             IsInstalledTab = false;
+            OnPropertyChanged(nameof(IsModType));
+            OnPropertyChanged(nameof(IsResourcePackType));
+            OnPropertyChanged(nameof(IsShaderType));
+            OnPropertyChanged(nameof(IsDatapackType));
             await SearchOnlineModsAsync();
         }
     }
@@ -176,6 +183,10 @@ public sealed partial class ModsViewModel : ViewModelBase
     {
         IsPacksTab = string.Equals(tab, "packs", StringComparison.OrdinalIgnoreCase);
         IsInstalledTab = string.Equals(tab, "installed", StringComparison.OrdinalIgnoreCase);
+        OnPropertyChanged(nameof(IsModType));
+        OnPropertyChanged(nameof(IsResourcePackType));
+        OnPropertyChanged(nameof(IsShaderType));
+        OnPropertyChanged(nameof(IsDatapackType));
         if (IsBrowseTab && SearchResults.Count == 0)
             _ = SearchOnlineModsAsync();
     }

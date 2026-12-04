@@ -13,7 +13,8 @@ public enum ModContentType
 {
     Mod,
     ResourcePack,
-    Shader
+    Shader,
+    Datapack
 }
 
 public sealed class WardrobeSkinItem
