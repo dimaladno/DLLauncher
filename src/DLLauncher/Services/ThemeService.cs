@@ -14,58 +14,58 @@ public sealed class ThemeService : IThemeService
         [ThemeType.Winter] = new ThemePalette(
             ThemeType.Winter,
             "Зима • Снежная тайга", "Winter Taiga",
-            BgTop: Color.Parse("#0B1424"),
-            BgBottom: Color.Parse("#162338"),
+            BgTop: Color.Parse("#081326"),
+            BgBottom: Color.Parse("#132844"),
             NebulaPrimary: Color.Parse("#38E1FF"),
-            NebulaSecondary: Color.Parse("#93C5FD"),
-            CardColor: Color.Parse("#111A2B"),
+            NebulaSecondary: Color.Parse("#60A5FA"),
+            CardColor: Color.Parse("#0F1A2D"),
             AccentPrimary: Color.Parse("#38BDF8"),
             AccentSecondary: Color.Parse("#A5F3FC"),
             ParticlePrimary: Color.Parse("#FFFFFF"),
-            ParticleSecondary: Color.Parse("#BAE6FD"),
-            WallpaperUri: "avares://DLLauncher/Assets/Wallpapers/winter.webp"
+            ParticleSecondary: Color.Parse("#7DD3FC"),
+            WallpaperUri: null
         ),
         [ThemeType.Spring] = new ThemePalette(
             ThemeType.Spring,
             "Весна • Вишнёвая роща", "Cherry Grove",
-            BgTop: Color.Parse("#121A1B"),
-            BgBottom: Color.Parse("#221728"),
+            BgTop: Color.Parse("#101F1C"),
+            BgBottom: Color.Parse("#29172C"),
             NebulaPrimary: Color.Parse("#F472B6"),
             NebulaSecondary: Color.Parse("#34D399"),
-            CardColor: Color.Parse("#171D26"),
+            CardColor: Color.Parse("#171E26"),
             AccentPrimary: Color.Parse("#F472B6"),
             AccentSecondary: Color.Parse("#6EE7B7"),
             ParticlePrimary: Color.Parse("#FBCFE8"),
-            ParticleSecondary: Color.Parse("#A7F3D0"),
-            WallpaperUri: "avares://DLLauncher/Assets/Wallpapers/spring.webp"
+            ParticleSecondary: Color.Parse("#6EE7B7"),
+            WallpaperUri: null
         ),
         [ThemeType.Summer] = new ThemePalette(
             ThemeType.Summer,
             "Лето • Закатный берег", "Sunset Coast",
-            BgTop: Color.Parse("#081B24"),
-            BgBottom: Color.Parse("#112F3B"),
-            NebulaPrimary: Color.Parse("#06B6D4"),
-            NebulaSecondary: Color.Parse("#FACC15"),
-            CardColor: Color.Parse("#0E202B"),
+            BgTop: Color.Parse("#091E29"),
+            BgBottom: Color.Parse("#281D16"),
+            NebulaPrimary: Color.Parse("#FBBF24"),
+            NebulaSecondary: Color.Parse("#06B6D4"),
+            CardColor: Color.Parse("#101F2B"),
             AccentPrimary: Color.Parse("#22D3EE"),
             AccentSecondary: Color.Parse("#FDE047"),
             ParticlePrimary: Color.Parse("#FEF08A"),
-            ParticleSecondary: Color.Parse("#67E8F9"),
-            WallpaperUri: "avares://DLLauncher/Assets/Wallpapers/summer.webp"
+            ParticleSecondary: Color.Parse("#38E1FF"),
+            WallpaperUri: null
         ),
         [ThemeType.Autumn] = new ThemePalette(
             ThemeType.Autumn,
             "Осень • Золотая тайга", "Golden Taiga",
-            BgTop: Color.Parse("#19100B"),
-            BgBottom: Color.Parse("#2A1910"),
+            BgTop: Color.Parse("#1B0F0A"),
+            BgBottom: Color.Parse("#321912"),
             NebulaPrimary: Color.Parse("#F97316"),
-            NebulaSecondary: Color.Parse("#FBBF24"),
-            CardColor: Color.Parse("#201510"),
+            NebulaSecondary: Color.Parse("#EAB308"),
+            CardColor: Color.Parse("#221510"),
             AccentPrimary: Color.Parse("#F97316"),
             AccentSecondary: Color.Parse("#FBBF24"),
             ParticlePrimary: Color.Parse("#FB923C"),
-            ParticleSecondary: Color.Parse("#FDE047"),
-            WallpaperUri: "avares://DLLauncher/Assets/Wallpapers/autumn.webp"
+            ParticleSecondary: Color.Parse("#FACC15"),
+            WallpaperUri: null
         ),
         [ThemeType.Campfire] = new ThemePalette(
             ThemeType.Campfire,
@@ -79,7 +79,7 @@ public sealed class ThemeService : IThemeService
             AccentSecondary: Color.Parse("#FDE68A"),
             ParticlePrimary: Color.Parse("#FDBA74"),
             ParticleSecondary: Color.Parse("#FEF08A"),
-            WallpaperUri: "avares://DLLauncher/Assets/Wallpapers/campfire.webp"
+            WallpaperUri: null
         ),
         [ThemeType.Space] = new ThemePalette(
             ThemeType.Space,
@@ -93,7 +93,7 @@ public sealed class ThemeService : IThemeService
             AccentSecondary: Color.Parse("#38E1FF"),
             ParticlePrimary: Color.Parse("#E8ECF7"),
             ParticleSecondary: Color.Parse("#38E1FF"),
-            WallpaperUri: "avares://DLLauncher/Assets/Wallpapers/space.webp"
+            WallpaperUri: null
         ),
         [ThemeType.EndCity] = new ThemePalette(
             ThemeType.EndCity,
@@ -107,7 +107,7 @@ public sealed class ThemeService : IThemeService
             AccentSecondary: Color.Parse("#F0ABFC"),
             ParticlePrimary: Color.Parse("#E9D5FF"),
             ParticleSecondary: Color.Parse("#C084FC"),
-            WallpaperUri: "avares://DLLauncher/Assets/Wallpapers/endcity.webp"
+            WallpaperUri: null
         ),
         [ThemeType.Nether] = new ThemePalette(
             ThemeType.Nether,
@@ -121,7 +121,7 @@ public sealed class ThemeService : IThemeService
             AccentSecondary: Color.Parse("#FB923C"),
             ParticlePrimary: Color.Parse("#FDBA74"),
             ParticleSecondary: Color.Parse("#FDA4AF"),
-            WallpaperUri: "avares://DLLauncher/Assets/Wallpapers/nether.webp"
+            WallpaperUri: null
         ),
         [ThemeType.DeepDark] = new ThemePalette(
             ThemeType.DeepDark,
@@ -135,7 +135,7 @@ public sealed class ThemeService : IThemeService
             AccentSecondary: Color.Parse("#2DD4BF"),
             ParticlePrimary: Color.Parse("#5EEAD4"),
             ParticleSecondary: Color.Parse("#38BDF8"),
-            WallpaperUri: "avares://DLLauncher/Assets/Wallpapers/deepdark.webp"
+            WallpaperUri: null
         ),
         [ThemeType.LushCaves] = new ThemePalette(
             ThemeType.LushCaves,
@@ -149,7 +149,7 @@ public sealed class ThemeService : IThemeService
             AccentSecondary: Color.Parse("#FBBF24"),
             ParticlePrimary: Color.Parse("#86EFAC"),
             ParticleSecondary: Color.Parse("#FDE047"),
-            WallpaperUri: "avares://DLLauncher/Assets/Wallpapers/lushcaves.webp"
+            WallpaperUri: null
         ),
         [ThemeType.Emerald] = new ThemePalette(
             ThemeType.Emerald,

@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform;
 using Avalonia.Threading;
 using DLLauncher.Models;
 using DLLauncher.Services;
@@ -13,14 +11,13 @@ using DLLauncher.Services.Interfaces;
 namespace DLLauncher.Controls;
 
 /// <summary>
-/// Atmospheric seasonal Minecraft biome wallpaper + procedural particle renderer.
-/// Supports smooth 2.5s crossfade between embedded Minecraft biome wallpapers (Winter Taiga Photo #5,
-/// Cosmic Night End, Cherry Grove Spring, Golden Taiga Autumn, Sunset Coast Summer, Crimson Nether, Deep Dark, OLED Minimal),
-/// pixel-style snowfall / petals / leaves / embers, FPS capping, and static low-GPU mode.
+/// 100% zero-image procedural 4-season atmospheric renderer.
+/// Generates animated 4-node mesh gradients, aurora borealis ribbons, summer sunbeams/heat haze,
+/// 6-pointed crystal snowflakes, curved sakura petals, and 5-lobed autumn leaves purely in code at 60 FPS.
 /// </summary>
 public sealed class ParticleBackgroundControl : Control
 {
-    private const double CrossfadeDurationSeconds = 2.5;
+    private const double CrossfadeDurationSeconds = 1.25;
 
     public static readonly StyledProperty<ThemeType> SeasonalThemeProperty =
         AvaloniaProperty.Register<ParticleBackgroundControl, ThemeType>(nameof(SeasonalTheme), ThemeType.Winter);
@@ -75,9 +72,9 @@ public sealed class ParticleBackgroundControl : Control
         public bool UseSecondaryColor;
     }
 
-    private static readonly Dictionary<string, Bitmap> WallpaperCache = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly Queue<string> WallpaperLruOrder = new();
-    private static readonly object WallpaperLock = new();
+    // Reusable procedural StreamGeometries (zero allocations per frame)
+    private static readonly StreamGeometry SakuraPetalGeometry = CreateSakuraPetalGeometry();
+    private static readonly StreamGeometry AutumnLeafGeometry = CreateAutumnLeafGeometry();
 
     private readonly Random _rng = new(4207);
     private readonly DispatcherTimer _timer;
@@ -170,10 +167,7 @@ public sealed class ParticleBackgroundControl : Control
         _timer.Stop();
     }
 
-    private void OnGovernorStateChanged()
-    {
-        Dispatcher.UIThread.Post(UpdateTimerState);
-    }
+    private void OnGovernorStateChanged() => Dispatcher.UIThread.Post(UpdateTimerState);
 
     private void OnThemeChanged()
     {
@@ -245,7 +239,7 @@ public sealed class ParticleBackgroundControl : Control
         _lastTickUtc = now;
         _elapsedTime += dt;
 
-        // Dynamic FPS & particle density throttling when frame time degrades on low-end GPUs
+        // Dynamic FPS & particle scaling on weak GPUs
         var targetMs = _timer.Interval.TotalMilliseconds;
         _emaFrameMs = _emaFrameMs * 0.85 + Math.Min(rawElapsedMs, 250.0) * 0.15;
         if (!PerformanceGovernor.IsBackgroundThrottled && !LowGpuMode && AnimationsEnabled)
@@ -319,8 +313,11 @@ public sealed class ParticleBackgroundControl : Control
         var t = SmoothStep(_crossfadeProgress);
         var activePalette = LerpPalette(_previousPalette, _currentPalette, t);
         var liveMotion = AnimationsEnabled && !LowGpuMode && !_adaptiveEffectsDisabled;
+        var px = liveMotion ? -_smoothMouseX * 26.0 : 0.0;
+        var py = liveMotion ? -_smoothMouseY * 18.0 : 0.0;
 
-        // 1. Base gradient backdrop
+        // 1. Multi-stop procedural base canvas gradient
+        var midColor = LerpColor(activePalette.BgTop, activePalette.BgBottom, 0.5);
         var bgBrush = new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
@@ -328,51 +325,25 @@ public sealed class ParticleBackgroundControl : Control
             GradientStops =
             [
                 new GradientStop(activePalette.BgTop, 0.0),
+                new GradientStop(midColor, 0.52),
                 new GradientStop(activePalette.BgBottom, 1.0)
             ]
         };
         context.FillRectangle(bgBrush, new Rect(bounds.Size));
 
-        // 2. Living Minecraft Biome Wallpaper (Ken Burns slow zoom/drift + Mouse Parallax + 2.5s crossfade)
-        var kbScale = liveMotion ? 1.055 + 0.035 * Math.Sin(_elapsedTime * 0.16) : 1.0;
-        var kbPanX = liveMotion ? Math.Sin(_elapsedTime * 0.11) * 16.0 : 0.0;
-        var kbPanY = liveMotion ? Math.Cos(_elapsedTime * 0.09) * 11.0 : 0.0;
-        var bgParallaxX = liveMotion ? -_smoothMouseX * 16.0 : 0.0;
-        var bgParallaxY = liveMotion ? -_smoothMouseY * 11.0 : 0.0;
+        // 2. Animated 4-node procedural Mesh Gradient blobs (pure vector math, 0 images!)
+        var phase = liveMotion ? _elapsedTime : 0.0;
+        DrawMeshOrb(context, bounds, 0.16 + Math.Sin(phase * 0.24) * 0.07, 0.18 + Math.Cos(phase * 0.19) * 0.06, 0.52, activePalette.NebulaPrimary, 78, px, py);
+        DrawMeshOrb(context, bounds, 0.84 + Math.Cos(phase * 0.21) * 0.08, 0.78 + Math.Sin(phase * 0.27) * 0.06, 0.56, activePalette.NebulaSecondary, 66, -px * 0.8, -py * 0.8);
+        DrawMeshOrb(context, bounds, 0.78 + Math.Sin(phase * 0.31) * 0.06, 0.16 + Math.Cos(phase * 0.22) * 0.05, 0.38, activePalette.AccentPrimary, 54, px * 0.6, py * 0.6);
+        DrawMeshOrb(context, bounds, 0.22 + Math.Cos(phase * 0.17) * 0.07, 0.84 + Math.Sin(phase * 0.23) * 0.05, 0.42, activePalette.AccentSecondary, 44, -px * 0.5, -py * 0.5);
 
+        // 3. Procedural seasonal atmospheric lighting layers
         if (t < 1.0)
-        {
-            var prevBmp = LoadWallpaper(_previousPalette.WallpaperUri);
-            if (prevBmp is not null)
-                DrawCoverImage(context, prevBmp, bounds, 1.0 - t, kbScale, kbPanX + bgParallaxX, kbPanY + bgParallaxY);
-        }
+            DrawSeasonalAtmosphere(context, bounds, _previousTheme, _previousPalette, phase, 1.0 - t, px, py);
+        DrawSeasonalAtmosphere(context, bounds, SeasonalTheme, activePalette, phase, t, px, py);
 
-        var currBmp = LoadWallpaper(_currentPalette.WallpaperUri);
-        if (currBmp is not null)
-            DrawCoverImage(context, currBmp, bounds, t, kbScale, kbPanX + bgParallaxX, kbPanY + bgParallaxY);
-
-        // 3. Balanced readability vignette over biome scenes (lets the scenic world shine clearly!)
-        if (currBmp is not null || (t < 1.0 && LoadWallpaper(_previousPalette.WallpaperUri) is not null))
-        {
-            var scrimBrush = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                GradientStops =
-                [
-                    new GradientStop(Color.FromArgb(92, activePalette.BgTop.R, activePalette.BgTop.G, activePalette.BgTop.B), 0.0),
-                    new GradientStop(Color.FromArgb(78, activePalette.BgBottom.R, activePalette.BgBottom.G, activePalette.BgBottom.B), 0.5),
-                    new GradientStop(Color.FromArgb(165, activePalette.BgTop.R, activePalette.BgTop.G, activePalette.BgTop.B), 1.0)
-                ]
-            };
-            context.FillRectangle(scrimBrush, new Rect(bounds.Size));
-        }
-
-        // 4. Soft seasonal ambient glows
-        DrawAmbientGlow(context, bounds, 0.14, 0.16, 0.44, activePalette.NebulaPrimary, 42);
-        DrawAmbientGlow(context, bounds, 0.86, 0.80, 0.48, activePalette.NebulaSecondary, 34);
-
-        // 5. Outgoing & incoming seasonal particles
+        // 4. Outgoing & incoming procedural particles
         if (_previousParticles.Count > 0 && t < 1.0)
             DrawParticles(context, bounds, _previousParticles, _previousTheme, _previousPalette, 1.0 - t);
 
@@ -380,71 +351,12 @@ public sealed class ParticleBackgroundControl : Control
             DrawParticles(context, bounds, _currentParticles, SeasonalTheme, _currentPalette, t);
     }
 
-    private static Bitmap? LoadWallpaper(string? uriStr)
+    private static void DrawMeshOrb(
+        DrawingContext context, Rect bounds, double cxNorm, double cyNorm, double radiusNorm,
+        Color color, byte centerAlpha, double shiftX, double shiftY)
     {
-        if (string.IsNullOrWhiteSpace(uriStr)) return null;
-        lock (WallpaperLock)
-        {
-            if (WallpaperCache.TryGetValue(uriStr, out var cached)) return cached;
-
-            try
-            {
-                using var stream = AssetLoader.Open(new Uri(uriStr));
-                var bmp = new Bitmap(stream);
-                WallpaperCache[uriStr] = bmp;
-                WallpaperLruOrder.Enqueue(uriStr);
-
-                // Keep at most 2 bitmaps in RAM (current + previous for crossfade)
-                while (WallpaperLruOrder.Count > 2)
-                {
-                    var oldUri = WallpaperLruOrder.Dequeue();
-                    if (WallpaperCache.Remove(oldUri, out var oldBmp))
-                        oldBmp.Dispose();
-                }
-
-                return bmp;
-            }
-            catch
-            {
-                return null;
-            }
-        }
-    }
-
-    private static void DrawCoverImage(
-        DrawingContext context,
-        Bitmap bmp,
-        Rect bounds,
-        double opacity,
-        double zoom = 1.0,
-        double panX = 0.0,
-        double panY = 0.0)
-    {
-        if (opacity <= 0.01) return;
-
-        var imgW = (double)bmp.PixelSize.Width;
-        var imgH = (double)bmp.PixelSize.Height;
-        if (imgW <= 0 || imgH <= 0) return;
-
-        var scale = Math.Max(bounds.Width / imgW, bounds.Height / imgH) * Math.Max(1.0, zoom);
-        var drawW = imgW * scale;
-        var drawH = imgH * scale;
-        var baseDx = (bounds.Width - drawW) * 0.5;
-        var baseDy = (bounds.Height - drawH) * 0.5;
-        var dx = Math.Clamp(baseDx + panX, bounds.Width - drawW, 0.0);
-        var dy = Math.Clamp(baseDy + panY, bounds.Height - drawH, 0.0);
-
-        using (context.PushOpacity(opacity))
-        {
-            context.DrawImage(bmp, new Rect(0, 0, imgW, imgH), new Rect(dx, dy, drawW, drawH));
-        }
-    }
-
-    private static void DrawAmbientGlow(
-        DrawingContext context, Rect bounds, double cxNorm, double cyNorm, double radiusNorm, Color color, byte maxAlpha)
-    {
-        var cx = bounds.Width * cxNorm;
-        var cy = bounds.Height * cyNorm;
+        var cx = bounds.Width * cxNorm + shiftX;
+        var cy = bounds.Height * cyNorm + shiftY;
         var radius = Math.Max(bounds.Width, bounds.Height) * radiusNorm;
 
         var brush = new RadialGradientBrush
@@ -455,12 +367,97 @@ public sealed class ParticleBackgroundControl : Control
             RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
             GradientStops =
             [
-                new GradientStop(Color.FromArgb(maxAlpha, color.R, color.G, color.B), 0.0),
+                new GradientStop(Color.FromArgb(centerAlpha, color.R, color.G, color.B), 0.0),
+                new GradientStop(Color.FromArgb((byte)(centerAlpha * 0.38), color.R, color.G, color.B), 0.48),
                 new GradientStop(Color.FromArgb(0, color.R, color.G, color.B), 1.0)
             ]
         };
 
         context.DrawEllipse(brush, null, new Point(cx, cy), radius, radius);
+    }
+
+    private static void DrawSeasonalAtmosphere(
+        DrawingContext context, Rect bounds, ThemeType theme, ThemePalette palette, double time, double opacity, double px, double py)
+    {
+        if (opacity <= 0.02 || theme == ThemeType.MinimalOled) return;
+
+        switch (theme)
+        {
+            case ThemeType.Summer:
+            {
+                // Procedural angled golden sunbeams (god-rays) + subtle heat haze glow
+                var origin = new Point(bounds.Width * 0.92 + px * 0.5, -bounds.Height * 0.12 + py * 0.5);
+                for (int r = 0; r < 5; r++)
+                {
+                    double pulse = 0.55 + 0.45 * Math.Sin(time * 0.65 + r * 1.15);
+                    byte rayAlpha = (byte)Math.Clamp(opacity * pulse * 30.0, 0, 55);
+                    if (rayAlpha < 2) continue;
+
+                    double angleA = 2.02 + r * 0.14 + Math.Sin(time * 0.22 + r) * 0.018;
+                    double angleB = angleA + 0.075;
+                    double len = Math.Max(bounds.Width, bounds.Height) * 1.65;
+
+                    var rayGeo = new StreamGeometry();
+                    using (var gc = rayGeo.Open())
+                    {
+                        gc.BeginFigure(origin, true);
+                        gc.LineTo(new Point(origin.X + Math.Cos(angleA) * len, origin.Y + Math.Sin(angleA) * len));
+                        gc.LineTo(new Point(origin.X + Math.Cos(angleB) * len, origin.Y + Math.Sin(angleB) * len));
+                        gc.EndFigure(true);
+                    }
+
+                    var rayBrush = new LinearGradientBrush
+                    {
+                        StartPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+                        EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                        GradientStops =
+                        [
+                            new GradientStop(Color.FromArgb(rayAlpha, 254, 240, 138), 0.0),
+                            new GradientStop(Color.FromArgb((byte)(rayAlpha * 0.4), 251, 191, 36), 0.55),
+                            new GradientStop(Color.FromArgb(0, 251, 191, 36), 1.0)
+                        ]
+                    };
+                    context.DrawGeometry(rayBrush, null, rayGeo);
+                }
+                break;
+            }
+
+            case ThemeType.Winter:
+            case ThemeType.Space:
+            {
+                // Drifting cold Aurora Borealis wave ribbon across the upper sky
+                var auroraBrush = new LinearGradientBrush
+                {
+                    StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                    EndPoint = new RelativePoint(1, 0.35, RelativeUnit.Relative),
+                    GradientStops =
+                    [
+                        new GradientStop(Color.FromArgb(0, palette.NebulaPrimary.R, palette.NebulaPrimary.G, palette.NebulaPrimary.B), 0.0),
+                        new GradientStop(Color.FromArgb((byte)(42 * opacity), palette.NebulaPrimary.R, palette.NebulaPrimary.G, palette.NebulaPrimary.B), 0.32),
+                        new GradientStop(Color.FromArgb((byte)(34 * opacity), 52, 211, 153), 0.62),
+                        new GradientStop(Color.FromArgb(0, palette.NebulaSecondary.R, palette.NebulaSecondary.G, palette.NebulaSecondary.B), 1.0)
+                    ]
+                };
+
+                var waveY = bounds.Height * (0.14 + Math.Sin(time * 0.35) * 0.025) + py * 0.35;
+                var band = new StreamGeometry();
+                using (var gc = band.Open())
+                {
+                    gc.BeginFigure(new Point(0, waveY), true);
+                    for (int i = 1; i <= 8; i++)
+                    {
+                        double x = bounds.Width * (i / 8.0);
+                        double y = waveY + Math.Sin(time * 0.55 + i * 0.9) * 32.0;
+                        gc.LineTo(new Point(x, y));
+                    }
+                    gc.LineTo(new Point(bounds.Width, waveY + 140));
+                    gc.LineTo(new Point(0, waveY + 140));
+                    gc.EndFigure(true);
+                }
+                context.DrawGeometry(auroraBrush, null, band);
+                break;
+            }
+        }
     }
 
     private void DrawParticles(
@@ -479,50 +476,75 @@ public sealed class ParticleBackgroundControl : Control
         for (var idx = 0; idx < activeCount; idx++)
         {
             var p = particles[idx];
-            var parallaxX = liveMotion ? _smoothMouseX * 22.0 * p.Depth : 0.0;
-            var parallaxY = liveMotion ? _smoothMouseY * 16.0 * p.Depth : 0.0;
+            var parallaxX = liveMotion ? _smoothMouseX * 26.0 * p.Depth : 0.0;
+            var parallaxY = liveMotion ? _smoothMouseY * 18.0 * p.Depth : 0.0;
             var x = p.X * bounds.Width + parallaxX;
             var y = p.Y * bounds.Height + parallaxY;
             var baseColor = p.UseSecondaryColor ? palette.ParticleSecondary : palette.ParticlePrimary;
 
-            var twinkle = theme is ThemeType.Space or ThemeType.DeepDark
+            var twinkle = theme is ThemeType.Space or ThemeType.DeepDark or ThemeType.Summer
                 ? 0.55 + 0.45 * Math.Sin(_elapsedTime * 2.1 + p.Phase)
                 : 0.78 + 0.22 * Math.Sin(_elapsedTime * 1.4 + p.Phase);
 
             var alpha = (byte)Math.Clamp(p.Alpha * twinkle * layerOpacity * 255.0, 0, 255);
             if (alpha < 4) continue;
 
-            var brush = new SolidColorBrush(Color.FromArgb(alpha, baseColor.R, baseColor.G, baseColor.B));
+            var col = Color.FromArgb(alpha, baseColor.R, baseColor.G, baseColor.B);
+            var brush = new SolidColorBrush(col);
 
             switch (theme)
             {
                 case ThemeType.Winter:
-                    // Crisp Minecraft pixel-snowflake squares matching Photo #5!
-                    var s = p.Size * 1.4;
-                    context.FillRectangle(brush, new Rect(x - s * 0.5, y - s * 0.5, s, s));
-                    break;
+                {
+                    // Pure procedural 6-pointed geometric crystal snowflake + soft frost halo
+                    var r = p.Size * 1.85;
+                    var halo = new SolidColorBrush(Color.FromArgb((byte)(alpha / 4), baseColor.R, baseColor.G, baseColor.B));
+                    context.DrawEllipse(halo, null, new Point(x, y), r * 1.35, r * 1.35);
 
-                case ThemeType.Space:
-                case ThemeType.EndCity:
-                case ThemeType.DeepDark:
-                case ThemeType.Emerald:
-                    context.DrawEllipse(brush, null, new Point(x, y), p.Size, p.Size);
-                    if (p.Size > 1.7)
+                    if (p.Size >= 2.2)
                     {
-                        var halo = new SolidColorBrush(Color.FromArgb((byte)(alpha / 4), baseColor.R, baseColor.G, baseColor.B));
-                        context.DrawEllipse(halo, null, new Point(x, y), p.Size * 2.8, p.Size * 2.8);
+                        var pen = new Pen(brush, 1.15);
+                        for (int k = 0; k < 3; k++)
+                        {
+                            double a = p.Rotation + k * (Math.PI / 3.0);
+                            double dx = Math.Cos(a) * r;
+                            double dy = Math.Sin(a) * r;
+                            context.DrawLine(pen, new Point(x - dx, y - dy), new Point(x + dx, y + dy));
+                        }
+                    }
+                    else
+                    {
+                        context.DrawEllipse(brush, null, new Point(x, y), p.Size * 0.9, p.Size * 0.9);
                     }
                     break;
+                }
 
-                case ThemeType.Autumn:
                 case ThemeType.Spring:
                 {
-                    var rot = Matrix.CreateTranslation(-x, -y)
+                    // Procedural sakura petal with 3D wind tumble squash
+                    double squashY = Math.Max(0.32, Math.Abs(Math.Cos(p.Rotation * 0.7 + p.Phase)));
+                    double scale = p.Size * 1.45;
+                    var mat = Matrix.CreateScale(scale, scale * squashY)
                               * Matrix.CreateRotation(p.Rotation)
                               * Matrix.CreateTranslation(x, y);
-                    using (context.PushTransform(rot))
+                    using (context.PushTransform(mat))
                     {
-                        context.DrawEllipse(brush, null, new Point(x, y), p.Size * 1.65, p.Size * 0.8);
+                        context.DrawGeometry(brush, null, SakuraPetalGeometry);
+                    }
+                    break;
+                }
+
+                case ThemeType.Autumn:
+                {
+                    // Procedural 5-lobed golden/crimson autumn leaf tumbling in breeze
+                    double squashY = Math.Max(0.38, Math.Abs(Math.Cos(p.Rotation * 0.65 + p.Phase)));
+                    double scale = p.Size * 1.35;
+                    var mat = Matrix.CreateScale(scale, scale * squashY)
+                              * Matrix.CreateRotation(p.Rotation)
+                              * Matrix.CreateTranslation(x, y);
+                    using (context.PushTransform(mat))
+                    {
+                        context.DrawGeometry(brush, null, AutumnLeafGeometry);
                     }
                     break;
                 }
@@ -531,10 +553,23 @@ public sealed class ParticleBackgroundControl : Control
                 case ThemeType.Campfire:
                 case ThemeType.Nether:
                 case ThemeType.LushCaves:
+                {
                     var glow = new SolidColorBrush(Color.FromArgb((byte)(alpha / 3), baseColor.R, baseColor.G, baseColor.B));
-                    context.DrawEllipse(glow, null, new Point(x, y), p.Size * 2.5, p.Size * 2.5);
+                    context.DrawEllipse(glow, null, new Point(x, y), p.Size * 2.8, p.Size * 2.8);
                     context.DrawEllipse(brush, null, new Point(x, y), p.Size, p.Size);
                     break;
+                }
+
+                default:
+                {
+                    context.DrawEllipse(brush, null, new Point(x, y), p.Size, p.Size);
+                    if (p.Size > 1.7)
+                    {
+                        var halo = new SolidColorBrush(Color.FromArgb((byte)(alpha / 4), baseColor.R, baseColor.G, baseColor.B));
+                        context.DrawEllipse(halo, null, new Point(x, y), p.Size * 2.8, p.Size * 2.8);
+                    }
+                    break;
+                }
             }
         }
     }
@@ -544,15 +579,15 @@ public sealed class ParticleBackgroundControl : Control
         list.Clear();
         var count = theme switch
         {
-            ThemeType.Winter => 78,
-            ThemeType.Space or ThemeType.EndCity => 70,
-            ThemeType.Autumn => 36,
+            ThemeType.Winter => 72,
+            ThemeType.Space or ThemeType.EndCity => 68,
+            ThemeType.Autumn => 34,
             ThemeType.Spring => 42,
-            ThemeType.Summer or ThemeType.Campfire => 46,
-            ThemeType.Nether or ThemeType.LushCaves => 50,
+            ThemeType.Summer or ThemeType.Campfire => 48,
+            ThemeType.Nether or ThemeType.LushCaves => 48,
             ThemeType.DeepDark or ThemeType.Emerald => 46,
             ThemeType.MinimalOled => 0,
-            _ => 50
+            _ => 48
         };
 
         for (var i = 0; i < count; i++)
@@ -561,19 +596,36 @@ public sealed class ParticleBackgroundControl : Control
             {
                 X = _rng.NextDouble(),
                 Y = _rng.NextDouble(),
-                Depth = 0.65 + _rng.NextDouble() * 0.70,
+                Depth = 0.60 + _rng.NextDouble() * 0.75,
                 Phase = _rng.NextDouble() * Math.PI * 2,
                 Rotation = _rng.NextDouble() * Math.PI * 2,
-                UseSecondaryColor = _rng.NextDouble() > 0.65
+                UseSecondaryColor = _rng.NextDouble() > 0.60
             };
 
             switch (theme)
             {
                 case ThemeType.Winter:
                     p.Vx = (_rng.NextDouble() - 0.5) * 0.016;
-                    p.Vy = 0.028 + _rng.NextDouble() * 0.048;
-                    p.Size = 1.4 + _rng.NextDouble() * 2.4;
+                    p.Vy = 0.026 + _rng.NextDouble() * 0.048;
+                    p.Size = 1.5 + _rng.NextDouble() * 2.3;
                     p.Alpha = 0.45 + _rng.NextDouble() * 0.48;
+                    p.RotationSpeed = (_rng.NextDouble() - 0.5) * 1.1;
+                    break;
+
+                case ThemeType.Autumn:
+                    p.Vx = 0.018 + _rng.NextDouble() * 0.026;
+                    p.Vy = 0.032 + _rng.NextDouble() * 0.046;
+                    p.Size = 1.8 + _rng.NextDouble() * 1.5;
+                    p.Alpha = 0.52 + _rng.NextDouble() * 0.42;
+                    p.RotationSpeed = (_rng.NextDouble() - 0.5) * 2.6;
+                    break;
+
+                case ThemeType.Spring:
+                    p.Vx = 0.014 + _rng.NextDouble() * 0.022;
+                    p.Vy = 0.020 + _rng.NextDouble() * 0.032;
+                    p.Size = 1.6 + _rng.NextDouble() * 1.4;
+                    p.Alpha = 0.48 + _rng.NextDouble() * 0.45;
+                    p.RotationSpeed = (_rng.NextDouble() - 0.5) * 2.2;
                     break;
 
                 case ThemeType.Space:
@@ -586,27 +638,11 @@ public sealed class ParticleBackgroundControl : Control
                     p.Alpha = 0.28 + _rng.NextDouble() * 0.65;
                     break;
 
-                case ThemeType.Autumn:
-                    p.Vx = 0.015 + _rng.NextDouble() * 0.025;
-                    p.Vy = 0.03 + _rng.NextDouble() * 0.045;
-                    p.Size = 2.6 + _rng.NextDouble() * 2.4;
-                    p.Alpha = 0.42 + _rng.NextDouble() * 0.42;
-                    p.RotationSpeed = (_rng.NextDouble() - 0.5) * 2.4;
-                    break;
-
-                case ThemeType.Spring:
-                    p.Vx = 0.012 + _rng.NextDouble() * 0.02;
-                    p.Vy = 0.018 + _rng.NextDouble() * 0.03;
-                    p.Size = 2.1 + _rng.NextDouble() * 2.2;
-                    p.Alpha = 0.4 + _rng.NextDouble() * 0.45;
-                    p.RotationSpeed = (_rng.NextDouble() - 0.5) * 2.0;
-                    break;
-
                 default:
                     p.Vx = (_rng.NextDouble() - 0.5) * 0.014;
                     p.Vy = -0.016 - _rng.NextDouble() * 0.028;
                     p.Size = 1.4 + _rng.NextDouble() * 2.3;
-                    p.Alpha = 0.35 + _rng.NextDouble() * 0.55;
+                    p.Alpha = 0.38 + _rng.NextDouble() * 0.55;
                     break;
             }
 
@@ -624,13 +660,13 @@ public sealed class ParticleBackgroundControl : Control
         foreach (var p in list)
         {
             var sway = theme is ThemeType.Winter or ThemeType.Autumn or ThemeType.Spring
-                ? Math.Sin(_elapsedTime * 1.5 + p.Phase) * 0.012
+                ? Math.Sin(_elapsedTime * 1.5 + p.Phase) * 0.014
                 : 0.0;
 
             if (_hasPointer)
             {
-                var px = p.X * w + _smoothMouseX * 22.0 * p.Depth;
-                var py = p.Y * h + _smoothMouseY * 16.0 * p.Depth;
+                var px = p.X * w + _smoothMouseX * 26.0 * p.Depth;
+                var py = p.Y * h + _smoothMouseY * 18.0 * p.Depth;
                 var dx = px - _mousePos.X;
                 var dy = py - _mousePos.Y;
                 var distSq = dx * dx + dy * dy;
@@ -640,7 +676,6 @@ public sealed class ParticleBackgroundControl : Control
                     var nx = dx / dist;
                     var ny = dy / dist;
                     var force = (1.0 - dist / repelRadius) * 210.0 * dt * p.Depth;
-                    // Smooth outward repulsion + gentle vortex swirl
                     p.OffsetVx += (nx - ny * 0.25) * force;
                     p.OffsetVy += (ny + nx * 0.25) * force;
                 }
@@ -653,12 +688,45 @@ public sealed class ParticleBackgroundControl : Control
             p.Y += p.Vy * dt + (p.OffsetVy * dt) / h;
             p.Rotation += p.RotationSpeed * dt;
 
-            if (p.X < -0.04) p.X = 1.04;
-            else if (p.X > 1.04) p.X = -0.04;
+            if (p.X < -0.05) p.X = 1.05;
+            else if (p.X > 1.05) p.X = -0.05;
 
-            if (p.Y < -0.04) p.Y = 1.04;
-            else if (p.Y > 1.04) p.Y = -0.04;
+            if (p.Y < -0.05) p.Y = 1.05;
+            else if (p.Y > 1.05) p.Y = -0.05;
         }
+    }
+
+    private static StreamGeometry CreateSakuraPetalGeometry()
+    {
+        var g = new StreamGeometry();
+        using var c = g.Open();
+        c.BeginFigure(new Point(0, -3.5), true);
+        c.QuadraticBezierTo(new Point(3.4, -1.0), new Point(2.2, 3.0));
+        c.QuadraticBezierTo(new Point(0, 1.8), new Point(-2.2, 3.0));
+        c.QuadraticBezierTo(new Point(-3.4, -1.0), new Point(0, -3.5));
+        c.EndFigure(true);
+        return g;
+    }
+
+    private static StreamGeometry CreateAutumnLeafGeometry()
+    {
+        var g = new StreamGeometry();
+        using var c = g.Open();
+        c.BeginFigure(new Point(0, -4.4), true);
+        c.LineTo(new Point(1.6, -2.0));
+        c.LineTo(new Point(4.2, -2.2));
+        c.LineTo(new Point(2.4, 0.4));
+        c.LineTo(new Point(3.6, 2.8));
+        c.LineTo(new Point(0.7, 2.2));
+        c.LineTo(new Point(0.3, 4.6));
+        c.LineTo(new Point(-0.3, 4.6));
+        c.LineTo(new Point(-0.7, 2.2));
+        c.LineTo(new Point(-3.6, 2.8));
+        c.LineTo(new Point(-2.4, 0.4));
+        c.LineTo(new Point(-4.2, -2.2));
+        c.LineTo(new Point(-1.6, -2.0));
+        c.EndFigure(true);
+        return g;
     }
 
     private static double SmoothStep(double x)
@@ -686,13 +754,13 @@ public sealed class ParticleBackgroundControl : Control
         LerpColor(a.AccentSecondary, b.AccentSecondary, t),
         LerpColor(a.ParticlePrimary, b.ParticlePrimary, t),
         LerpColor(a.ParticleSecondary, b.ParticleSecondary, t),
-        b.WallpaperUri);
+        null);
 
     private static ThemePalette FallbackPalette(ThemeType theme) => new(
         theme, "Зима • Снежная тайга", "Winter Taiga",
-        Color.Parse("#0B1424"), Color.Parse("#162338"),
-        Color.Parse("#38E1FF"), Color.Parse("#93C5FD"),
-        Color.Parse("#131D30"), Color.Parse("#38BDF8"), Color.Parse("#A5F3FC"),
-        Color.Parse("#FFFFFF"), Color.Parse("#BAE6FD"),
-        "avares://DLLauncher/Assets/Wallpapers/winter.webp");
+        Color.Parse("#081326"), Color.Parse("#132844"),
+        Color.Parse("#38E1FF"), Color.Parse("#60A5FA"),
+        Color.Parse("#0F1A2D"), Color.Parse("#38BDF8"), Color.Parse("#A5F3FC"),
+        Color.Parse("#FFFFFF"), Color.Parse("#7DD3FC"),
+        null);
 }

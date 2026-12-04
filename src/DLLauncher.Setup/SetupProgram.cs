@@ -551,11 +551,31 @@ namespace DLLauncher.Setup
                 using (var br = new SolidBrush(Color.FromArgb(a, col.R, col.G, col.B)))
                 {
                     if (_theme.Particles == ParticleKind.Petal)
-                        g.FillEllipse(br, px, py, p.Size * 1.5f, p.Size * 0.9f);
+                    {
+                        var state = g.Save();
+                        g.TranslateTransform(px, py);
+                        g.RotateTransform(p.Phase * 42f);
+                        g.FillEllipse(br, -p.Size * 0.85f, -p.Size * 0.45f, p.Size * 1.7f, p.Size * 0.9f);
+                        g.Restore(state);
+                    }
                     else if (_theme.Particles == ParticleKind.Snow)
-                        g.FillRectangle(br, px, py, p.Size, p.Size);
+                    {
+                        float r = p.Size * 0.72f;
+                        using (var pen = new Pen(Color.FromArgb(a, col.R, col.G, col.B), 1.15f))
+                        {
+                            for (int k = 0; k < 3; k++)
+                            {
+                                double ang = (p.Phase + k * 1.0472);
+                                float dx = (float)Math.Cos(ang) * r;
+                                float dy = (float)Math.Sin(ang) * r;
+                                g.DrawLine(pen, px - dx, py - dy, px + dx, py + dy);
+                            }
+                        }
+                    }
                     else
+                    {
                         g.FillEllipse(br, px, py, p.Size, p.Size);
+                    }
                 }
             }
 
@@ -578,7 +598,7 @@ namespace DLLauncher.Setup
             using (var accBr = new SolidBrush(_theme.Accent2))
             {
                 g.DrawString("DL Launcher", _titleFont, whiteBr, padX + 64, logoY + 3);
-                g.DrawString("by dimaladno • v1.2", _subFont, mutedBr, padX + 66, logoY + 34);
+                g.DrawString("by dimaladno • v1.4", _subFont, mutedBr, padX + 66, logoY + 34);
 
                 var badgeRect = new RectangleF(padX, Height - 66, Width - padX * 2, 34);
                 using (var path = GdiHelper.CreateRoundedRect(badgeRect, 10f))
@@ -598,23 +618,30 @@ namespace DLLauncher.Setup
 
         private static void DrawThemeBackdrop(Graphics g, SetupThemeDef theme, RectangleF rect, float alpha, float zoom, float panX, float panY)
         {
-            var img = GdiHelper.LoadEmbeddedImage(theme.ResourceName);
-            if (img != null)
-            {
-                GdiHelper.DrawCoverImageTransformed(g, img, rect, alpha, zoom, panX, panY);
-            }
-            else
-            {
-                int a = (int)(alpha * 255);
-                var c1 = Color.FromArgb(a, theme.BgTop);
-                var c2 = Color.FromArgb(a, theme.BgBottom);
-                using (var grad = new LinearGradientBrush(rect, c1, c2, 135f))
-                    g.FillRectangle(grad, rect);
+            int a = (int)(alpha * 255);
+            var c1 = Color.FromArgb(a, theme.BgTop);
+            var c2 = Color.FromArgb(a, theme.BgBottom);
+            using (var grad = new LinearGradientBrush(rect, c1, c2, 135f))
+                g.FillRectangle(grad, rect);
 
-                using (var glow = new SolidBrush(Color.FromArgb((int)(55 * alpha), theme.Accent1)))
-                    g.FillEllipse(glow, -40 + panX * 0.5f, 60 + panY * 0.5f, 260, 260);
-                using (var glow2 = new SolidBrush(Color.FromArgb((int)(40 * alpha), theme.Accent2)))
-                    g.FillEllipse(glow2, 90 - panX * 0.5f, 210 - panY * 0.5f, 240, 240);
+            // Multi-node procedural radial mesh glows (100% pure code, zero external images)
+            DrawRadialMeshGlow(g, new RectangleF(-70 + panX * 0.7f, 20 + panY * 0.6f, 280 * zoom, 280 * zoom), theme.Accent1, (int)(92 * alpha));
+            DrawRadialMeshGlow(g, new RectangleF(75 - panX * 0.6f, 175 - panY * 0.5f, 260 * zoom, 260 * zoom), theme.Accent2, (int)(74 * alpha));
+            DrawRadialMeshGlow(g, new RectangleF(30 + panX * 0.3f, -55 + panY * 0.4f, 220, 190), theme.Accent2, (int)(48 * alpha));
+        }
+
+        private static void DrawRadialMeshGlow(Graphics g, RectangleF bounds, Color color, int maxAlpha)
+        {
+            if (maxAlpha <= 1 || bounds.Width <= 2 || bounds.Height <= 2) return;
+            using (var path = new GraphicsPath())
+            {
+                path.AddEllipse(bounds);
+                using (var pgb = new PathGradientBrush(path))
+                {
+                    pgb.CenterColor = Color.FromArgb(Math.Min(255, maxAlpha), color.R, color.G, color.B);
+                    pgb.SurroundColors = new Color[] { Color.FromArgb(0, color.R, color.G, color.B) };
+                    g.FillEllipse(pgb, bounds);
+                }
             }
         }
 
@@ -944,19 +971,22 @@ namespace DLLauncher.Setup
                 var prevClip = g.Clip;
                 g.SetClip(clipPath);
 
-                float innerZoom = 1.0f + _hoverAnim * 0.15f;
-                var img = GdiHelper.LoadEmbeddedImage(ThemeDef.ResourceName);
-                if (img != null)
+                using (var grad = new LinearGradientBrush(rect, ThemeDef.BgTop, ThemeDef.BgBottom, 45f))
+                    g.FillRectangle(grad, rect);
+
+                using (var meshPath = new GraphicsPath())
                 {
-                    GdiHelper.DrawCoverImageTransformed(g, img, rect, 1.0f, innerZoom, 0f, 0f);
+                    var orbRect = new RectangleF(rect.X - 10, rect.Y - 12, rect.Width * 0.9f, rect.Height * 0.9f);
+                    meshPath.AddEllipse(orbRect);
+                    using (var pgb = new PathGradientBrush(meshPath))
+                    {
+                        pgb.CenterColor = Color.FromArgb(135, ThemeDef.Accent1);
+                        pgb.SurroundColors = new Color[] { Color.FromArgb(0, ThemeDef.Accent1) };
+                        g.FillEllipse(pgb, orbRect);
+                    }
                 }
-                else
-                {
-                    using (var grad = new LinearGradientBrush(rect, ThemeDef.BgTop, ThemeDef.BgBottom, 45f))
-                        g.FillRectangle(grad, rect);
-                    using (var dotBr = new SolidBrush(ThemeDef.Accent1))
-                        g.FillEllipse(dotBr, rect.X + 8, rect.Y + 8, 16, 16);
-                }
+                using (var dotBr = new SolidBrush(Color.FromArgb(200, ThemeDef.Accent2)))
+                    g.FillEllipse(dotBr, rect.X + rect.Width - 22, rect.Y + 8, 10, 10);
 
                 using (var scrim = new LinearGradientBrush(
                     new PointF(0, rect.Y + rect.Height * 0.34f),
@@ -1356,16 +1386,16 @@ namespace DLLauncher.Setup
 
         private readonly SetupThemeDef[] _themes = new SetupThemeDef[]
         {
-            new SetupThemeDef("Winter", "Зима", "Зима • Снежная тайга", "bg_winter.jpg", "#38BDF8", "#A5F3FC", "#0B1424", "#162338", ParticleKind.Snow),
-            new SetupThemeDef("Spring", "Весна", "Весна • Вишнёвая роща", "bg_spring.jpg", "#F472B6", "#6EE7B7", "#121A1B", "#221728", ParticleKind.Petal),
-            new SetupThemeDef("Summer", "Лето", "Лето • Закатный берег", "bg_summer.jpg", "#22D3EE", "#FDE047", "#081B24", "#112F3B", ParticleKind.Firefly),
-            new SetupThemeDef("Autumn", "Осень", "Осень • Золотая тайга", "bg_autumn.jpg", "#F97316", "#FBBF24", "#19100B", "#2A1910", ParticleKind.Petal),
-            new SetupThemeDef("Campfire", "Костёр", "Уют • Костёр в тайге", "bg_campfire.jpg", "#FB923C", "#FDE68A", "#14111A", "#241816", ParticleKind.Ember),
-            new SetupThemeDef("Space", "Сияние", "Ночь • Полярное сияние", "bg_space.jpg", "#7B5CFF", "#38E1FF", "#0B0E1A", "#151A2E", ParticleKind.Firefly),
-            new SetupThemeDef("EndCity", "Энд", "Энд • Острова Края", "bg_endcity.jpg", "#A855F7", "#F0ABFC", "#11091F", "#201136", ParticleKind.Firefly),
-            new SetupThemeDef("Nether", "Незер", "Незер • Багровый лес", "bg_nether.jpg", "#FF5C7A", "#FB923C", "#1A0A0E", "#2B1117", ParticleKind.Ember),
-            new SetupThemeDef("DeepDark", "Deep Dark", "Deep Dark • Древний город", "bg_deepdark.jpg", "#06B6D4", "#2DD4BF", "#050D12", "#091C24", ParticleKind.Firefly),
-            new SetupThemeDef("LushCaves", "Пещеры", "Пещеры • Светящиеся ягоды", "bg_lushcaves.jpg", "#4ADE80", "#FBBF24", "#0E1912", "#1E2414", ParticleKind.Firefly),
+            new SetupThemeDef("Winter", "Зима", "Зима • Снежная тайга", null, "#38BDF8", "#A5F3FC", "#081326", "#132844", ParticleKind.Snow),
+            new SetupThemeDef("Spring", "Весна", "Весна • Вишнёвая роща", null, "#F472B6", "#6EE7B7", "#101F1C", "#29172C", ParticleKind.Petal),
+            new SetupThemeDef("Summer", "Лето", "Лето • Закатный берег", null, "#22D3EE", "#FDE047", "#091E29", "#281D16", ParticleKind.Firefly),
+            new SetupThemeDef("Autumn", "Осень", "Осень • Золотая тайга", null, "#F97316", "#FBBF24", "#1B0F0A", "#321912", ParticleKind.Petal),
+            new SetupThemeDef("Campfire", "Костёр", "Уют • Костёр в тайге", null, "#FB923C", "#FDE68A", "#14111A", "#241816", ParticleKind.Ember),
+            new SetupThemeDef("Space", "Сияние", "Ночь • Полярное сияние", null, "#7B5CFF", "#38E1FF", "#0B0E1A", "#151A2E", ParticleKind.Firefly),
+            new SetupThemeDef("EndCity", "Энд", "Энд • Острова Края", null, "#A855F7", "#F0ABFC", "#11091F", "#201136", ParticleKind.Firefly),
+            new SetupThemeDef("Nether", "Незер", "Незер • Багровый лес", null, "#FF5C7A", "#FB923C", "#1A0A0E", "#2B1117", ParticleKind.Ember),
+            new SetupThemeDef("DeepDark", "Deep Dark", "Deep Dark • Древний город", null, "#06B6D4", "#2DD4BF", "#050D12", "#091C24", ParticleKind.Firefly),
+            new SetupThemeDef("LushCaves", "Пещеры", "Пещеры • Светящиеся ягоды", null, "#4ADE80", "#FBBF24", "#0E1912", "#1E2414", ParticleKind.Firefly),
             new SetupThemeDef("Emerald", "Изумруд", "Изумруд • Тёмный неон", null, "#10B981", "#6EE7B7", "#071310", "#0D211B", ParticleKind.Firefly),
             new SetupThemeDef("MinimalOled", "OLED", "OLED • Чистый минимал", null, "#F64B00", "#FF8A3D", "#090A0E", "#101218", ParticleKind.Ember)
         };

@@ -51,12 +51,9 @@ jobs:
             "/resource:$gzPath,DLLauncher.exe.gz",
             "/resource:src\DLLauncher\Assets\dl-logo.png,dl-logo.png",
             "/resource:src\DLLauncher\Assets\Fonts\Manrope-Regular.ttf,Manrope-Regular.ttf",
-            "/resource:src\DLLauncher\Assets\Fonts\Manrope-Bold.ttf,Manrope-Bold.ttf"
+            "/resource:src\DLLauncher\Assets\Fonts\Manrope-Bold.ttf,Manrope-Bold.ttf",
+            "src\DLLauncher.Setup\SetupProgram.cs"
           )
-          Get-ChildItem "src\DLLauncher.Setup\Assets\bg_*.jpg" | ForEach-Object {
-            $args += "/resource:$($_.FullName),$($_.Name)"
-          }
-          $args += "src\DLLauncher.Setup\SetupProgram.cs"
           & $csc @args
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

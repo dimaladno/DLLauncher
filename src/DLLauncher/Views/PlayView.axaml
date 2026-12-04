@@ -87,6 +87,46 @@
                         </WrapPanel>
                     </StackPanel>
 
+                    <!-- 4-Season Quick Switcher (100% Procedural Mesh + Particles, Zero Emoji Clutter) -->
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="СЕЗОН И АТМОСФЕРА"
+                                   FontFamily="{DynamicResource ThemeMonoFont}"
+                                   FontSize="10.5"
+                                   FontWeight="Bold"
+                                   LetterSpacing="1.1"
+                                   Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
+                        <WrapPanel Orientation="Horizontal">
+                            <Button Classes="chip-btn" Padding="11,5" Margin="0,0,6,0"
+                                    Command="{Binding QuickSwitchThemeCommand}" CommandParameter="Winter">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Width="8" Height="8" Fill="#38BDF8" />
+                                    <TextBlock Text="Зима" FontSize="11.5" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="chip-btn" Padding="11,5" Margin="0,0,6,0"
+                                    Command="{Binding QuickSwitchThemeCommand}" CommandParameter="Spring">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Width="8" Height="8" Fill="#F472B6" />
+                                    <TextBlock Text="Весна" FontSize="11.5" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="chip-btn" Padding="11,5" Margin="0,0,6,0"
+                                    Command="{Binding QuickSwitchThemeCommand}" CommandParameter="Summer">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Width="8" Height="8" Fill="#FACC15" />
+                                    <TextBlock Text="Лето" FontSize="11.5" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="chip-btn" Padding="11,5" Margin="0,0,6,0"
+                                    Command="{Binding QuickSwitchThemeCommand}" CommandParameter="Autumn">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Width="8" Height="8" Fill="#F97316" />
+                                    <TextBlock Text="Осень" FontSize="11.5" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
+                    </StackPanel>
+
                     <!-- Clean Live Launch Status & Progress (shown only during / after launch) -->
                     <Border Classes="glass-subcard"
                             Padding="12,10"
@@ -111,77 +151,86 @@
                 </StackPanel>
             </Border>
 
-            <!-- RIGHT SCENIC STAGE: Walking 3D Skin + Active Account Glass Card -->
-            <StackPanel Grid.Column="2"
-                        VerticalAlignment="Center"
-                        HorizontalAlignment="Center"
-                        Spacing="12">
+            <!-- RIGHT GLASSMORPHISM SHOWCASE CARD: Huge 3D Skin + Cape + Neon Podium + Nickname + Change Skin CTA -->
+            <Border Grid.Column="2"
+                    Classes="glass-card"
+                    CornerRadius="24"
+                    Padding="18,16"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center"
+                    MinWidth="332"
+                    BoxShadow="0 18 44 0 #77000000">
+                <Grid RowDefinitions="Auto,10,Auto">
+                    <!-- Stage with Neon Bottom Glow + Huge 3D Character & Waving Cape -->
+                    <Panel Grid.Row="0" Width="284" Height="314" HorizontalAlignment="Center">
+                        <Ellipse Width="256" Height="64" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,4">
+                            <Ellipse.Fill>
+                                <RadialGradientBrush Center="50%,50%" GradientOrigin="50%,50%" RadiusX="50%" RadiusY="50%">
+                                    <GradientStop Color="#7738E1FF" Offset="0" />
+                                    <GradientStop Color="#3334D399" Offset="0.55" />
+                                    <GradientStop Color="#00000000" Offset="1" />
+                                </RadialGradientBrush>
+                            </Ellipse.Fill>
+                        </Ellipse>
 
-                <Panel Width="260" Height="298">
-                    <!-- Subtle ambient floor spotlight -->
-                    <Ellipse Width="200" Height="44" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,10">
-                        <Ellipse.Fill>
-                            <RadialGradientBrush Center="50%,50%" GradientOrigin="50%,50%" RadiusX="50%" RadiusY="50%">
-                                <GradientStop Color="#6634D399" Offset="0" />
-                                <GradientStop Color="#2238E1FF" Offset="0.6" />
-                                <GradientStop Color="#00000000" Offset="1" />
-                            </RadialGradientBrush>
-                        </Ellipse.Fill>
-                    </Ellipse>
-
-                    <controls:Animated3DSkinControl Width="244"
-                                                    Height="296"
-                                                    HorizontalAlignment="Center"
-                                                    SkinBytes="{Binding ActiveSkinBytes}"
-                                                    SkinModel="{Binding ActiveSkinModel}"
-                                                    PlayerName="{Binding ActiveAccountName}"
-                                                    ShowNameTag="True"
-                                                    IsWalking="True"
-                                                    Animate="True" />
-                </Panel>
-
-                <!-- Floating Active Account Card below character -->
-                <Border Classes="glass-card"
-                        CornerRadius="16"
-                        Padding="14,10"
-                        MinWidth="310">
-                    <Grid ColumnDefinitions="Auto,12,*,10,Auto,8,Auto">
-                        <controls:SkinHeadAvatarControl Grid.Column="0"
-                                                        Width="38" Height="38"
-                                                        CornerRadius="10"
+                        <controls:Animated3DSkinControl Width="272"
+                                                        Height="312"
+                                                        HorizontalAlignment="Center"
                                                         SkinBytes="{Binding ActiveSkinBytes}"
-                                                        FallbackInitials="{Binding ActiveAccountInitials}" />
+                                                        SkinModel="{Binding ActiveSkinModel}"
+                                                        PlayerName="{Binding ActiveAccountName}"
+                                                        AccentColor="{DynamicResource ThemeAccentSecondaryColor}"
+                                                        ShowCape="True"
+                                                        ShowNameTag="False"
+                                                        IsWalking="True"
+                                                        Animate="True" />
+                    </Panel>
 
-                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                            <TextBlock Text="{Binding ActiveAccountName}"
-                                       FontFamily="{DynamicResource ThemeHeadingFont}"
-                                       FontSize="14.5"
-                                       FontWeight="Bold"
-                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
-                            <TextBlock Text="{Binding ActiveAccountTypeBadge}"
-                                       FontFamily="{DynamicResource ThemeMonoFont}"
-                                       FontSize="11"
-                                       FontWeight="Bold"
-                                       Foreground="{Binding ActiveAccountType, Converter={x:Static conv:LauncherConverters.AccountTypeToBrush}}" />
-                        </StackPanel>
+                    <!-- Player Display Name + Account Switch + "Сменить скин" Glass Bar -->
+                    <Border Grid.Row="2"
+                            Classes="glass-subcard"
+                            CornerRadius="16"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="Auto,12,*,10,Auto,8,Auto">
+                            <controls:SkinHeadAvatarControl Grid.Column="0"
+                                                            Width="42" Height="42"
+                                                            CornerRadius="11"
+                                                            SkinBytes="{Binding ActiveSkinBytes}"
+                                                            FallbackInitials="{Binding ActiveAccountInitials}" />
 
-                        <Button Grid.Column="4"
-                                Classes="glass-btn"
-                                Padding="11,6"
-                                FontSize="12"
-                                Content="Аккаунты"
-                                Command="{Binding OpenAccountsSectionCommand}" />
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="{Binding ActiveAccountName}"
+                                           FontFamily="{DynamicResource ThemeDisplayFont}"
+                                           FontSize="17"
+                                           FontWeight="Bold"
+                                           TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                <TextBlock Text="{Binding ActiveAccountTypeBadge}"
+                                           FontFamily="{DynamicResource ThemeMonoFont}"
+                                           FontSize="11"
+                                           FontWeight="Bold"
+                                           Foreground="{Binding ActiveAccountType, Converter={x:Static conv:LauncherConverters.AccountTypeToBrush}}" />
+                            </StackPanel>
 
-                        <Button Grid.Column="6"
-                                Classes="glass-btn"
-                                Padding="11,6"
-                                FontSize="12"
-                                Foreground="#38E1FF"
-                                Content="Скин"
-                                Command="{Binding OpenSkinManagerCommand}" />
-                    </Grid>
-                </Border>
-            </StackPanel>
+                            <Button Grid.Column="4"
+                                    Classes="glass-btn"
+                                    Padding="10,7"
+                                    FontSize="11.5"
+                                    Content="Аккаунты"
+                                    Command="{Binding OpenAccountsSectionCommand}" />
+
+                            <Button Grid.Column="6"
+                                    Classes="glass-btn"
+                                    Padding="12,7"
+                                    FontSize="12"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
+                                    Content="Сменить скин"
+                                    Command="{Binding OpenSkinManagerCommand}" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
         </Grid>
 
         <!-- BOTTOM FLOATING LAUNCH DOCK: Version + Logs + Folder + HUGE RIPPLE PLAY CTA -->

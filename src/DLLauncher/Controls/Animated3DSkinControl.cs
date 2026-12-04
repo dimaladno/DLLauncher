@@ -16,15 +16,22 @@ using DLLauncher.Services;
 namespace DLLauncher.Controls;
 
 /// <summary>
-/// Crisp, 100% solid opaque 3D animated Minecraft character renderer.
-/// Enforces Mojang-accurate base-layer opacity, pre-baked per-texel daylight shading
-/// (zero translucent overlay ghost boxes!), exact shoulder/hip/neck joint pivots,
-/// continuous smooth walking, floating nameplate, and 360° mouse drag rotation.
+/// High-detail procedural 3D Minecraft character & articulated waving cape renderer (60 FPS).
+/// Features:
+/// - Auto-detection of Slim (3px Alex) vs Classic (4px Steve) arm geometry directly from PNG UVs.
+/// - Bulletproof alpha-channel enforcement: base body 100% solid (alpha=255), overlay snapped cleanly (0 or 255),
+///   legacy solid matte removal, and 1.026 subpixel bleed eliminating seams and Z-fighting.
+/// - Dynamic 3-point key/fill lighting + Rim Light edge tier + multi-layer Neon Podium & dynamic cast shadow.
+/// - Articulated 5-segment waving 3D Cape (supports custom CapeBytes or procedural DL Prism cape).
+/// - Smooth idle turntable + 360-degree interactive mouse drag with inertia momentum.
 /// </summary>
 public sealed class Animated3DSkinControl : Control
 {
     public static readonly StyledProperty<byte[]?> SkinBytesProperty =
         AvaloniaProperty.Register<Animated3DSkinControl, byte[]?>(nameof(SkinBytes));
+
+    public static readonly StyledProperty<byte[]?> CapeBytesProperty =
+        AvaloniaProperty.Register<Animated3DSkinControl, byte[]?>(nameof(CapeBytes));
 
     public static readonly StyledProperty<string> SkinModelProperty =
         AvaloniaProperty.Register<Animated3DSkinControl, string>(nameof(SkinModel), "classic");
@@ -35,16 +42,28 @@ public sealed class Animated3DSkinControl : Control
     public static readonly StyledProperty<bool> ShowNameTagProperty =
         AvaloniaProperty.Register<Animated3DSkinControl, bool>(nameof(ShowNameTag), true);
 
+    public static readonly StyledProperty<bool> ShowCapeProperty =
+        AvaloniaProperty.Register<Animated3DSkinControl, bool>(nameof(ShowCape), true);
+
     public static readonly StyledProperty<bool> IsWalkingProperty =
         AvaloniaProperty.Register<Animated3DSkinControl, bool>(nameof(IsWalking), true);
 
     public static readonly StyledProperty<bool> AnimateProperty =
         AvaloniaProperty.Register<Animated3DSkinControl, bool>(nameof(Animate), true);
 
+    public static readonly StyledProperty<Color> AccentColorProperty =
+        AvaloniaProperty.Register<Animated3DSkinControl, Color>(nameof(AccentColor), Color.Parse("#38E1FF"));
+
     public byte[]? SkinBytes
     {
         get => GetValue(SkinBytesProperty);
         set => SetValue(SkinBytesProperty, value);
+    }
+
+    public byte[]? CapeBytes
+    {
+        get => GetValue(CapeBytesProperty);
+        set => SetValue(CapeBytesProperty, value);
     }
 
     public string SkinModel
@@ -65,6 +84,12 @@ public sealed class Animated3DSkinControl : Control
         set => SetValue(ShowNameTagProperty, value);
     }
 
+    public bool ShowCape
+    {
+        get => GetValue(ShowCapeProperty);
+        set => SetValue(ShowCapeProperty, value);
+    }
+
     public bool IsWalking
     {
         get => GetValue(IsWalkingProperty);
@@ -77,7 +102,14 @@ public sealed class Animated3DSkinControl : Control
         set => SetValue(AnimateProperty, value);
     }
 
-    private static readonly double[] ShadeFactors = [1.00, 0.94, 0.88, 0.82, 0.75];
+    public Color AccentColor
+    {
+        get => GetValue(AccentColorProperty);
+        set => SetValue(AccentColorProperty, value);
+    }
+
+    // 5 directional diffuse shade levels + index 5 for grazing Rim Light highlight
+    private static readonly double[] ShadeFactors = [1.02, 0.94, 0.86, 0.78, 0.70, 1.08];
 
     private readonly DispatcherTimer _timer;
     private WriteableBitmap[]? _shadedBitmaps;
@@ -85,22 +117,37 @@ public sealed class Animated3DSkinControl : Control
     private int _texWidth;
     private int _texHeight;
     private bool _autoDetectedSlim;
+
+    private WriteableBitmap[]? _capeBitmaps;
+    private int _capeTexW;
+    private int _capeTexH;
+
     private double _time;
     private DateTime _lastTick = DateTime.UtcNow;
 
-    // Classic 3/4 isometric hero angle matching Minecraft showcase
-    private double _yaw = -0.52;
-    private double _pitch = 0.10;
+    // 360-degree camera state + smooth drag inertia
+    private double _yaw = -0.48;
+    private double _pitch = 0.08;
+    private double _yawVel;
+    private double _pitchVel;
     private bool _isDragging;
     private Point _lastPointerPos;
 
-    private static readonly Vector3 LightDir = Vector3.Normalize(new Vector3(0.38f, -0.46f, 0.80f));
+    private static readonly Vector3 KeyLightDir = Vector3.Normalize(new Vector3(0.42f, -0.48f, 0.77f));
+    private static readonly Vector3 RimLightDir = Vector3.Normalize(new Vector3(-0.72f, -0.25f, -0.64f));
 
     static Animated3DSkinControl()
     {
         SkinBytesProperty.Changed.AddClassHandler<Animated3DSkinControl>((c, _) => c.ReloadBitmap());
+        CapeBytesProperty.Changed.AddClassHandler<Animated3DSkinControl>((c, _) => c.ReloadCapeBitmap());
+        AccentColorProperty.Changed.AddClassHandler<Animated3DSkinControl>((c, _) =>
+        {
+            c.ReloadBitmap();
+            c.ReloadCapeBitmap();
+        });
         SkinModelProperty.Changed.AddClassHandler<Animated3DSkinControl>((c, _) => c.InvalidateVisual());
         PlayerNameProperty.Changed.AddClassHandler<Animated3DSkinControl>((c, _) => c.InvalidateVisual());
+        ShowCapeProperty.Changed.AddClassHandler<Animated3DSkinControl>((c, _) => c.InvalidateVisual());
         AnimateProperty.Changed.AddClassHandler<Animated3DSkinControl>((c, _) => c.UpdateTimer());
     }
 
@@ -111,7 +158,7 @@ public sealed class Animated3DSkinControl : Control
         ClipToBounds = false;
         Opacity = 1.0;
 
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(28) }; // ~35 FPS smooth walk
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) }; // 60 FPS smooth GPU transform loop
         _timer.Tick += OnTick;
     }
 
@@ -121,6 +168,8 @@ public sealed class Animated3DSkinControl : Control
         _lastTick = DateTime.UtcNow;
         if (_shadedBitmaps is null && SkinBytes is { Length: > 24 })
             ReloadBitmap();
+        if (_capeBitmaps is null)
+            ReloadCapeBitmap();
         PerformanceGovernor.StateChanged += OnGovernorStateChanged;
         UpdateTimer();
     }
@@ -131,6 +180,7 @@ public sealed class Animated3DSkinControl : Control
         PerformanceGovernor.StateChanged -= OnGovernorStateChanged;
         _timer.Stop();
         DisposeBitmaps();
+        DisposeCapeBitmaps();
     }
 
     private void OnGovernorStateChanged() => Dispatcher.UIThread.Post(UpdateTimer);
@@ -149,12 +199,26 @@ public sealed class Animated3DSkinControl : Control
         _autoDetectedSlim = false;
     }
 
+    private void DisposeCapeBitmaps()
+    {
+        if (_capeBitmaps is not null)
+        {
+            foreach (var bmp in _capeBitmaps)
+                bmp.Dispose();
+            _capeBitmaps = null;
+        }
+        _capeTexW = 0;
+        _capeTexH = 0;
+    }
+
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             _isDragging = true;
+            _yawVel = 0;
+            _pitchVel = 0;
             _lastPointerPos = e.GetPosition(this);
             e.Pointer.Capture(this);
         }
@@ -170,8 +234,12 @@ public sealed class Animated3DSkinControl : Control
         var dy = pos.Y - _lastPointerPos.Y;
         _lastPointerPos = pos;
 
-        _yaw += dx * 0.015;
-        _pitch = Math.Clamp(_pitch + dy * 0.008, -0.35, 0.45);
+        var dYaw = dx * 0.015;
+        var dPitch = dy * 0.008;
+        _yaw += dYaw;
+        _pitch = Math.Clamp(_pitch + dPitch, -0.55, 0.55);
+        _yawVel = Math.Clamp(dYaw * 24.0, -7.5, 7.5);
+        _pitchVel = Math.Clamp(dPitch * 18.0, -4.0, 4.0);
         InvalidateVisual();
     }
 
@@ -206,60 +274,72 @@ public sealed class Animated3DSkinControl : Control
         InvalidateVisual();
     }
 
+    private void ReloadCapeBitmap()
+    {
+        DisposeCapeBitmaps();
+
+        try
+        {
+            if (CapeBytes is { Length: > 24 })
+            {
+                using var ms = new MemoryStream(CapeBytes);
+                using var bmp = new Bitmap(ms);
+                var rgba = DecodeBitmapToStraightRgba(bmp, out int w, out int h);
+                ForceRectOpaque(rgba, w, h, 0, 0, Math.Min(w, 64), Math.Min(h, 32));
+                _capeBitmaps = BakeShadedTextures(rgba, w, h, AccentColor);
+                _capeTexW = w;
+                _capeTexH = h;
+            }
+            else
+            {
+                // Procedural zero-image DL Cyber Prism 64x32 cape texture
+                const int cw = 64, ch = 32;
+                var rgba = GenerateProceduralDlCapeRgba(AccentColor);
+                _capeBitmaps = BakeShadedTextures(rgba, cw, ch, AccentColor);
+                _capeTexW = cw;
+                _capeTexH = ch;
+            }
+        }
+        catch
+        {
+            DisposeCapeBitmaps();
+        }
+
+        InvalidateVisual();
+    }
+
     /// <summary>
-    /// Decodes the 64x64 / 64x32 skin texture, forces 100% solid alpha=255 on all base body UV parts
-    /// (matching Mojang's official SkinTextureDownloader.setNoAlpha), strips broken solid-matte outer layers,
-    /// and pre-bakes 5 crisp lighting levels so zero semi-transparent dark overlays are ever drawn!
+    /// Decodes 64x64 / 64x32 skin texture, auto-detects Slim (3px) vs Classic (4px) geometry,
+    /// enforces 100% solid alpha=255 on all 6 base body cubes, strips legacy solid matte overlays,
+    /// snaps overlay alpha cleanly (0 or 255), and pre-bakes 6 lighting + Rim Light tiers.
     /// </summary>
     private void BuildOpaqueShadedTextures(Bitmap srcBmp)
     {
-        int w = srcBmp.PixelSize.Width;
-        int h = srcBmp.PixelSize.Height;
+        var rgba = DecodeBitmapToStraightRgba(srcBmp, out int w, out int h);
         if (w < 64 || h < 32) return;
 
-        var raw = new byte[w * h * 4];
-        var handle = GCHandle.Alloc(raw, GCHandleType.Pinned);
-        try
+        // Auto-detect Alex / Slim (3px) arm skins on 64x64 textures BEFORE ForceBaseOpaque fills unused pixels:
+        // Columns x=54..55 (4px right arm back-right edge) are transparent on Slim skins.
+        _autoDetectedSlim = false;
+        if (w >= 64 && h >= 64)
         {
-            srcBmp.CopyPixels(new PixelRect(0, 0, w, h), handle.AddrOfPinnedObject(), raw.Length, w * 4);
-        }
-        finally
-        {
-            handle.Free();
-        }
-
-        bool isRgba = srcBmp.Format == PixelFormat.Rgba8888;
-        bool isPremul = srcBmp.AlphaFormat == AlphaFormat.Premul;
-
-        // Normalize into straight RGBA buffer [r, g, b, a]
-        var rgba = new byte[w * h * 4];
-        for (int i = 0; i < w * h; i++)
-        {
-            int idx = i * 4;
-            byte b0 = raw[idx];
-            byte b1 = raw[idx + 1];
-            byte b2 = raw[idx + 2];
-            byte a = raw[idx + 3];
-
-            byte r = isRgba ? b0 : b2;
-            byte g = b1;
-            byte b = isRgba ? b2 : b0;
-
-            if (isPremul && a > 0 && a < 255)
+            bool hasSlimArmContent = false;
+            bool hasClassicRightEdge = false;
+            for (int py = 20; py < 32; py++)
             {
-                r = (byte)Math.Min(255, (r * 255 + a / 2) / a);
-                g = (byte)Math.Min(255, (g * 255 + a / 2) / a);
-                b = (byte)Math.Min(255, (b * 255 + a / 2) / a);
+                for (int px = 44; px <= 46; px++)
+                {
+                    if (rgba[(py * w + px) * 4 + 3] > 16) { hasSlimArmContent = true; break; }
+                }
+                for (int px = 54; px <= 55; px++)
+                {
+                    if (rgba[(py * w + px) * 4 + 3] > 16) { hasClassicRightEdge = true; break; }
+                }
             }
-
-            rgba[idx] = r;
-            rgba[idx + 1] = g;
-            rgba[idx + 2] = b;
-            rgba[idx + 3] = a;
+            if (hasSlimArmContent && !hasClassicRightEdge)
+                _autoDetectedSlim = true;
         }
 
-        // Helper: force a base-layer UV rectangle to 100% opaque (alpha = 255).
-        // If a broken skin left top/bottom caps transparent (alpha == 0), fill color from nearest vertical body row!
         void ForceBaseOpaque(int rx, int ry, int rw, int rh, int fallbackSampleY)
         {
             for (int py = ry; py < ry + rh && py < h; py++)
@@ -292,47 +372,25 @@ public sealed class Animated3DSkinControl : Control
             }
         }
 
-        // Auto-detect Alex / Slim (3px) arm skins on 64x64 textures BEFORE ForceBaseOpaque fills unused pixels:
-        // Columns x=54..55 (right arm back-right edge in 4px Classic layout) are completely empty (alpha==0) on Slim skins.
-        _autoDetectedSlim = false;
-        if (w >= 64 && h >= 64)
-        {
-            bool hasSlimArmContent = false;
-            bool hasClassicRightEdge = false;
-            for (int py = 20; py < 32; py++)
-            {
-                for (int px = 44; px <= 46; px++)
-                {
-                    if (rgba[(py * w + px) * 4 + 3] > 16) { hasSlimArmContent = true; break; }
-                }
-                for (int px = 54; px <= 55; px++)
-                {
-                    if (rgba[(py * w + px) * 4 + 3] > 16) { hasClassicRightEdge = true; break; }
-                }
-            }
-            if (hasSlimArmContent && !hasClassicRightEdge)
-                _autoDetectedSlim = true;
-        }
-
-        // Enforce 100% opacity on all 6 base body parts (Head, RightLeg, Torso, RightArm, LeftLeg, LeftArm)
-        ForceBaseOpaque(8, 0, 16, 8, 8);                                  // Head top + bottom caps
-        ForceBaseOpaque(0, 8, 32, 8, 10);                                 // Head sides/front/back
-        ForceBaseOpaque(4, 16, 8, 4, 20);                                 // Right leg top/bottom caps
+        // Enforce 100% opacity on all 6 base body parts
+        ForceBaseOpaque(8, 0, 16, 8, 8);                                  // Head caps
+        ForceBaseOpaque(0, 8, 32, 8, 10);                                 // Head sides
+        ForceBaseOpaque(4, 16, 8, 4, 20);                                 // Right leg caps
         ForceBaseOpaque(0, 20, 16, 12, 22);                               // Right leg sides
-        ForceBaseOpaque(20, 16, 16, 4, 20);                               // Torso top/bottom caps
+        ForceBaseOpaque(20, 16, 16, 4, 20);                               // Torso caps
         ForceBaseOpaque(16, 20, 24, 12, 22);                              // Torso sides
-        ForceBaseOpaque(44, 16, _autoDetectedSlim ? 6 : 8, 4, 20);        // Right arm top/bottom caps
+        ForceBaseOpaque(44, 16, _autoDetectedSlim ? 6 : 8, 4, 20);        // Right arm caps
         ForceBaseOpaque(40, 20, _autoDetectedSlim ? 14 : 16, 12, 22);     // Right arm sides
 
         if (h >= 64)
         {
-            ForceBaseOpaque(20, 48, 8, 4, 52);                            // Left leg top/bottom caps
+            ForceBaseOpaque(20, 48, 8, 4, 52);                            // Left leg caps
             ForceBaseOpaque(16, 52, 16, 12, 54);                          // Left leg sides
-            ForceBaseOpaque(36, 48, _autoDetectedSlim ? 6 : 8, 4, 52);    // Left arm top/bottom caps
+            ForceBaseOpaque(36, 48, _autoDetectedSlim ? 6 : 8, 4, 52);    // Left arm caps
             ForceBaseOpaque(32, 52, _autoDetectedSlim ? 14 : 16, 12, 54); // Left arm sides
         }
 
-        // Strip legacy solid-color matte in Hat region (32..63, 0..15) if a legacy skin exported without alpha
+        // Strip legacy solid matte from overlay layers if exported without alpha channel
         StripSolidMatteOverlay(rgba, w, 32, 0, 32, 16);
         if (h >= 64)
         {
@@ -341,7 +399,7 @@ public sealed class Animated3DSkinControl : Control
             StripSolidMatteOverlay(rgba, w, 48, 48, 16, 16);
         }
 
-        // Snap alpha to binary (0 or 255) so partial/edge pixels on overlay layers never appear washed out or transparent
+        // Snap alpha strictly to 0 or 255 so invisible pixels stay 100% transparent and solids stay 100% opaque
         _alphaMap = new byte[w * h];
         for (int i = 0; i < w * h; i++)
         {
@@ -350,11 +408,65 @@ public sealed class Animated3DSkinControl : Control
             _alphaMap[i] = snapped;
         }
 
-        // Pre-bake 5 crisp shaded WriteableBitmaps (Premultiplied BGRA8888)
+        _shadedBitmaps = BakeShadedTextures(rgba, w, h, AccentColor);
+        _texWidth = w;
+        _texHeight = h;
+    }
+
+    private static byte[] DecodeBitmapToStraightRgba(Bitmap srcBmp, out int w, out int h)
+    {
+        w = srcBmp.PixelSize.Width;
+        h = srcBmp.PixelSize.Height;
+        var raw = new byte[w * h * 4];
+        var handle = GCHandle.Alloc(raw, GCHandleType.Pinned);
+        try
+        {
+            srcBmp.CopyPixels(new PixelRect(0, 0, w, h), handle.AddrOfPinnedObject(), raw.Length, w * 4);
+        }
+        finally
+        {
+            handle.Free();
+        }
+
+        bool isRgba = srcBmp.Format == PixelFormat.Rgba8888;
+        bool isPremul = srcBmp.AlphaFormat == AlphaFormat.Premul;
+
+        var rgba = new byte[w * h * 4];
+        for (int i = 0; i < w * h; i++)
+        {
+            int idx = i * 4;
+            byte b0 = raw[idx];
+            byte b1 = raw[idx + 1];
+            byte b2 = raw[idx + 2];
+            byte a = raw[idx + 3];
+
+            byte r = isRgba ? b0 : b2;
+            byte g = b1;
+            byte b = isRgba ? b2 : b0;
+
+            if (isPremul && a > 0 && a < 255)
+            {
+                r = (byte)Math.Min(255, (r * 255 + a / 2) / a);
+                g = (byte)Math.Min(255, (g * 255 + a / 2) / a);
+                b = (byte)Math.Min(255, (b * 255 + a / 2) / a);
+            }
+
+            rgba[idx] = r;
+            rgba[idx + 1] = g;
+            rgba[idx + 2] = b;
+            rgba[idx + 3] = a;
+        }
+
+        return rgba;
+    }
+
+    private static WriteableBitmap[] BakeShadedTextures(byte[] rgba, int w, int h, Color rimColor)
+    {
         var shaded = new WriteableBitmap[ShadeFactors.Length];
         for (int s = 0; s < ShadeFactors.Length; s++)
         {
             double factor = ShadeFactors[s];
+            bool isRimTier = s == ShadeFactors.Length - 1;
             var wb = new WriteableBitmap(new PixelSize(w, h), new Avalonia.Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
             using (var fb = wb.Lock())
             {
@@ -376,11 +488,23 @@ public sealed class Animated3DSkinControl : Control
                         }
                         else
                         {
-                            double scale = factor * (a / 255.0);
-                            rowBytes[dstIdx] = (byte)Math.Clamp(Math.Round(rgba[srcIdx + 2] * scale), 0, a);     // B
-                            rowBytes[dstIdx + 1] = (byte)Math.Clamp(Math.Round(rgba[srcIdx + 1] * scale), 0, a); // G
-                            rowBytes[dstIdx + 2] = (byte)Math.Clamp(Math.Round(rgba[srcIdx] * scale), 0, a);     // R
-                            rowBytes[dstIdx + 3] = a;                                                            // A
+                            double r = rgba[srcIdx] * factor;
+                            double g = rgba[srcIdx + 1] * factor;
+                            double b = rgba[srcIdx + 2] * factor;
+
+                            if (isRimTier)
+                            {
+                                // Subtle seasonal Rim Light mix on grazing edges
+                                r = r * 0.78 + rimColor.R * 0.28;
+                                g = g * 0.78 + rimColor.G * 0.28;
+                                b = b * 0.78 + rimColor.B * 0.28;
+                            }
+
+                            double alphaScale = a / 255.0;
+                            rowBytes[dstIdx] = (byte)Math.Clamp(Math.Round(b * alphaScale), 0, a);     // B
+                            rowBytes[dstIdx + 1] = (byte)Math.Clamp(Math.Round(g * alphaScale), 0, a); // G
+                            rowBytes[dstIdx + 2] = (byte)Math.Clamp(Math.Round(r * alphaScale), 0, a); // R
+                            rowBytes[dstIdx + 3] = a;                                                  // A
                         }
                     }
 
@@ -389,10 +513,74 @@ public sealed class Animated3DSkinControl : Control
             }
             shaded[s] = wb;
         }
+        return shaded;
+    }
 
-        _shadedBitmaps = shaded;
-        _texWidth = w;
-        _texHeight = h;
+    private static byte[] GenerateProceduralDlCapeRgba(Color accent)
+    {
+        const int w = 64, h = 32;
+        var rgba = new byte[w * h * 4];
+
+        void SetPx(int x, int y, byte r, byte g, byte b)
+        {
+            if (x < 0 || x >= w || y < 0 || y >= h) return;
+            int idx = (y * w + x) * 4;
+            rgba[idx] = r;
+            rgba[idx + 1] = g;
+            rgba[idx + 2] = b;
+            rgba[idx + 3] = 255;
+        }
+
+        // Fill 64x32 dark obsidian base cape
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                double grad = y / (double)(h - 1);
+                byte r = (byte)(14 + grad * 12);
+                byte g = (byte)(18 + grad * 16);
+                byte b = (byte)(34 + grad * 22);
+                SetPx(x, y, r, g, b);
+            }
+        }
+
+        // Outer neon trim & glowing Cyber Prism diamond emblem on front/back cape UV (1..10, 1..16)
+        byte ar = accent.R, ag = accent.G, ab = accent.B;
+        byte er = 52, eg = 211, eb = 153; // emerald DL accent
+
+        for (int y = 1; y <= 16; y++)
+        {
+            for (int x = 1; x <= 10; x++)
+            {
+                bool isBorder = x == 1 || x == 10 || y == 1 || y == 16;
+                if (isBorder)
+                {
+                    SetPx(x, y, ar, ag, ab);
+                    SetPx(x + 11, y, (byte)(ar / 2), (byte)(ag / 2), (byte)(ab / 2));
+                    continue;
+                }
+
+                // Centered isometric prism diamond at (5.5, 8.5)
+                double dx = Math.Abs(x - 5.5);
+                double dy = Math.Abs(y - 8.5);
+                double manhattan = dx + dy * 0.72;
+                if (manhattan <= 1.9)
+                    SetPx(x, y, 240, 253, 250);
+                else if (manhattan <= 3.1)
+                    SetPx(x, y, er, eg, eb);
+                else if (manhattan <= 4.1)
+                    SetPx(x, y, ar, ag, ab);
+            }
+        }
+
+        return rgba;
+    }
+
+    private static void ForceRectOpaque(byte[] rgba, int w, int h, int rx, int ry, int rw, int rh)
+    {
+        for (int py = ry; py < ry + rh && py < h; py++)
+            for (int px = rx; px < rx + rw && px < w; px++)
+                rgba[(py * w + px) * 4 + 3] = 255;
     }
 
     private static void StripSolidMatteOverlay(byte[] rgba, int texW, int rx, int ry, int rw, int rh)
@@ -402,11 +590,10 @@ public sealed class Animated3DSkinControl : Control
             for (int px = rx; px < rx + rw; px++)
             {
                 if (rgba[(py * texW + px) * 4 + 3] < 128)
-                    return; // Has proper alpha channel, keep as-is!
+                    return; // Proper alpha channel present
             }
         }
 
-        // Check if corner (rx, ry) matte color fills the unused corner area -> legacy non-alpha matte
         int cIdx = (ry * texW + rx) * 4;
         byte mr = rgba[cIdx], mg = rgba[cIdx + 1], mb = rgba[cIdx + 2];
         if ((mr == 0 && mg == 0 && mb == 0) || (mr == 255 && mg == 255 && mb == 255))
@@ -451,7 +638,7 @@ public sealed class Animated3DSkinControl : Control
             return;
         }
 
-        _timer.Interval = TimeSpan.FromMilliseconds(PerformanceGovernor.IsBackgroundThrottled ? 100 : 28);
+        _timer.Interval = TimeSpan.FromMilliseconds(PerformanceGovernor.IsBackgroundThrottled ? 100 : 16);
 
         if (Animate)
         {
@@ -471,9 +658,21 @@ public sealed class Animated3DSkinControl : Control
     private void OnTick(object? sender, EventArgs e)
     {
         var now = DateTime.UtcNow;
-        var dt = Math.Clamp((now - _lastTick).TotalSeconds, 0.001, 0.08);
+        var dt = Math.Clamp((now - _lastTick).TotalSeconds, 0.001, 0.06);
         _lastTick = now;
         _time += dt;
+
+        if (!_isDragging)
+        {
+            // Smooth inertial glide after drag release + subtle continuous idle turntable rotation
+            var damp = Math.Pow(0.05, dt);
+            _yawVel *= damp;
+            _pitchVel *= damp;
+
+            _yaw += _yawVel * dt + dt * 0.34;
+            _pitch = Math.Clamp(_pitch + _pitchVel * dt, -0.55, 0.55);
+        }
+
         InvalidateVisual();
     }
 
@@ -484,7 +683,8 @@ public sealed class Animated3DSkinControl : Control
         Rect SrcRect,
         double Depth,
         int ShadeIndex,
-        bool FlipX);
+        bool FlipX,
+        bool IsCape);
 
     public override void Render(DrawingContext context)
     {
@@ -492,12 +692,41 @@ public sealed class Animated3DSkinControl : Control
         if (bounds.Width < 20 || bounds.Height < 20) return;
 
         var cx = bounds.Width * 0.5;
-        var nameSpace = ShowNameTag && !string.IsNullOrWhiteSpace(PlayerName) ? 30.0 : 8.0;
-        var availH = Math.Max(60, bounds.Height - nameSpace - 22);
-        var scale = Math.Min((bounds.Width - 20) / 22.0, availH / 34.0);
+        var nameSpace = ShowNameTag && !string.IsNullOrWhiteSpace(PlayerName) ? 32.0 : 8.0;
+        var availH = Math.Max(60, bounds.Height - nameSpace - 24);
+        var scale = Math.Min((bounds.Width - 24) / 22.0, availH / 34.0);
         var baseCenterY = nameSpace + availH * 0.50;
+        var footY = baseCenterY + 16.3 * scale;
 
-        // Crisp ground shadow ellipse underneath walking feet
+        float t = (float)_time;
+        const float walkSpeed = 4.2f;
+        float walkCycle = Animate && IsWalking ? MathF.Sin(t * walkSpeed) : 0f;
+        float stepBob = Animate && IsWalking ? -MathF.Abs(MathF.Cos(t * walkSpeed)) * 0.42f : MathF.Sin(t * 2.2f) * 0.18f;
+
+        // 1. Multi-layer Glassmorphism Neon Podium + Dynamic Cast Shadow
+        var neonCol = AccentColor;
+        var podiumOuter = new RadialGradientBrush
+        {
+            Center = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+            GradientOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+            RadiusX = new RelativeScalar(0.5, RelativeUnit.Relative),
+            RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
+            GradientStops =
+            [
+                new GradientStop(Color.FromArgb(115, neonCol.R, neonCol.G, neonCol.B), 0.0),
+                new GradientStop(Color.FromArgb(48, 52, 211, 153), 0.55),
+                new GradientStop(Color.FromArgb(0, neonCol.R, neonCol.G, neonCol.B), 1.0)
+            ]
+        };
+        context.DrawEllipse(podiumOuter, null, new Point(cx, footY + 1.5), 11.4 * scale, 3.3 * scale);
+
+        // Glowing crisp neon rim ring on podium disc
+        var ringPen = new Pen(new SolidColorBrush(Color.FromArgb(140, neonCol.R, neonCol.G, neonCol.B)), 1.4);
+        var discFill = new SolidColorBrush(Color.FromArgb(88, 10, 15, 28));
+        context.DrawEllipse(discFill, ringPen, new Point(cx, footY), 9.2 * scale, 2.35 * scale);
+
+        // Soft cast shadow directly beneath character (shifts slightly with step bob)
+        double shadowSpread = 7.2 * scale * (1.0 - Math.Abs(stepBob) * 0.14);
         var shadowBrush = new RadialGradientBrush
         {
             Center = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
@@ -506,12 +735,12 @@ public sealed class Animated3DSkinControl : Control
             RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
             GradientStops =
             [
-                new GradientStop(Color.Parse("#AA050811"), 0.0),
-                new GradientStop(Color.Parse("#3838E1FF"), 0.65),
-                new GradientStop(Color.Parse("#00000000"), 1.0)
+                new GradientStop(Color.Parse("#D8040710"), 0.0),
+                new GradientStop(Color.Parse("#70040710"), 0.60),
+                new GradientStop(Color.Parse("#00040710"), 1.0)
             ]
         };
-        context.DrawEllipse(shadowBrush, null, new Point(cx, baseCenterY + 16.2 * scale), 8.8 * scale, 2.5 * scale);
+        context.DrawEllipse(shadowBrush, null, new Point(cx + 0.5 * scale, footY - 0.3), shadowSpread, 1.85 * scale);
 
         if (_shadedBitmaps is null || _shadedBitmaps.Length == 0) return;
 
@@ -519,37 +748,28 @@ public sealed class Animated3DSkinControl : Control
         var isSlim = _autoDetectedSlim || string.Equals(SkinModel, "slim", StringComparison.OrdinalIgnoreCase);
         float armW = isSlim ? 3f : 4f;
 
-        // Continuous lively Minecraft walk animation + subtle head look-around
-        float t = (float)_time;
-        const float walkSpeed = 4.4f;
-        float walkCycle = Animate && IsWalking ? MathF.Sin(t * walkSpeed) : 0f;
-        float stepBob = Animate && IsWalking ? -MathF.Abs(MathF.Cos(t * walkSpeed)) * 0.45f : MathF.Sin(t * 2.2f) * 0.2f;
-
-        float autoYawOffset = Animate && !_isDragging ? MathF.Sin(t * 0.55f) * 0.16f : 0f;
-        float headYaw = Animate ? MathF.Sin(t * 1.1f) * 0.20f : 0f;
-        float headPitch = Animate ? MathF.Sin(t * 0.8f + 0.8f) * 0.06f : 0f;
+        float headYaw = Animate ? MathF.Sin(t * 1.1f) * 0.16f : 0f;
+        float headPitch = Animate ? MathF.Sin(t * 0.8f + 0.8f) * 0.05f : 0f;
 
         float armSwing = Animate
-            ? (IsWalking ? walkCycle * 0.58f : MathF.Sin(t * 2.0f) * 0.07f)
+            ? (IsWalking ? walkCycle * 0.54f : MathF.Sin(t * 2.0f) * 0.06f)
             : 0f;
-        float legSwing = Animate && IsWalking ? walkCycle * 0.56f : 0f;
-        float armOutRoll = 0.015f;
+        float legSwing = Animate && IsWalking ? walkCycle * 0.52f : 0f;
+        float armOutRoll = 0.014f;
 
-        var camMat = Matrix4x4.CreateRotationY((float)(_yaw + autoYawOffset))
+        var camMat = Matrix4x4.CreateRotationY((float)_yaw)
                      * Matrix4x4.CreateRotationX((float)_pitch);
 
-        var drawCalls = new List<QuadDrawCall>(72);
-
-        // Exact Minecraft player vertical coordinates (total height 32 units: -16..+16)
+        var drawCalls = new List<QuadDrawCall>(96);
         float neckY = -8.0f + stepBob;
 
-        // 1. Torso (8 x 12 x 4), center at (0, neckY + 6, 0)
+        // 1. Torso
         var torsoMat = Matrix4x4.CreateTranslation(0, neckY + 6.0f, 0);
         EmitMinecraftBox(drawCalls, 8, 12, 4, 16, 16, torsoMat, camMat, cx, baseCenterY, scale);
         if (isModern64)
             EmitMinecraftBox(drawCalls, 8.45f, 12.45f, 4.45f, 16, 32, torsoMat, camMat, cx, baseCenterY, scale, isOverlay: true);
 
-        // 2. Head (8 x 8 x 8), pivots cleanly at neck (0, neckY, 0)
+        // 2. Head
         var headMat = Matrix4x4.CreateTranslation(0, -4.0f, 0)
                       * Matrix4x4.CreateRotationX(headPitch)
                       * Matrix4x4.CreateRotationY(headYaw)
@@ -557,7 +777,7 @@ public sealed class Animated3DSkinControl : Control
         EmitMinecraftBox(drawCalls, 8, 8, 8, 0, 0, headMat, camMat, cx, baseCenterY, scale);
         EmitMinecraftBox(drawCalls, 8.75f, 8.75f, 8.75f, 32, 0, headMat, camMat, cx, baseCenterY, scale, isOverlay: true);
 
-        // 3. Right Arm (-X side): shoulder joint tucked cleanly against torso
+        // 3. Right Arm (-X)
         var rArmX = -(3.95f + armW * 0.5f);
         var rArmMat = Matrix4x4.CreateTranslation(0, 4.0f, 0)
                       * Matrix4x4.CreateRotationZ(armOutRoll)
@@ -567,7 +787,7 @@ public sealed class Animated3DSkinControl : Control
         if (isModern64)
             EmitMinecraftBox(drawCalls, armW + 0.45f, 12.45f, 4.45f, 40, 32, rArmMat, camMat, cx, baseCenterY, scale, isOverlay: true);
 
-        // 4. Left Arm (+X side): swings opposite to Right Arm
+        // 4. Left Arm (+X)
         var lArmX = 3.95f + armW * 0.5f;
         var lArmMat = Matrix4x4.CreateTranslation(0, 4.0f, 0)
                       * Matrix4x4.CreateRotationZ(-armOutRoll)
@@ -583,7 +803,7 @@ public sealed class Animated3DSkinControl : Control
             EmitMinecraftBox(drawCalls, armW, 12, 4, 40, 16, lArmMat, camMat, cx, baseCenterY, scale, mirrorU: true);
         }
 
-        // 5. Right Leg (-X side): hip joint at (-2, neckY + 12, 0)
+        // 5. Right Leg (-X)
         var rLegMat = Matrix4x4.CreateTranslation(0, 6.0f, 0)
                       * Matrix4x4.CreateRotationX(-legSwing)
                       * Matrix4x4.CreateTranslation(-2.0f, neckY + 12.0f, 0);
@@ -591,7 +811,7 @@ public sealed class Animated3DSkinControl : Control
         if (isModern64)
             EmitMinecraftBox(drawCalls, 4.4f, 12.4f, 4.4f, 0, 32, rLegMat, camMat, cx, baseCenterY, scale, isOverlay: true);
 
-        // 6. Left Leg (+X side): swings opposite to Right Leg
+        // 6. Left Leg (+X)
         var lLegMat = Matrix4x4.CreateTranslation(0, 6.0f, 0)
                       * Matrix4x4.CreateRotationX(legSwing)
                       * Matrix4x4.CreateTranslation(2.0f, neckY + 12.0f, 0);
@@ -605,22 +825,28 @@ public sealed class Animated3DSkinControl : Control
             EmitMinecraftBox(drawCalls, 4, 12, 4, 0, 16, lLegMat, camMat, cx, baseCenterY, scale, mirrorU: true);
         }
 
+        // 7. Articulated 5-segment waving 3D Cape attached behind upper back
+        if (ShowCape && _capeBitmaps is { Length: > 0 })
+        {
+            EmitWavingCape(drawCalls, t, IsWalking && Animate, neckY, camMat, cx, baseCenterY, scale);
+        }
+
         drawCalls.Sort((a, b) => a.Depth.CompareTo(b.Depth));
 
         foreach (var q in drawCalls)
         {
-            var bmp = _shadedBitmaps[q.ShadeIndex];
+            var bmp = q.IsCape ? _capeBitmaps![q.ShadeIndex] : _shadedBitmaps[q.ShadeIndex];
             DrawTexturedParallelogram(context, bmp, q);
         }
 
-        // Crisp Minecraft floating nameplate above head
+        // Floating nameplate above head
         if (ShowNameTag && !string.IsNullOrWhiteSpace(PlayerName))
         {
             var ft = new FormattedText(
                 PlayerName,
                 CultureInfo.CurrentCulture,
                 FlowDirection.LeftToRight,
-                new Typeface("Inter, Segoe UI, sans-serif", FontStyle.Normal, FontWeight.Bold),
+                new Typeface("Manrope, Inter, Segoe UI, sans-serif", FontStyle.Normal, FontWeight.Bold),
                 13,
                 Brushes.White);
 
@@ -628,9 +854,96 @@ public sealed class Animated3DSkinControl : Control
             var tagH = ft.Height + 6;
             var tagRect = new Rect(cx - tagW / 2.0, 2, tagW, tagH);
 
-            context.FillRectangle(new SolidColorBrush(Color.Parse("#D8090D18")), tagRect, 6f);
+            context.FillRectangle(new SolidColorBrush(Color.Parse("#D8090D18")), tagRect, 7f);
             context.DrawText(ft, new Point(tagRect.X + 9, tagRect.Y + 3));
         }
+    }
+
+    private static void EmitWavingCape(
+        List<QuadDrawCall> output,
+        float t,
+        bool isWalking,
+        float neckY,
+        Matrix4x4 camMat,
+        double cx, double cy, double scale)
+    {
+        const int segments = 5;
+        const float segH = 3.2f;
+        const float capeW = 10.0f;
+        const float capeD = 0.55f;
+
+        // Hinge starts cleanly behind top shoulders
+        var pivotPos = new Vector3(0f, neckY + 0.5f, -2.25f);
+        float baseSweep = isWalking ? 0.28f : 0.14f;
+        float windAmp = isWalking ? 0.11f : 0.055f;
+
+        var worldAccMat = Matrix4x4.Identity;
+        for (int s = 0; s < segments; s++)
+        {
+            float segAngle = baseSweep * (s == 0 ? 1f : 0.18f) + MathF.Sin(t * 4.2f - s * 0.78f) * (windAmp + s * 0.025f);
+            var segRot = Matrix4x4.CreateRotationX(-segAngle);
+            var segLocal = Matrix4x4.CreateTranslation(0, segH * 0.5f, -capeD * 0.5f) * segRot;
+
+            Matrix4x4 curTransform;
+            if (s == 0)
+            {
+                curTransform = segLocal * Matrix4x4.CreateTranslation(pivotPos);
+                worldAccMat = Matrix4x4.CreateTranslation(0, segH, 0) * segRot * Matrix4x4.CreateTranslation(pivotPos);
+            }
+            else
+            {
+                curTransform = segLocal * worldAccMat;
+                worldAccMat = Matrix4x4.CreateTranslation(0, segH, 0) * segRot * worldAccMat;
+            }
+
+            // Slice 64x32 cape texture cleanly across the 5 vertical segments (outer 1..10, 1..16 + inner 12..21, 1..16)
+            int srcY = 1 + (int)Math.Round(s * (15.0 / segments));
+            int nextY = 1 + (int)Math.Round((s + 1) * (15.0 / segments));
+            int sliceH = Math.Max(1, nextY - srcY);
+
+            EmitCapeSliceBox(output, capeW, segH, capeD, srcY, sliceH, curTransform, camMat, cx, cy, scale);
+        }
+    }
+
+    private static void EmitCapeSliceBox(
+        List<QuadDrawCall> output,
+        float w, float h, float d,
+        int uvY, int uvH,
+        Matrix4x4 localTransform,
+        Matrix4x4 cameraTransform,
+        double cx, double cy, double scale)
+    {
+        float hw = w * 0.5f, hh = h * 0.5f, hd = d * 0.5f;
+        var worldMat = localTransform * cameraTransform;
+        Vector3 T(float x, float y, float z) => Vector3.Transform(new Vector3(x, y, z), worldMat);
+
+        var flt = T(-hw, -hh, hd);
+        var frt = T(hw, -hh, hd);
+        var flb = T(-hw, hh, hd);
+        var frb = T(hw, hh, hd);
+
+        var blt = T(-hw, -hh, -hd);
+        var brt = T(hw, -hh, -hd);
+        var blb = T(-hw, hh, -hd);
+        var brb = T(hw, hh, -hd);
+
+        void AddCapeFace(Vector3 v00, Vector3 v10, Vector3 v01, Vector3 v11, Rect srcRect)
+        {
+            var normal = Vector3.Cross(v10 - v00, v01 - v00);
+            if (normal.Z >= 0) return;
+
+            var nUnit = Vector3.Normalize(-normal);
+            int shadeIdx = ComputeShadeIndex(nUnit);
+            var avgZ = (v00.Z + v10.Z + v01.Z + v11.Z) * 0.25;
+            Point Proj(Vector3 v) => new(cx + v.X * scale, cy + v.Y * scale);
+            output.Add(new QuadDrawCall(Proj(v00), Proj(v10), Proj(v01), srcRect, avgZ, shadeIdx, false, true));
+        }
+
+        // Back (outer visible embroidered face), Front (inner lining facing player's back), and thin edges
+        AddCapeFace(brt, blt, brb, blb, new Rect(1, uvY, 10, uvH));
+        AddCapeFace(flt, frt, flb, frb, new Rect(12, uvY, 10, uvH));
+        AddCapeFace(blt, flt, blb, flb, new Rect(0, uvY, 1, uvH));
+        AddCapeFace(frt, brt, frb, brb, new Rect(11, uvY, 1, uvH));
     }
 
     private void EmitMinecraftBox(
@@ -669,21 +982,16 @@ public sealed class Animated3DSkinControl : Control
             if (isOverlay && !HasVisiblePixels(srcRect))
                 return;
 
-            var e1 = v10 - v00;
-            var e2 = v01 - v00;
-            var normal = Vector3.Cross(e1, e2);
+            var normal = Vector3.Cross(v10 - v00, v01 - v00);
             if (normal.Z >= 0) return;
 
             var nUnit = Vector3.Normalize(-normal);
-            var ndl = Math.Clamp(Vector3.Dot(nUnit, LightDir), -1f, 1f);
-            // Map ndl (+1 brightest .. -1 darkest) onto 0 .. 4 shade index
-            var normalizedDark = 1.0 - ((ndl + 1.0) * 0.5);
-            int shadeIdx = Math.Clamp((int)Math.Round(normalizedDark * (ShadeFactors.Length - 1)), 0, ShadeFactors.Length - 1);
+            int shadeIdx = ComputeShadeIndex(nUnit);
 
-            var avgZ = (v00.Z + v10.Z + v01.Z + v11.Z) * 0.25 + (isOverlay ? 0.35 : 0.0);
+            var avgZ = (v00.Z + v10.Z + v01.Z + v11.Z) * 0.25 + (isOverlay ? 0.42 : 0.0);
 
             Point Proj(Vector3 v) => new(cx + v.X * scale, cy + v.Y * scale);
-            output.Add(new QuadDrawCall(Proj(v00), Proj(v10), Proj(v01), srcRect, avgZ, shadeIdx, mirrorU));
+            output.Add(new QuadDrawCall(Proj(v00), Proj(v10), Proj(v01), srcRect, avgZ, shadeIdx, mirrorU, false));
         }
 
         AddFace(flt, frt, flb, frb, new Rect(uvX + td, uvY + td, tw, th));
@@ -692,6 +1000,19 @@ public sealed class Animated3DSkinControl : Control
         AddFace(frt, brt, frb, brb, new Rect(uvX + td + tw, uvY + td, td, th));
         AddFace(blt, brt, flt, frt, new Rect(uvX + td, uvY, tw, td));
         AddFace(flb, frb, blb, brb, new Rect(uvX + td + tw, uvY, tw, td));
+    }
+
+    private static int ComputeShadeIndex(Vector3 nUnit)
+    {
+        float ndl = Math.Clamp(Vector3.Dot(nUnit, KeyLightDir), -1f, 1f);
+        float rim = Vector3.Dot(nUnit, RimLightDir);
+
+        // Grazing silhouette backlit rim highlight uses index 5 (neon-tinted Rim Light tier)
+        if (Math.Abs(nUnit.Z) < 0.48f && rim > 0.22f)
+            return ShadeFactors.Length - 1;
+
+        var normalizedDark = 1.0 - ((ndl + 1.0) * 0.5);
+        return Math.Clamp((int)Math.Round(normalizedDark * (ShadeFactors.Length - 2)), 0, ShadeFactors.Length - 2);
     }
 
     private static void DrawTexturedParallelogram(DrawingContext context, IImage bitmap, QuadDrawCall q)
@@ -709,10 +1030,10 @@ public sealed class Animated3DSkinControl : Control
 
         if (Math.Abs(ux * vy - uy * vx) < 0.05) return;
 
-        // Symmetric 4-edge 1.2% subpixel bleed eliminates hairline seams between cube faces
-        var ox = p00.X - (ux + vx) * 0.012;
-        var oy = p00.Y - (uy + vy) * 0.012;
-        var m = new Matrix(ux * 1.024, uy * 1.024, vx * 1.024, vy * 1.024, ox, oy);
+        // Symmetric 4-edge 1.3% subpixel bleed eliminates hairline seams between cube faces
+        var ox = p00.X - (ux + vx) * 0.013;
+        var oy = p00.Y - (uy + vy) * 0.013;
+        var m = new Matrix(ux * 1.026, uy * 1.026, vx * 1.026, vy * 1.026, ox, oy);
 
         using (context.PushTransform(m))
         {
