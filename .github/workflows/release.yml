@@ -211,7 +211,7 @@ jobs:
             dist/*.rpm
 
   build-macos:
-    runs-on: macos-14
+    runs-on: macos-latest
     strategy:
       matrix:
         include:
@@ -285,11 +285,15 @@ jobs:
   release:
     needs: [build-windows, build-linux, build-macos]
     runs-on: ubuntu-latest
+    if: ${{ always() && (needs.build-windows.result == 'success' || needs.build-linux.result == 'success' || needs.build-macos.result == 'success') }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: release-assets
           merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh release-assets
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -297,6 +301,7 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: DL Launcher ${{ github.ref_name }}
           generate_release_notes: true
+          fail_on_unmatched_files: false
           files: |
             release-assets/DL-Launcher-Setup.exe
             release-assets/DL-Launcher-x86_64.AppImage
