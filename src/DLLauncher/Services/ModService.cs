@@ -349,6 +349,140 @@ public sealed partial class ModService : IModService, IDisposable
             : (0, $"Не найдено сборок FPS-пака для {profile.MinecraftVersion} ({profile.PrimaryLoader}).");
     }
 
+    public IReadOnlyList<CuratedModpackPreset> GetCuratedModpacks() =>
+    [
+        new CuratedModpackPreset
+        {
+            Id = "ultra-fps",
+            Name = "Ultra FPS Boost",
+            Tagline = "Максимум FPS даже на слабом ноутбуке",
+            Description = "Sodium + Lithium + Iris + EntityCulling + FerriteCore + ImmediatelyFast + Mod Menu. Работает плавно и поддерживает шейдеры.",
+            CategoryBadge = "ОПТИМИЗАЦИЯ",
+            AccentHex = "#34D399",
+            MinecraftVersion = "1.21.1",
+            Loader = LoaderType.Fabric,
+            RecommendedRamMb = 4096,
+            ModSlugs = ["fabric-api", "sodium", "lithium", "iris", "entityculling", "ferrite-core", "immediatelyfast", "modmenu"]
+        },
+        new CuratedModpackPreset
+        {
+            Id = "cozy-vanilla",
+            Name = "Ванилла+ (Cozy)",
+            Tagline = "Уютное улучшение ванильного выживания",
+            Description = "AppleSkin, Jade (подсказки блоков), Mouse Tweaks, Continuity, объёмный звук и оптимизация на базе Sodium + Lithium.",
+            CategoryBadge = "ВАНИЛЛА+",
+            AccentHex = "#38BDF8",
+            MinecraftVersion = "1.21.1",
+            Loader = LoaderType.Fabric,
+            RecommendedRamMb = 4096,
+            ModSlugs = ["fabric-api", "sodium", "lithium", "appleskin", "jade", "mouse-tweaks", "modmenu", "continuity", "sound-physics-remastered"]
+        },
+        new CuratedModpackPreset
+        {
+            Id = "rpg-adventure",
+            Name = "Приключения и Данжи",
+            Tagline = "Новая генерация мира, данжи и путешествия",
+            Description = "Terralith, Waystones, Traveler's Backpack, Nature's Compass, Better Dungeons, Better Strongholds и Jade.",
+            CategoryBadge = "ПРИКЛЮЧЕНИЯ",
+            AccentHex = "#A855F7",
+            MinecraftVersion = "1.21.1",
+            Loader = LoaderType.Fabric,
+            RecommendedRamMb = 6144,
+            ModSlugs = ["fabric-api", "sodium", "terralith", "waystones", "travelersbackpack", "natures-compass", "yungs-better-dungeons", "yungs-better-strongholds", "jade"]
+        },
+        new CuratedModpackPreset
+        {
+            Id = "create-tech",
+            Name = "Технологии • Create",
+            Tagline = "Механизмы, заводы, поезда и автоматизация",
+            Description = "Классическая индустриальная сборка: Create, JEI, Jade, JourneyMap, Sophisticated Backpacks и оптимизация Embeddium + FerriteCore.",
+            CategoryBadge = "ТЕХНО",
+            AccentHex = "#F97316",
+            MinecraftVersion = "1.20.1",
+            Loader = LoaderType.Forge,
+            RecommendedRamMb = 6144,
+            ModSlugs = ["create", "jei", "jade", "journeymap", "sophisticated-backpacks", "embeddium", "ferrite-core"]
+        },
+        new CuratedModpackPreset
+        {
+            Id = "cinema-shaders",
+            Name = "Киношные Шейдеры",
+            Tagline = "Сочная графика с готовыми шейдерами в 1 клик",
+            Description = "Sodium + Iris + Fresh/ETF/EMF анимации мобов + сразу установлены топовые шейдеры Complementary Reimagined и BSL.",
+            CategoryBadge = "ГРАФИКА",
+            AccentHex = "#F472B6",
+            MinecraftVersion = "1.21.1",
+            Loader = LoaderType.Fabric,
+            RecommendedRamMb = 6144,
+            ModSlugs = ["fabric-api", "sodium", "iris", "entity-texture-features", "entity-model-features", "modmenu"],
+            ShaderSlugs = ["complementary-reimagined", "bsl-shaders"]
+        },
+        new CuratedModpackPreset
+        {
+            Id = "pvp-pro",
+            Name = "PvP и Выживание Pro",
+            Tagline = "Чистый HUD, зум, FullBright и высокий FPS",
+            Description = "Минимальная задержка кадров: Sodium + Lithium + EntityCulling + Zoomify + Gamma Utils + AppleSkin.",
+            CategoryBadge = "PVP",
+            AccentHex = "#FBBF24",
+            MinecraftVersion = "1.21.1",
+            Loader = LoaderType.Fabric,
+            RecommendedRamMb = 4096,
+            ModSlugs = ["fabric-api", "sodium", "lithium", "entityculling", "appleskin", "zoomify", "gamma-utils", "modmenu"]
+        }
+    ];
+
+    public async Task<(LaunchProfile Profile, int InstalledCount, string Summary)> InstallCuratedModpackAsync(
+        CuratedModpackPreset preset,
+        CancellationToken ct = default)
+    {
+        var profileId = $"preset-{preset.Id}";
+        var profile = _settings.Config.Profiles.FirstOrDefault(p => string.Equals(p.Id, profileId, StringComparison.OrdinalIgnoreCase));
+        if (profile is null)
+        {
+            profile = new LaunchProfile
+            {
+                Id = profileId,
+                Name = preset.Name,
+                MinecraftVersion = preset.MinecraftVersion,
+                PrimaryLoader = preset.Loader,
+                CustomMaxRamMb = preset.RecommendedRamMb,
+                ProfileDirectoryName = profileId
+            };
+            _settings.Config.Profiles.Add(profile);
+        }
+        else
+        {
+            profile.MinecraftVersion = preset.MinecraftVersion;
+            profile.PrimaryLoader = preset.Loader;
+            profile.CustomMaxRamMb = preset.RecommendedRamMb;
+        }
+
+        _settings.Config.SelectedProfileId = profile.Id;
+        await _settings.SaveAsync(ct);
+
+        var total = 0;
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var slug in preset.ModSlugs)
+        {
+            ct.ThrowIfCancellationRequested();
+            total += await InstallModrinthRecursiveAsync(profile, slug, slug, ModContentType.Mod, visited, depth: 0, ct);
+        }
+
+        foreach (var shaderSlug in preset.ShaderSlugs)
+        {
+            ct.ThrowIfCancellationRequested();
+            total += await InstallModrinthRecursiveAsync(profile, shaderSlug, shaderSlug, ModContentType.Shader, visited, depth: 0, ct);
+        }
+
+        var msg = total > 0
+            ? $"Сборка «{preset.Name}» ({preset.MinecraftVersion} • {preset.Loader}) готова: установлено {total} файлов!"
+            : $"Профиль «{preset.Name}» создан, но Modrinth не отдал файлы (проверьте интернет).";
+
+        return (profile, total, msg);
+    }
+
     private async Task<int> InstallModrinthRecursiveAsync(
         LaunchProfile profile,
         string projectIdOrSlug,

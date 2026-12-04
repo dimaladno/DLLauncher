@@ -29,12 +29,22 @@ public sealed partial class ModsViewModel : ViewModelBase
     public ObservableCollection<InstalledMod> InstalledMods { get; } = [];
     public ObservableCollection<ModDependencyWarning> Warnings { get; } = [];
     public ObservableCollection<RemoteModItem> SearchResults { get; } = [];
+    public ObservableCollection<CuratedModpackPreset> CuratedModpacks { get; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsBrowseTab))]
+    [NotifyPropertyChangedFor(nameof(IsPacksTab))]
     private bool _isInstalledTab;
 
-    public bool IsBrowseTab => !IsInstalledTab;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBrowseTab))]
+    [NotifyPropertyChangedFor(nameof(IsInstalledTab))]
+    private bool _isPacksTab;
+
+    public bool IsBrowseTab => !IsInstalledTab && !IsPacksTab;
+
+    [ObservableProperty]
+    private bool _isInstallingPack;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsModType))]
@@ -90,6 +100,9 @@ public sealed partial class ModsViewModel : ViewModelBase
         _modService = modService;
         _modpackService = modpackService;
         _notify = notify;
+
+        foreach (var pack in _modService.GetCuratedModpacks())
+            CuratedModpacks.Add(pack);
     }
 
     public override async Task OnNavigatedToAsync()
@@ -161,9 +174,48 @@ public sealed partial class ModsViewModel : ViewModelBase
     [RelayCommand]
     private void SwitchTab(string tab)
     {
-        IsInstalledTab = !string.Equals(tab, "browse", StringComparison.OrdinalIgnoreCase);
-        if (!IsInstalledTab && SearchResults.Count == 0)
+        IsPacksTab = string.Equals(tab, "packs", StringComparison.OrdinalIgnoreCase);
+        IsInstalledTab = string.Equals(tab, "installed", StringComparison.OrdinalIgnoreCase);
+        if (IsBrowseTab && SearchResults.Count == 0)
             _ = SearchOnlineModsAsync();
+    }
+
+    [RelayCommand]
+    private async Task InstallCuratedModpackAsync(CuratedModpackPreset? preset)
+    {
+        if (preset is null || IsInstallingPack) return;
+        IsInstallingPack = true;
+        StatusMessage = $"Установка сборки «{preset.Name}» ({preset.MinecraftVersion} • {preset.Loader})...";
+
+        try
+        {
+            var (profile, count, summary) = await _modService.InstallCuratedModpackAsync(preset);
+            StatusMessage = summary;
+
+            Profiles.Clear();
+            foreach (var p in _settings.Config.Profiles)
+                Profiles.Add(p);
+
+            ActiveProfile = profile;
+            IsPacksTab = false;
+            IsInstalledTab = true;
+            await ReloadInstalledAsync();
+
+            _notify(
+                count > 0 ? "Сборка установлена" : "Сборка создана",
+                summary,
+                count > 0 ? WarningSeverity.Info : WarningSeverity.Warning);
+        }
+        catch (Exception ex)
+        {
+            LauncherLogger.Current?.Error("Mods", $"Ошибка установки сборки «{preset.Name}»: {ex}");
+            StatusMessage = $"Ошибка установки сборки: {ex.Message}";
+            _notify("Ошибка сборки", ex.Message, WarningSeverity.Error);
+        }
+        finally
+        {
+            IsInstallingPack = false;
+        }
     }
 
     [RelayCommand]

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/branding/DL_logo.svg" alt="DL Launcher Logo" width="128" height="128" />
+<img src="assets/branding/dl-logo-512.png" alt="DL Launcher Logo" width="128" height="128" />
 
 # DL Launcher
 
@@ -52,35 +52,12 @@ DL Launcher изначально спроектирован для быстро�
 
 ---
 
-## 📸 Скриншоты интерфейса
-
-> *Плейсхолдеры — добавьте актуальные скриншоты в `docs/screenshots/` после релиза.*
-
-| Главный экран (3D-скин + мини-бар) | Менеджер аккаунтов и скинов | Фирменный установщик (2026 UI) |
-| :---: | :---: | :---: |
-| ![Play Screen](docs/screenshots/play.png) | ![Accounts Screen](docs/screenshots/accounts.png) | ![Setup Installer](docs/screenshots/installer.png) |
-
----
-
-## 🛠 Стек технологий
-
-| Компонент | Технология |
-| :--- | :--- |
-| **Core & Runtime** | C# 12, `.NET 8.0` (Self-Contained Single-File) |
-| **UI Framework** | `Avalonia UI 11.2.3` + `Avalonia.Fonts.Inter` |
-| **MVVM & State** | `CommunityToolkit.Mvvm 8.4.0` + реактивный `AccountStateStore` |
-| **Installer UI** | `.NET Framework 4.8` WinForms + кастомный 60 FPS GDI+ движок |
-| **Графика и ресурсы** | `WebP` обои, pure-vector `DL_logo.svg`, `.ico` + `.icns` |
-| **Безопасность** | Локальное шифрование токенов `DPAPI` / `AES-GCM` + `.env` |
-
----
-
 ## 📦 Установка и запуск
 
-### Вариант 1 — Готовая сборка (Releases)
-1. Перейдите в раздел **[Releases](../../releases)**.
-2. Скачайте **`DL-Launcher-Setup.exe`** (включает сам лаунчер, встроенный скин-сервер и автоустановку в один корень с папкой `mods/`).
-3. Запустите установщик, выберите папку и стартовую тему.
+### Вариант 1 — Готовые сборки ([Releases](https://github.com/dimaladno/DLLauncher/releases))
+- **Windows:** скачайте **`DL-Launcher-Setup.exe`** — фирменный установщик с выбором стартовой темы, ярлыками и автообновлением.
+- **Linux (`x64`):** скачайте **`DL-Launcher-x86_64.AppImage`**, сделайте `chmod +x DL-Launcher-x86_64.AppImage` и запустите.
+- **macOS (`Apple Silicon / Intel`):** скачайте **`DL-Launcher-macOS-arm64.dmg`** или **`DL-Launcher-macOS-x64.dmg`** и перетащите `DL Launcher.app` в `Applications`.
 
 ### Вариант 2 — Сборка из исходников
 
@@ -131,9 +108,9 @@ C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe ^
 - [x] 7 мод-лоадеров + каталог Modrinth / CurseForge без браузера
 - [x] Конвертация ассетов в WebP + Low-End оптимизация и системный трей
 - [x] Единый векторный брендинг `DL_logo.svg` (`.ico`, `.icns`, UI, Splash, Tray, Setup)
-- [ ] Автообновление лаунчера через GitHub Releases API
-- [ ] Готовые сборки `.AppImage` (Linux) и `.app` / `.dmg` (macOS)
-- [ ] Экспорт и шаринг модпаков в один файл `.dlpack`
+- [x] Автообновление лаунчера через GitHub Releases API
+- [x] Готовые сборки `.AppImage` (Linux) и `.app` / `.dmg` (macOS)
+- [x] Экспорт и шаринг модпаков в один файл `.dlpack` + готовые сборки в 1 клик
 
 ---
 

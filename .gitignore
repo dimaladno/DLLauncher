@@ -46,8 +46,8 @@ crash.log
 *.zip
 *.7z
 
-# Superseded draft branding
-branding/
+# Superseded draft branding (keep assets/branding tracked!)
+/branding/
 
 # IDE & OS clutter
 .vs/

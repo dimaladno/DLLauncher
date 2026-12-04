@@ -86,3 +86,21 @@ public sealed class ModDependencyWarning
     public string Message { get; set; } = string.Empty;
     public WarningSeverity Severity { get; set; } = WarningSeverity.Warning;
 }
+
+public sealed class CuratedModpackPreset
+{
+    public string Id { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string Tagline { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string CategoryBadge { get; set; } = "FPS";
+    public string AccentHex { get; set; } = "#34D399";
+    public string MinecraftVersion { get; set; } = "1.21.1";
+    public LoaderType Loader { get; set; } = LoaderType.Fabric;
+    public int RecommendedRamMb { get; set; } = 4096;
+    public string[] ModSlugs { get; set; } = [];
+    public string[] ShaderSlugs { get; set; } = [];
+
+    public string MetaBadge => $"{MinecraftVersion} • {Loader}";
+    public string ModCountBadge => $"{ModSlugs.Length + ShaderSlugs.Length} мод.";
+}

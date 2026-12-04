@@ -54,6 +54,9 @@
                     <WrapPanel Grid.Column="0" Orientation="Horizontal">
                         <Button Classes="chip-btn" Classes.active="{Binding IsBrowseTab}" Padding="11,5" Margin="0,0,6,0"
                                 Content="Каталог (1 клик)" Command="{Binding SwitchTabCommand}" CommandParameter="browse" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsPacksTab}" Padding="11,5" Margin="0,0,6,0"
+                                Foreground="#34D399"
+                                Content="Сборки (6)" Command="{Binding SwitchTabCommand}" CommandParameter="packs" />
                         <Button Classes="chip-btn" Classes.active="{Binding IsInstalledTab}" Padding="11,5" Margin="0,0,12,0"
                                 Content="Установленные" Command="{Binding SwitchTabCommand}" CommandParameter="installed" />
 
@@ -146,6 +149,58 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </Grid>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- CURATED 1-CLICK MODPACKS TAB ("Сборки") -->
+            <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsPacksTab}">
+                <TextBlock Grid.Row="0" Text="{Binding StatusMessage}" FontSize="12.5" FontWeight="SemiBold" Foreground="#4ADE80" Margin="4,0,0,8"
+                           IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding CuratedModpacks}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="2" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:CuratedModpackPreset">
+                                <Border Classes="glass-card" Padding="16" Margin="0,0,10,10">
+                                    <Grid RowDefinitions="Auto,Auto,*,Auto">
+                                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                                            <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                            <Border Grid.Column="1" Classes="badge" Padding="8,2" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding CategoryBadge}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="10" FontWeight="Bold" Foreground="#34D399" />
+                                            </Border>
+                                        </Grid>
+
+                                        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="0,6,0,8">
+                                            <Border Classes="badge" Padding="7,2">
+                                                <TextBlock Text="{Binding MetaBadge}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="11" Foreground="#67E8F9" />
+                                            </Border>
+                                            <Border Classes="badge" Padding="7,2">
+                                                <TextBlock Text="{Binding ModCountBadge}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="11" Foreground="#A5F3FC" />
+                                            </Border>
+                                        </StackPanel>
+
+                                        <TextBlock Grid.Row="2" Text="{Binding Description}" FontSize="12.5" Foreground="#B3BCD6" TextWrapping="Wrap" Margin="0,0,0,12" />
+
+                                        <Button Grid.Row="3"
+                                                Classes="play-cta"
+                                                Height="36"
+                                                MinWidth="0"
+                                                HorizontalAlignment="Stretch"
+                                                FontSize="12.5"
+                                                Content="Установить сборку в 1 клик"
+                                                IsEnabled="{Binding !#ModsRoot.((vm:ModsViewModel)DataContext).IsInstallingPack}"
+                                                Command="{Binding #ModsRoot.((vm:ModsViewModel)DataContext).InstallCuratedModpackCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </ScrollViewer>
             </Grid>
 

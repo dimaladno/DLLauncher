@@ -130,6 +130,8 @@ public interface IModService
         CancellationToken ct = default);
     Task<(bool Success, int InstalledCount, string Message)> DownloadAndInstallModAsync(LaunchProfile profile, RemoteModItem mod, CancellationToken ct = default);
     Task<(int InstalledCount, string Summary)> InstallFpsBoostPackAsync(LaunchProfile profile, CancellationToken ct = default);
+    IReadOnlyList<CuratedModpackPreset> GetCuratedModpacks();
+    Task<(LaunchProfile Profile, int InstalledCount, string Summary)> InstallCuratedModpackAsync(CuratedModpackPreset preset, CancellationToken ct = default);
     IReadOnlyList<ModDependencyWarning> AnalyzeCompatibility(LaunchProfile profile, IReadOnlyList<InstalledMod> mods);
 }
 
