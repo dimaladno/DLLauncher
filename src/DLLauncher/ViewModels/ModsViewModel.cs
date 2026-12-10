@@ -61,15 +61,18 @@ public sealed partial class ModsViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsCatMagic))]
     private string _selectedCategory = "all";
 
-    public bool IsModType => SelectedContentType == ModContentType.Mod && !IsPacksTab;
-    public bool IsResourcePackType => SelectedContentType == ModContentType.ResourcePack && !IsPacksTab;
-    public bool IsShaderType => SelectedContentType == ModContentType.Shader && !IsPacksTab;
-    public bool IsDatapackType => SelectedContentType == ModContentType.Datapack && !IsPacksTab;
+    public bool IsModType => SelectedContentType == ModContentType.Mod && !IsPacksTab && !IsInstalledTab;
+    public bool IsResourcePackType => SelectedContentType == ModContentType.ResourcePack && !IsPacksTab && !IsInstalledTab;
+    public bool IsShaderType => SelectedContentType == ModContentType.Shader && !IsPacksTab && !IsInstalledTab;
+    public bool IsDatapackType => SelectedContentType == ModContentType.Datapack && !IsPacksTab && !IsInstalledTab;
     public bool IsCatAll => SelectedCategory == "all";
     public bool IsCatOpt => SelectedCategory == "optimization";
     public bool IsCatAdv => SelectedCategory == "adventure";
     public bool IsCatTech => SelectedCategory == "technology";
     public bool IsCatMagic => SelectedCategory == "magic";
+
+    public bool HasNoInstalledMods => !IsLoadingInstalled && InstalledMods.Count == 0;
+    public string InstalledTabLabel => InstalledMods.Count > 0 ? $"Установленные ({InstalledMods.Count})" : "Установленные";
 
     [ObservableProperty]
     private bool _isLoadingInstalled;
@@ -260,6 +263,8 @@ public sealed partial class ModsViewModel : ViewModelBase
         finally
         {
             IsLoadingInstalled = false;
+            OnPropertyChanged(nameof(HasNoInstalledMods));
+            OnPropertyChanged(nameof(InstalledTabLabel));
         }
     }
 
@@ -278,6 +283,8 @@ public sealed partial class ModsViewModel : ViewModelBase
         await _modService.DeleteModAsync(mod);
         InstalledMods.Remove(mod);
         RebuildWarnings();
+        OnPropertyChanged(nameof(HasNoInstalledMods));
+        OnPropertyChanged(nameof(InstalledTabLabel));
         _notify("Мод удалён", mod.Name, WarningSeverity.Info);
     }
 

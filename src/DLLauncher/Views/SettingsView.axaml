@@ -2,496 +2,801 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DLLauncher.ViewModels"
              xmlns:models="using:DLLauncher.Models"
-             xmlns:iface="using:DLLauncher.Services.Interfaces"
              xmlns:controls="using:DLLauncher.Controls"
              xmlns:conv="using:DLLauncher.Converters"
              x:Name="SettingsRoot"
              x:Class="DLLauncher.Views.SettingsView"
-             x:DataType="vm:SettingsViewModel">
+             x:DataType="vm:SettingsViewModel"
+             DragDrop.AllowDrop="True">
 
-    <ScrollViewer Padding="26,20,26,28" VerticalScrollBarVisibility="Auto">
-        <StackPanel MaxWidth="920" HorizontalAlignment="Stretch" Spacing="18">
+    <Grid RowDefinitions="Auto,14,*" Margin="22,6,20,16">
 
-            <TextBlock Text="{Binding Loc.SettingsTitle}" Classes="h1" Margin="2,0,0,2" />
+        <!-- STICKY SEGMENTED SETTINGS NAVIGATION HEADER (Modrinth / Linear Style) -->
+        <Border Grid.Row="0" Classes="glass-card" Padding="18,14">
+            <Grid ColumnDefinitions="Auto,16,*">
+                <TextBlock Grid.Column="0" Text="{Binding Loc.SettingsTitle}" Classes="h1" FontSize="20" VerticalAlignment="Center" />
 
-            <!-- 1. GAME SETTINGS CARD -->
-            <Border Classes="glass-card" Padding="22">
-                <StackPanel Spacing="16">
-                    <StackPanel Spacing="3">
-                        <TextBlock Text="{Binding Loc.SettingsGame}" Classes="h2" />
-                        <TextBlock Text="{Binding Loc.SettingsGameSub}" Classes="caption" />
+                <Border Grid.Column="2" Classes="segmented-track" HorizontalAlignment="Right" Padding="3">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <Button Classes="seg-item" Classes.active="{Binding IsTabGame}" Padding="13,6" FontSize="12.5"
+                                Content="Игра и Java" Command="{Binding SelectSettingsTabCommand}" CommandParameter="Game" />
+                        <Button Classes="seg-item" Classes.active="{Binding IsTabAppearance}" Padding="13,6" FontSize="12.5"
+                                Content="Оформление (16)" Command="{Binding SelectSettingsTabCommand}" CommandParameter="Appearance" />
+                        <Button Classes="seg-item" Classes.active="{Binding IsTabDownloads}" Padding="13,6" FontSize="12.5"
+                                Content="Загрузки" Command="{Binding SelectSettingsTabCommand}" CommandParameter="Downloads" />
+                        <Button Classes="seg-item" Classes.active="{Binding IsTabLauncher}" Padding="13,6" FontSize="12.5"
+                                Content="Лаунчер" Command="{Binding SelectSettingsTabCommand}" CommandParameter="Launcher" />
+                        <Button Classes="seg-item" Classes.active="{Binding IsTabAbout}" Padding="13,6" FontSize="12.5"
+                                Content="О программе" Command="{Binding SelectSettingsTabCommand}" CommandParameter="About" />
                     </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
 
-                    <Separator Background="#1EFFFFFF" Height="1" />
+        <!-- SETTINGS TAB BODY -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel HorizontalAlignment="Stretch" Spacing="14" Margin="0,0,8,12">
 
-                    <!-- RAM Min / Max -->
-                    <Grid ColumnDefinitions="*,22,*">
-                        <StackPanel Grid.Column="0" Spacing="5">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Text="Мин. RAM (-Xms)" FontSize="13" />
-                                <TextBlock Grid.Column="1" Text="{Binding MinRamMb, Converter={x:Static conv:LauncherConverters.RamMbToGbLabel}}"
-                                           FontSize="12" Foreground="#38E1FF" FontWeight="SemiBold" />
-                            </Grid>
-                            <Slider Classes="dl-slider" Minimum="512" Maximum="8192" TickFrequency="256" IsSnapToTickEnabled="True" Value="{Binding MinRamMb}" />
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="2" Spacing="5">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Text="Макс. RAM (-Xmx)" FontSize="13" />
-                                <TextBlock Grid.Column="1" Text="{Binding MaxRamMb, Converter={x:Static conv:LauncherConverters.RamMbToGbLabel}}"
-                                           FontSize="12" Foreground="#38E1FF" FontWeight="SemiBold" />
-                            </Grid>
-                            <Slider Classes="dl-slider" Minimum="1024" Maximum="{Binding SystemRamLimitMb}" TickFrequency="512" IsSnapToTickEnabled="True" Value="{Binding MaxRamMb}" />
-                        </StackPanel>
-                    </Grid>
-
-                    <!-- Java Runtime -->
-                    <StackPanel Spacing="8">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel>
-                                <TextBlock Text="Автопоиск совместимой Java" FontWeight="Medium" />
-                                <TextBlock Text="Автоматически подбирает Java 8 / 17 / 21 под выбранную версию Minecraft" Classes="caption" />
-                            </StackPanel>
-                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoDetectJava}" OnContent="Вкл" OffContent="Выкл" />
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,8,Auto,8,Auto">
-                            <TextBox Grid.Column="0" Classes="dl-input" Watermark="Путь к javaw.exe / java..." Text="{Binding JavaPath}" />
-                            <Button Grid.Column="2" Classes="glass-btn" Content="{Binding Loc.Browse}" Click="OnBrowseJavaClick" />
-                            <Button Grid.Column="4" Classes="glass-btn" Content="{Binding Loc.AutoDetect}" Command="{Binding DetectJavaCommand}" />
-                        </Grid>
-
-                        <ItemsControl ItemsSource="{Binding DetectedJavas}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel Orientation="Horizontal" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="models:JavaInstallation">
-                                    <Button Classes="chip-btn" Margin="0,0,8,6"
-                                            Content="{Binding DisplayLabel}"
-                                            Command="{Binding #SettingsRoot.((vm:SettingsViewModel)DataContext).UseDetectedJavaCommand}"
-                                            CommandParameter="{Binding}" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-
-                    <!-- JVM Args -->
-                    <StackPanel Spacing="5">
-                        <TextBlock Text="Аргументы JVM" FontWeight="Medium" />
-                        <TextBox Classes="dl-input" Text="{Binding JvmArguments}" />
-                    </StackPanel>
-
-                    <!-- .minecraft Directory -->
-                    <StackPanel Spacing="5">
-                        <TextBlock Text="Папка .minecraft" FontWeight="Medium" />
-                        <Grid ColumnDefinitions="*,8,Auto">
-                            <TextBox Grid.Column="0" Classes="dl-input" Text="{Binding GameDirectory}" />
-                            <Button Grid.Column="2" Classes="glass-btn" Content="{Binding Loc.Browse}" Click="OnBrowseMinecraftDirClick" />
-                        </Grid>
-                    </StackPanel>
-
-                    <!-- Window Resolution & Fullscreen -->
-                    <Grid ColumnDefinitions="150,12,150,*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="4">
-                            <TextBlock Text="Ширина окна" FontSize="12" Foreground="#8A93B0" />
-                            <NumericUpDown Value="{Binding WindowWidth, Converter={x:Static conv:LauncherConverters.IntToDecimal}}" Minimum="640" Maximum="7680" FormatString="0" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Spacing="4">
-                            <TextBlock Text="Высота окна" FontSize="12" Foreground="#8A93B0" />
-                            <NumericUpDown Value="{Binding WindowHeight, Converter={x:Static conv:LauncherConverters.IntToDecimal}}" Minimum="480" Maximum="4320" FormatString="0" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="10" VerticalAlignment="Bottom">
-                            <TextBlock Text="Полноэкранный режим" VerticalAlignment="Center" />
-                            <ToggleSwitch IsChecked="{Binding Fullscreen}" OnContent="Вкл" OffContent="Выкл" />
-                        </StackPanel>
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <!-- 2. APPEARANCE & SEASONAL THEMES CARD -->
-            <Border Classes="glass-card" Padding="22">
-                <StackPanel Spacing="16">
-                    <StackPanel Spacing="3">
-                        <TextBlock Text="{Binding Loc.SettingsAppearance}" Classes="h2" />
-                        <TextBlock Text="{Binding Loc.SettingsAppearanceSub}" Classes="caption" />
-                    </StackPanel>
-
-                    <Separator Background="#1EFFFFFF" Height="1" />
-
-                    <!-- 16 Modular Themes with Live Visual Mini-Cards -->
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="Темы оформления (16 тем — мгновенное переключение)" FontWeight="SemiBold" />
-                        <ItemsControl ItemsSource="{Binding AllThemes}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid Columns="4" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="iface:ThemePalette">
-                                    <Button Classes="glass-btn"
-                                            Margin="0,0,8,8"
-                                            Padding="10,9"
-                                            HorizontalAlignment="Stretch"
-                                            HorizontalContentAlignment="Stretch"
-                                            Command="{Binding #SettingsRoot.((vm:SettingsViewModel)DataContext).SelectThemeCommand}"
-                                            CommandParameter="{Binding Theme}">
-                                        <Grid ColumnDefinitions="Auto,10,*,Auto">
-                                            <!-- Live Mini Preview Swatch -->
-                                            <Border Grid.Column="0" Width="28" Height="22" CornerRadius="6"
-                                                    Background="{Binding BgPreviewBrush}"
-                                                    BorderBrush="#33FFFFFF" BorderThickness="1" Padding="3">
-                                                <Border CornerRadius="3" Background="{Binding CardPreviewBrush}" />
-                                            </Border>
-                                            <TextBlock Grid.Column="2" Text="{Binding DisplayNameRu}" FontSize="11.5"
-                                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                            <Ellipse Grid.Column="3" Width="8" Height="8" Fill="{Binding AccentSecondaryPreviewBrush}"
-                                                     VerticalAlignment="Center" Margin="6,0,0,0" />
-                                        </Grid>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-
-                    <Grid ColumnDefinitions="*,14,*,14,*,14,*">
-                        <StackPanel Grid.Column="0" Spacing="5">
-                            <TextBlock Text="Шрифт UI" FontSize="12.5" Foreground="#94A3B8" />
-                            <ComboBox Classes="dl-combo" HorizontalAlignment="Stretch"
-                                      ItemsSource="{Binding FontPresetOptions}" SelectedItem="{Binding SelectedFontPreset}" />
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="2" Spacing="5">
-                            <TextBlock Text="Плотность UI" FontSize="12.5" Foreground="#94A3B8" />
-                            <ComboBox Classes="dl-combo" HorizontalAlignment="Stretch"
-                                      ItemsSource="{Binding DensityOptions}" SelectedItem="{Binding SelectedDensity}" />
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="4" Spacing="5">
-                            <TextBlock Text="Язык (RU / EN)" FontSize="12.5" Foreground="#94A3B8" />
-                            <ComboBox Classes="dl-combo" HorizontalAlignment="Stretch"
-                                      ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding SelectedLanguage}" />
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="6" Spacing="5">
-                            <TextBlock Text="Лимит FPS фона" FontSize="12.5" Foreground="#94A3B8" />
-                            <ComboBox Classes="dl-combo" HorizontalAlignment="Stretch"
-                                      ItemsSource="{Binding FpsOptions}" SelectedItem="{Binding TargetFps}" />
-                        </StackPanel>
-                    </Grid>
-
-                    <StackPanel Spacing="5">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="Прозрачность карточек (Glassmorphism)" FontWeight="Medium" />
-                            <TextBlock Grid.Column="1" Text="{Binding CardOpacity, StringFormat='{}{0:P0}'}" Foreground="#38E1FF" FontWeight="SemiBold" />
-                        </Grid>
-                        <Slider Classes="dl-slider" Minimum="0.55" Maximum="0.98" Value="{Binding CardOpacity}" />
-                    </StackPanel>
-
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel>
-                            <TextBlock Text="Анимации и живой фон" FontWeight="Medium" />
-                            <TextBlock Text="Отключите для экономии ресурсов на слабом GPU" Classes="caption" />
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding AnimationsEnabled}" OnContent="Вкл" OffContent="Выкл" />
-                    </Grid>
-
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel>
-                            <TextBlock Text="Режим слабого ПК (Low-End)" FontWeight="SemiBold" Foreground="#34D399" />
-                            <TextBlock Text="Отключает частицы, шум, блюр и тяжёлые свечения, снижая нагрузку на GPU/CPU до минимума" Classes="caption" />
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding LowGpuMode}" OnContent="Вкл" OffContent="Выкл" />
-                    </Grid>
-
-                    <Border Classes="glass-subcard" Padding="12,10">
-                        <Grid ColumnDefinitions="*,12,Auto,8,Auto">
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
-                                <TextBlock Text="{Binding HardwareProfileSummary}" FontSize="12" FontWeight="SemiBold" Foreground="#E2E8F0" />
-                                <TextBlock Text="Адаптивный контроллер также сам уменьшает частицы при падении FPS и замораживает фон в трее" Classes="caption" />
-                            </StackPanel>
-                            <Button Grid.Column="2" Classes="glass-btn" FontSize="12" Padding="11,6"
-                                    Content="Low-End пресет" Command="{Binding ApplyLowEndPresetCommand}" />
-                            <Button Grid.Column="4" Classes="glass-btn" FontSize="12" Padding="11,6"
-                                    Foreground="#34D399" Content="Авто под ПК" Command="{Binding AutoTuneForHardwareCommand}" />
-                        </Grid>
-                    </Border>
-
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel>
-                            <TextBlock Text="Прозрачность / Блюр (Frosted Glass)" FontWeight="Medium" />
-                            <TextBlock Text="Эффект матового стекла (отключается для плоских быстрых цветов на слабой видеокарте)" Classes="caption" />
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding BlurEnabled}" OnContent="Вкл" OffContent="Выкл" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <!-- 3. DOWNLOADS & CACHE CARD -->
-            <Border Classes="glass-card" Padding="22">
-                <StackPanel Spacing="16">
-                    <StackPanel Spacing="3">
-                        <TextBlock Text="{Binding Loc.SettingsDownloads}" Classes="h2" />
-                        <TextBlock Text="{Binding Loc.SettingsDownloadsSub}" Classes="caption" />
-                    </StackPanel>
-
-                    <Separator Background="#1EFFFFFF" Height="1" />
-
-                    <Grid ColumnDefinitions="*,22,*">
-                        <StackPanel Grid.Column="0" Spacing="5">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Text="Макс. потоков загрузки" FontWeight="Medium" />
-                                <TextBlock Grid.Column="1" Text="{Binding MaxConcurrentDownloads}" Foreground="#38E1FF" FontWeight="Bold" />
-                            </Grid>
-                            <Slider Classes="dl-slider" Minimum="1" Maximum="32" TickFrequency="1" IsSnapToTickEnabled="True"
-                                    Value="{Binding MaxConcurrentDownloads}" />
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="2" Spacing="5">
-                            <TextBlock Text="Зеркало загрузок" FontWeight="Medium" />
-                            <ComboBox Classes="dl-combo" HorizontalAlignment="Stretch"
-                                      ItemsSource="{Binding MirrorOptions}" SelectedItem="{Binding SelectedMirror}" />
-                        </StackPanel>
-                    </Grid>
-
-                    <Grid ColumnDefinitions="*,Auto">
+                <!-- ==================== TAB 1: GAME & JAVA ==================== -->
+                <Border Classes="glass-card" Padding="22,20" IsVisible="{Binding IsTabGame}">
+                    <StackPanel Spacing="18">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="{Binding CacheSizeDisplay, StringFormat='Размер кэша: {0}'}" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding CachePathDisplay}" Classes="caption" />
-                        </StackPanel>
-                        <Button Grid.Column="1" Classes="glass-btn"
-                                Content="{Binding Loc.ClearCache}"
-                                Command="{Binding ClearCacheCommand}" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <!-- 4. ACCOUNTS & PUBLIC SKINS CARD -->
-            <Border Classes="glass-card" Padding="22">
-                <StackPanel Spacing="16">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Spacing="3">
-                            <TextBlock Text="{Binding Loc.SettingsAccounts}" Classes="h2" />
-                            <TextBlock Text="Офлайн, Microsoft (OAuth + XBL/XSTS), Ely.by и кастомные Authlib-серверы. Токены шифруются локально (DPAPI / AES-GCM)."
-                                       Classes="caption" TextWrapping="Wrap" />
+                            <TextBlock Text="ПАРАМЕТРЫ ЗАПУСКА И JVM" Classes="eyebrow" />
+                            <TextBlock Text="{Binding Loc.SettingsGame}" Classes="h2" FontSize="17" />
+                            <TextBlock Text="{Binding Loc.SettingsGameSub}" Classes="caption" />
                         </StackPanel>
 
-                        <Button Grid.Column="1"
-                                Classes="play-cta"
-                                Height="40"
-                                MinWidth="170"
-                                Padding="18,0"
-                                FontSize="13"
-                                Content="+ Добавить аккаунт"
-                                Command="{Binding OpenAddAccountDialogCommand}" />
-                    </Grid>
+                        <Separator Background="{DynamicResource ThemeDividerBrush}" Height="1" />
 
-                    <Separator Background="#1EFFFFFF" Height="1" />
-
-                    <!-- Active Account Walking 3D Skin Preview (Embedded Skin Engine — zero external server needed!) -->
-                    <Border Classes="glass-subcard" Padding="14">
-                        <Grid ColumnDefinitions="130,16,*">
-                            <controls:Animated3DSkinControl Grid.Column="0"
-                                                            SkinBytes="{Binding PrimarySkinBytes}"
-                                                            SkinModel="{Binding PrimarySkinModel}"
-                                                            ShowNameTag="False"
-                                                            IsWalking="True"
-                                                            Animate="True"
-                                                            Width="124"
-                                                            Height="160" />
-
-                            <StackPanel Grid.Column="2" Spacing="10" VerticalAlignment="Center">
+                        <!-- RAM Allocation Sliders -->
+                        <Grid ColumnDefinitions="*,24,*">
+                            <StackPanel Grid.Column="0" Spacing="6">
                                 <Grid ColumnDefinitions="*,Auto">
-                                    <StackPanel Spacing="3">
-                                        <TextBlock Text="{Binding PrimaryAccountLabel}" FontSize="15.5" FontWeight="Bold" />
-                                        <TextBlock Text="Встроенный движок скинов вшит прямо в DL Launcher — никаких внешних серверов настраивать не нужно."
+                                    <TextBlock Text="Мин. RAM (-Xms)" FontSize="13" FontWeight="Medium" />
+                                    <TextBlock Grid.Column="1" Text="{Binding MinRamMb, Converter={x:Static conv:LauncherConverters.RamMbToGbLabel}}"
+                                               FontFamily="{DynamicResource ThemeMonoFont}" FontSize="12"
+                                               Foreground="{DynamicResource ThemeAccentSecondaryBrush}" FontWeight="SemiBold" />
+                                </Grid>
+                                <Slider Classes="dl-slider" Minimum="512" Maximum="8192" TickFrequency="256" IsSnapToTickEnabled="True" Value="{Binding MinRamMb}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Макс. RAM (-Xmx)" FontSize="13" FontWeight="Medium" />
+                                    <TextBlock Grid.Column="1" Text="{Binding MaxRamMb, Converter={x:Static conv:LauncherConverters.RamMbToGbLabel}}"
+                                               FontFamily="{DynamicResource ThemeMonoFont}" FontSize="12"
+                                               Foreground="{DynamicResource ThemeAccentSecondaryBrush}" FontWeight="SemiBold" />
+                                </Grid>
+                                <Slider Classes="dl-slider" Minimum="1024" Maximum="{Binding SystemRamLimitMb}" TickFrequency="512" IsSnapToTickEnabled="True" Value="{Binding MaxRamMb}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Separator Background="{DynamicResource ThemeDividerBrush}" Height="1" />
+
+                        <!-- Java Runtime -->
+                        <StackPanel Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Автопоиск совместимой Java" FontWeight="SemiBold" />
+                                    <TextBlock Text="Автоматически подбирает Java 8 / 17 / 21 / 25 под выбранную версию Minecraft" Classes="caption" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoDetectJava}" OnContent="Вкл" OffContent="Выкл" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,8,Auto,8,Auto">
+                                <TextBox Grid.Column="0" Classes="dl-input" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="12"
+                                         Watermark="Путь к javaw.exe / java..." Text="{Binding JavaPath}" />
+                                <Button Grid.Column="2" Classes="glass-btn" Content="{Binding Loc.Browse}" Click="OnBrowseJavaClick" />
+                                <Button Grid.Column="4" Classes="glass-btn" Content="{Binding Loc.AutoDetect}" Command="{Binding DetectJavaCommand}" />
+                            </Grid>
+
+                            <ItemsControl ItemsSource="{Binding DetectedJavas}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:JavaInstallation">
+                                        <Button Classes="chip-btn" Margin="0,0,8,6"
+                                                Content="{Binding DisplayLabel}"
+                                                Command="{Binding #SettingsRoot.((vm:SettingsViewModel)DataContext).UseDetectedJavaCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <!-- JVM Args & Directory -->
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Аргументы JVM" FontWeight="Medium" />
+                            <TextBox Classes="dl-input" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="12" Text="{Binding JvmArguments}" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Папка .minecraft" FontWeight="Medium" />
+                            <Grid ColumnDefinitions="*,8,Auto">
+                                <TextBox Grid.Column="0" Classes="dl-input" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="12" Text="{Binding GameDirectory}" />
+                                <Button Grid.Column="2" Classes="glass-btn" Content="{Binding Loc.Browse}" Click="OnBrowseMinecraftDirClick" />
+                            </Grid>
+                        </StackPanel>
+
+                        <!-- Window Resolution & Fullscreen -->
+                        <Grid ColumnDefinitions="150,14,150,*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Text="Ширина окна" Classes="caption" />
+                                <NumericUpDown Value="{Binding WindowWidth, Converter={x:Static conv:LauncherConverters.IntToDecimal}}" Minimum="640" Maximum="7680" FormatString="0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="4">
+                                <TextBlock Text="Высота окна" Classes="caption" />
+                                <NumericUpDown Value="{Binding WindowHeight, Converter={x:Static conv:LauncherConverters.IntToDecimal}}" Minimum="480" Maximum="4320" FormatString="0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="12" VerticalAlignment="Bottom">
+                                <TextBlock Text="Полноэкранный режим" VerticalAlignment="Center" />
+                                <ToggleSwitch IsChecked="{Binding Fullscreen}" OnContent="Вкл" OffContent="Выкл" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- ==================== TAB 2: APPEARANCE, 16 THEMES, CUSTOM THEMES & LIVE EDITOR ==================== -->
+                <StackPanel Spacing="14" IsVisible="{Binding IsTabAppearance}">
+
+                    <!-- Custom Themes Toolbar + Drag-and-Drop Import + Live Editor -->
+                    <Border Classes="glass-card" Padding="22,18">
+                        <StackPanel Spacing="14">
+                            <Grid ColumnDefinitions="*,12,Auto">
+                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="СТУДИЯ ТЕМ И КАСТОМИЗАЦИЯ" Classes="eyebrow" />
+                                    <TextBlock Text="Мои темы и Live-редактор" Classes="h2" FontSize="17" />
+                                    <TextBlock Text="Создавайте темы с предпросмотром в реальном времени или перетащите .json / .dltheme.json файл сюда"
+                                               Classes="caption" TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <WrapPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Classes="play-cta" Height="34" MinWidth="0" Padding="13,0" FontSize="12" Margin="0,0,7,4"
+                                            Content="+ Создать / Редактор"
+                                            Command="{Binding OpenThemeEditorNewCommand}" />
+                                    <Button Classes="glass-btn" Height="34" Padding="11,0" FontSize="12" Margin="0,0,7,4"
+                                            Content="Импорт .json"
+                                            Click="OnImportThemeClick" />
+                                    <Button Classes="glass-btn" Height="34" Padding="11,0" FontSize="12" Margin="0,0,7,4"
+                                            Content="Экспорт текущей"
+                                            Click="OnExportThemeClick" />
+                                    <Button Classes="glass-btn" Height="34" Padding="11,0" FontSize="12" Margin="0,0,0,4"
+                                            ToolTip.Tip="{Binding ThemesDirectoryDisplay}"
+                                            Content="Папка themes/"
+                                            Command="{Binding OpenThemesFolderCommand}" />
+                                </WrapPanel>
+                            </Grid>
+
+                            <!-- Validation / Import Error Banner -->
+                            <Border Background="{DynamicResource ThemeDangerSoftBrush}"
+                                    BorderBrush="{DynamicResource ThemeDangerBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="12,9"
+                                    IsVisible="{Binding ThemeFeedbackError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                <TextBlock Text="{Binding ThemeFeedbackError}" FontSize="12" Foreground="#FDA4AF" TextWrapping="Wrap" />
+                            </Border>
+
+                            <!-- Success Banner -->
+                            <Border Background="{DynamicResource ThemeSuccessSoftBrush}"
+                                    BorderBrush="{DynamicResource ThemeSuccessBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="12,9"
+                                    IsVisible="{Binding ThemeFeedbackSuccess, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                <TextBlock Text="{Binding ThemeFeedbackSuccess}" FontSize="12" Foreground="#34D399" TextWrapping="Wrap" />
+                            </Border>
+
+                            <!-- Load Warnings for Corrupt Files inside data/themes/ -->
+                            <Border Background="{DynamicResource ThemeWarningSoftBrush}"
+                                    BorderBrush="{DynamicResource ThemeWarningBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="12,9"
+                                    IsVisible="{Binding HasCustomThemeIssues}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Пропущены повреждённые файлы в папке themes/:" FontSize="12" FontWeight="SemiBold" Foreground="#FBBF24" />
+                                    <ItemsControl ItemsSource="{Binding CustomThemeIssues}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="models:CustomThemeLoadIssue">
+                                                <TextBlock FontSize="11.5" Foreground="{DynamicResource ThemeTextPrimaryBrush}" TextWrapping="Wrap">
+                                                    <Run Text="• " />
+                                                    <Run Text="{Binding FileName}" FontWeight="SemiBold" />
+                                                    <Run Text=": " />
+                                                    <Run Text="{Binding ErrorMessage}" />
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- INLINE LIVE THEME EDITOR (Real-time Preview Across Entire Launcher!) -->
+                            <Border Classes="bezel-outer" IsVisible="{Binding IsThemeEditorOpen}">
+                                <Border Classes="bezel-inner" Padding="18">
+                                    <StackPanel Spacing="14">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="LIVE-РЕДАКТОР ТЕМЫ • ПРЕДПРОСМОТР В РЕАЛЬНОМ ВРЕМЕНИ" Classes="eyebrow" Foreground="{DynamicResource ThemeAccentSecondaryBrush}" />
+                                                <TextBlock Text="Изменяйте цвета, шрифт, скругления и тени — интерфейс обновляется мгновенно" Classes="caption" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding EditorIsLight}" OnContent="Светлая" OffContent="Тёмная" VerticalAlignment="Center" />
+                                        </Grid>
+
+                                        <!-- Meta row: Name, Author, Atmosphere, Font -->
+                                        <Grid ColumnDefinitions="*,10,*,10,*,10,*">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <TextBlock Text="Название темы" Classes="caption" />
+                                                <TextBox Classes="dl-input" Text="{Binding EditorName}" Watermark="Моя тема" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="4">
+                                                <TextBlock Text="Автор" Classes="caption" />
+                                                <TextBox Classes="dl-input" Text="{Binding EditorAuthor}" Watermark="Ник автора" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4" Spacing="4">
+                                                <TextBlock Text="Атмосфера фона" Classes="caption" />
+                                                <ComboBox Classes="dl-combo" HorizontalAlignment="Stretch"
+                                                          ItemsSource="{Binding AtmosphereOptions}" SelectedItem="{Binding EditorBaseAtmosphere}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="6" Spacing="4">
+                                                <TextBlock Text="Шрифт темы" Classes="caption" />
+                                                <ComboBox Classes="dl-combo" HorizontalAlignment="Stretch"
+                                                          ItemsSource="{Binding FontPresetOptions}" SelectedItem="{Binding EditorFontPreset}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <!-- 6 Live HEX Color Pickers with Swatches -->
+                                        <UniformGrid Columns="3">
+                                            <StackPanel Spacing="4" Margin="0,0,10,8">
+                                                <TextBlock Text="Фон (верх)" Classes="caption" />
+                                                <Grid ColumnDefinitions="34,8,*">
+                                                    <Border Grid.Column="0" CornerRadius="8" Background="{Binding EditorBgTopSwatch}" BorderBrush="{DynamicResource ThemeSurfaceBorderBrush}" BorderThickness="1" />
+                                                    <TextBox Grid.Column="2" Classes="dl-input" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="12" Text="{Binding EditorBgTop}" />
+                                                </Grid>
+                                            </StackPanel>
+
+                                            <StackPanel Spacing="4" Margin="0,0,10,8">
+                                                <TextBlock Text="Фон (низ)" Classes="caption" />
+                                                <Grid ColumnDefinitions="34,8,*">
+                                                    <Border Grid.Column="0" CornerRadius="8" Background="{Binding EditorBgBottomSwatch}" BorderBrush="{DynamicResource ThemeSurfaceBorderBrush}" BorderThickness="1" />
+                                                    <TextBox Grid.Column="2" Classes="dl-input" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="12" Text="{Binding EditorBgBottom}" />
+                                                </Grid>
+                                            </StackPanel>
+
+                                            <StackPanel Spacing="4" Margin="0,0,0,8">
+                                                <TextBlock Text="Карточки (surface)" Classes="caption" />
+                                                <Grid ColumnDefinitions="34,8,*">
+                                                    <Border Grid.Column="0" CornerRadius="8" Background="{Binding EditorSurfaceSwatch}" BorderBrush="{DynamicResource ThemeSurfaceBorderBrush}" BorderThickness="1" />
+                                                    <TextBox Grid.Column="2" Classes="dl-input" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="12" Text="{Binding EditorSurface}" />
+                                                </Grid>
+                                            </StackPanel>
+
+                                            <StackPanel Spacing="4" Margin="0,0,10,0">
+                                                <TextBlock Text="Основной акцент" Classes="caption" />
+                                                <Grid ColumnDefinitions="34,8,*">
+                                                    <Border Grid.Column="0" CornerRadius="8" Background="{Binding EditorAccentPrimarySwatch}" BorderBrush="{DynamicResource ThemeSurfaceBorderBrush}" BorderThickness="1" />
+                                                    <TextBox Grid.Column="2" Classes="dl-input" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="12" Text="{Binding EditorAccentPrimary}" />
+                                                </Grid>
+                                            </StackPanel>
+
+                                            <StackPanel Spacing="4" Margin="0,0,10,0">
+                                                <TextBlock Text="Вторичный акцент" Classes="caption" />
+                                                <Grid ColumnDefinitions="34,8,*">
+                                                    <Border Grid.Column="0" CornerRadius="8" Background="{Binding EditorAccentSecondarySwatch}" BorderBrush="{DynamicResource ThemeSurfaceBorderBrush}" BorderThickness="1" />
+                                                    <TextBox Grid.Column="2" Classes="dl-input" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="12" Text="{Binding EditorAccentSecondary}" />
+                                                </Grid>
+                                            </StackPanel>
+
+                                            <StackPanel Spacing="4" Margin="0">
+                                                <TextBlock Text="Цвет текста" Classes="caption" />
+                                                <Grid ColumnDefinitions="34,8,*">
+                                                    <Border Grid.Column="0" CornerRadius="8" Background="{Binding EditorTextPrimarySwatch}" BorderBrush="{DynamicResource ThemeSurfaceBorderBrush}" BorderThickness="1" />
+                                                    <TextBox Grid.Column="2" Classes="dl-input" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="12" Text="{Binding EditorTextPrimary}" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </UniformGrid>
+
+                                        <!-- Shape & Effects Sliders -->
+                                        <Grid ColumnDefinitions="*,14,*,14,*,14,*">
+                                            <StackPanel Grid.Column="0" Spacing="3">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <TextBlock Text="Радиус карточек" Classes="caption" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding EditorCardRadius, StringFormat='{}{0:F0}px'}" Classes="mono-meta" FontSize="11" />
+                                                </Grid>
+                                                <Slider Classes="dl-slider" Minimum="8" Maximum="26" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding EditorCardRadius}" />
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="2" Spacing="3">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <TextBlock Text="Радиус кнопок" Classes="caption" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding EditorControlRadius, StringFormat='{}{0:F0}px'}" Classes="mono-meta" FontSize="11" />
+                                                </Grid>
+                                                <Slider Classes="dl-slider" Minimum="6" Maximum="18" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding EditorControlRadius}" />
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="4" Spacing="3">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <TextBlock Text="Глубина теней" Classes="caption" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding EditorShadowIntensity, StringFormat='{}{0:0.0}x'}" Classes="mono-meta" FontSize="11" />
+                                                </Grid>
+                                                <Slider Classes="dl-slider" Minimum="0" Maximum="1.5" TickFrequency="0.1" IsSnapToTickEnabled="True" Value="{Binding EditorShadowIntensity}" />
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="6" Spacing="3">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <TextBlock Text="Скорость анимаций" Classes="caption" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding EditorAnimationSpeed, StringFormat='{}{0:0.0}x'}" Classes="mono-meta" FontSize="11" />
+                                                </Grid>
+                                                <Slider Classes="dl-slider" Minimum="0.4" Maximum="1.6" TickFrequency="0.1" IsSnapToTickEnabled="True" Value="{Binding EditorAnimationSpeed}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <!-- Editor Footer Actions -->
+                                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                            <Button Classes="ghost-btn" Content="Отмена" Command="{Binding CancelThemeEditorCommand}" />
+                                            <Button Classes="glass-btn" Content="Экспорт JSON" Click="OnExportThemeClick" />
+                                            <Button Classes="play-cta" Height="36" MinWidth="150" Padding="16,0" FontSize="12.5"
+                                                    Content="Сохранить тему" Command="{Binding SaveEditorThemeCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </Border>
+
+                            <!-- Custom Player Themes Grid OR Quiet Dropzone -->
+                            <Border Background="{DynamicResource ThemeDropZoneBrush}"
+                                    BorderBrush="{DynamicResource ThemeAccentBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="12"
+                                    Padding="14,12"
+                                    IsVisible="{Binding !HasCustomThemes}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="Пользовательских тем пока нет" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                        <TextBlock Text="Перетащите .dltheme.json файл в это окно, положите его в data/themes/ или нажмите «+ Создать / Редактор»."
                                                    Classes="caption" TextWrapping="Wrap" />
                                     </StackPanel>
-                                    <Button Grid.Column="1"
-                                            Classes="glass-btn"
-                                            Foreground="#38E1FF"
-                                            VerticalAlignment="Center"
-                                            Content="Сменить скин"
-                                            Command="{Binding OpenSkinManagerForAccountCommand}" />
+                                    <Button Grid.Column="1" Classes="glass-btn" Padding="12,6" FontSize="12" Content="Обновить папку" Command="{Binding ReloadCustomThemesCommand}" />
                                 </Grid>
+                            </Border>
 
+                            <ItemsControl ItemsSource="{Binding CustomThemeCards}" IsVisible="{Binding HasCustomThemes}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="4" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ThemeCardItem">
+                                        <Border Classes="interactive-card"
+                                                Classes.active="{Binding IsSelected}"
+                                                Padding="9"
+                                                Margin="0,0,10,10">
+                                            <StackPanel Spacing="8">
+                                                <Button Background="Transparent"
+                                                        BorderThickness="0"
+                                                        Padding="0"
+                                                        Cursor="Hand"
+                                                        HorizontalAlignment="Stretch"
+                                                        HorizontalContentAlignment="Stretch"
+                                                        Command="{Binding #SettingsRoot.((vm:SettingsViewModel)DataContext).SelectThemeCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <StackPanel Spacing="7">
+                                                        <Border Height="60" CornerRadius="8"
+                                                                Background="{Binding Palette.BgGradientPreviewBrush}"
+                                                                BorderBrush="{DynamicResource ThemeCardBorderBrush}"
+                                                                BorderThickness="1" ClipToBounds="True">
+                                                            <Grid>
+                                                                <Border Background="{Binding Palette.NebulaPreviewBrush}" />
+                                                                <Grid ColumnDefinitions="Auto,6,*,8,Auto" Margin="6">
+                                                                    <Border Grid.Column="0" Width="12" CornerRadius="3.5" Background="{Binding Palette.MiniDockPreviewBrush}" />
+                                                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="3.5">
+                                                                        <Border Height="4" Width="42" HorizontalAlignment="Left" CornerRadius="2" Background="{Binding Palette.MiniTextPreviewBrush}" />
+                                                                        <Border CornerRadius="4.5" Background="{Binding Palette.CardPreviewBrush}" Padding="3.5">
+                                                                            <Border Height="8" CornerRadius="2.5" Background="{Binding Palette.PlayPreviewGradientBrush}" />
+                                                                        </Border>
+                                                                    </StackPanel>
+                                                                    <StackPanel Grid.Column="4" VerticalAlignment="Center" Spacing="2">
+                                                                        <Border Width="8" Height="8" CornerRadius="2" Background="{Binding Palette.MiniTextPreviewBrush}" Opacity="0.55" HorizontalAlignment="Center" />
+                                                                        <Border Width="10" Height="14" CornerRadius="2.5" Background="{Binding Palette.AccentSecondaryPreviewBrush}" Opacity="0.72" HorizontalAlignment="Center" />
+                                                                    </StackPanel>
+                                                                </Grid>
+                                                                <Border Width="18" Height="18" CornerRadius="9" Background="#34D399"
+                                                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
+                                                                        IsVisible="{Binding IsSelected}">
+                                                                    <PathIcon Width="10" Height="10" Foreground="#090C12"
+                                                                              Data="M9 16.2L4.8 12L3.4 13.4L9 19L21 7L19.6 5.6L9 16.2Z" />
+                                                                </Border>
+                                                            </Grid>
+                                                        </Border>
+                                                        <Grid ColumnDefinitions="*,Auto" Margin="2,0">
+                                                            <StackPanel Grid.Column="0" Spacing="1">
+                                                                <TextBlock Text="{Binding ShortTitle}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Text="{Binding Subtitle}" FontSize="10" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                                                                <Ellipse Width="7.5" Height="7.5" Fill="{Binding Palette.AccentPreviewBrush}" />
+                                                                <Ellipse Width="7.5" Height="7.5" Fill="{Binding Palette.AccentSecondaryPreviewBrush}" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </StackPanel>
+                                                </Button>
+
+                                                <Grid ColumnDefinitions="*,6,Auto">
+                                                    <Button Grid.Column="0" Classes="glass-btn" Padding="8,5" FontSize="11" Content="Редактировать"
+                                                            Command="{Binding #SettingsRoot.((vm:SettingsViewModel)DataContext).EditCustomThemeCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Grid.Column="2" Classes="icon-btn" Width="28" Height="28" Foreground="#FB7185"
+                                                            ToolTip.Tip="Удалить тему"
+                                                            Command="{Binding #SettingsRoot.((vm:SettingsViewModel)DataContext).DeleteCustomThemeCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <PathIcon Width="10" Height="10" Data="M6.2 5L12 10.8L17.8 5L19 6.2L13.2 12L19 17.8L17.8 19L12 13.2L6.2 19L5 17.8L10.8 12L5 6.2L6.2 5Z" />
+                                                    </Button>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Visual 16-Theme Studio Gallery (Built-in Self-Contained JSON Themes) -->
+                    <Border Classes="glass-card" Padding="22,20">
+                        <StackPanel Spacing="14">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="ПАЛИТРА ИНТЕРФЕЙСА" Classes="eyebrow" />
+                                <TextBlock Text="Темы оформления (16 тем)" Classes="h2" FontSize="17" />
+                                <TextBlock Text="Мгновенное переключение между минималистичными, светлой и сезонными темами" Classes="caption" />
+                            </StackPanel>
+
+                            <ItemsControl ItemsSource="{Binding ThemeCards}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="4" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ThemeCardItem">
+                                        <Button Classes="theme-card"
+                                                Classes.active="{Binding IsSelected}"
+                                                Margin="0,0,10,10"
+                                                Command="{Binding #SettingsRoot.((vm:SettingsViewModel)DataContext).SelectThemeCommand}"
+                                                CommandParameter="{Binding Theme}">
+                                            <StackPanel Spacing="8">
+                                                <!-- v3.1 Spatial Miniature Launcher UI Preview Mockup -->
+                                                <Border Height="68"
+                                                        CornerRadius="9"
+                                                        Background="{Binding Palette.BgGradientPreviewBrush}"
+                                                        BorderBrush="{DynamicResource ThemeCardBorderBrush}"
+                                                        BorderThickness="1"
+                                                        ClipToBounds="True">
+                                                    <Grid>
+                                                        <!-- Theme Atmospheric Nebula Glow -->
+                                                        <Border Background="{Binding Palette.NebulaPreviewBrush}" IsHitTestVisible="False" />
+
+                                                        <Grid ColumnDefinitions="Auto,6,*,8,Auto" Margin="6">
+                                                            <!-- Mini Floating Left Glass Dock -->
+                                                            <Border Grid.Column="0"
+                                                                    Width="13"
+                                                                    CornerRadius="4"
+                                                                    Background="{Binding Palette.MiniDockPreviewBrush}"
+                                                                    BorderBrush="#22FFFFFF"
+                                                                    BorderThickness="0.8"
+                                                                    Padding="2.5,4">
+                                                                <StackPanel Spacing="3.5" HorizontalAlignment="Center">
+                                                                    <Border Width="6" Height="6" CornerRadius="2" Background="{Binding Palette.PlayPreviewGradientBrush}" />
+                                                                    <Border Width="5" Height="2.5" CornerRadius="1" Background="{Binding Palette.MiniTextPreviewBrush}" Opacity="0.45" />
+                                                                    <Border Width="5" Height="2.5" CornerRadius="1" Background="{Binding Palette.MiniTextPreviewBrush}" Opacity="0.30" />
+                                                                    <Border Width="5" Height="2.5" CornerRadius="1" Background="{Binding Palette.MiniTextPreviewBrush}" Opacity="0.22" />
+                                                                </StackPanel>
+                                                            </Border>
+
+                                                            <!-- Mini Open Hero + Bezel Launch Card -->
+                                                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="4">
+                                                                <Border Height="4.5" Width="46" HorizontalAlignment="Left" CornerRadius="2" Background="{Binding Palette.MiniTextPreviewBrush}" />
+                                                                <Border Height="2.5" Width="32" HorizontalAlignment="Left" CornerRadius="1.5" Background="{Binding Palette.MiniTextPreviewBrush}" Opacity="0.42" />
+                                                                <Border CornerRadius="5"
+                                                                        Background="{Binding Palette.CardPreviewBrush}"
+                                                                        BorderBrush="#24FFFFFF"
+                                                                        BorderThickness="0.8"
+                                                                        Padding="4"
+                                                                        Margin="0,2,0,0">
+                                                                    <StackPanel Spacing="3">
+                                                                        <Border Height="4" CornerRadius="2" Background="{Binding Palette.MiniTextPreviewBrush}" Opacity="0.22" />
+                                                                        <Border Height="9" CornerRadius="3" Background="{Binding Palette.PlayPreviewGradientBrush}" />
+                                                                    </StackPanel>
+                                                                </Border>
+                                                            </StackPanel>
+
+                                                            <!-- Mini 3D Character Spotlight Halo -->
+                                                            <StackPanel Grid.Column="4" VerticalAlignment="Center" Spacing="2" Margin="0,2,2,0">
+                                                                <Border Width="9" Height="9" CornerRadius="2.5" Background="{Binding Palette.MiniTextPreviewBrush}" Opacity="0.55" HorizontalAlignment="Center" />
+                                                                <Border Width="11" Height="16" CornerRadius="3" Background="{Binding Palette.AccentSecondaryPreviewBrush}" Opacity="0.72" HorizontalAlignment="Center" />
+                                                                <Ellipse Width="16" Height="3.5" Fill="{Binding Palette.AccentSecondaryPreviewBrush}" Opacity="0.48" HorizontalAlignment="Center" />
+                                                            </StackPanel>
+                                                        </Grid>
+
+                                                        <!-- Active Checkmark Badge -->
+                                                        <Border Width="18" Height="18" CornerRadius="9"
+                                                                Background="#34D399"
+                                                                HorizontalAlignment="Right"
+                                                                VerticalAlignment="Top"
+                                                                Margin="0,4,4,0"
+                                                                IsVisible="{Binding IsSelected}">
+                                                            <PathIcon Width="10" Height="10" Foreground="#090C12"
+                                                                      Data="M9 16.2L4.8 12L3.4 13.4L9 19L21 7L19.6 5.6L9 16.2Z" />
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+
+                                                <!-- Theme Title & Dual-Tone Palette Swatches -->
+                                                <Grid ColumnDefinitions="*,Auto" Margin="2,0">
+                                                    <StackPanel Grid.Column="0" Spacing="1">
+                                                        <TextBlock Text="{Binding ShortTitle}" FontSize="12" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource ThemeTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Subtitle}" FontSize="10"
+                                                                   Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                                                        <Ellipse Width="7.5" Height="7.5" Fill="{Binding Palette.AccentPreviewBrush}" />
+                                                        <Ellipse Width="7.5" Height="7.5" Fill="{Binding Palette.AccentSecondaryPreviewBrush}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Typography, Performance & Glassmorphism Controls -->
+                    <Border Classes="glass-card" Padding="22,20">
+                        <StackPanel Spacing="16">
+                            <Grid ColumnDefinitions="*,14,*,14,*,14,*">
+                                <StackPanel Grid.Column="0" Spacing="5">
+                                    <TextBlock Text="Шрифт UI" Classes="caption" />
+                                    <ComboBox Classes="dl-combo" HorizontalAlignment="Stretch"
+                                              ItemsSource="{Binding FontPresetOptions}" SelectedItem="{Binding SelectedFontPreset}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" Spacing="5">
+                                    <TextBlock Text="Плотность UI" Classes="caption" />
+                                    <ComboBox Classes="dl-combo" HorizontalAlignment="Stretch"
+                                              ItemsSource="{Binding DensityOptions}" SelectedItem="{Binding SelectedDensity}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="4" Spacing="5">
+                                    <TextBlock Text="Язык (RU / EN)" Classes="caption" />
+                                    <ComboBox Classes="dl-combo" HorizontalAlignment="Stretch"
+                                              ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding SelectedLanguage}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="6" Spacing="5">
+                                    <TextBlock Text="Лимит FPS фона" Classes="caption" />
+                                    <ComboBox Classes="dl-combo" HorizontalAlignment="Stretch"
+                                              ItemsSource="{Binding FpsOptions}" SelectedItem="{Binding TargetFps}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel Spacing="5">
                                 <Grid ColumnDefinitions="*,Auto">
-                                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                        <Ellipse Width="8" Height="8" Fill="#4ADE80" VerticalAlignment="Center" />
-                                        <TextBlock Text="Встроенный скин-сервер активен автоматически (Vanilla + Моды)"
-                                                   FontSize="12" Foreground="#A7F3D0" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding EnableSkinInjection}" OnContent="Вкл" OffContent="Выкл" />
+                                    <TextBlock Text="Прозрачность карточек (Glassmorphism)" FontWeight="Medium" />
+                                    <TextBlock Grid.Column="1" Text="{Binding CardOpacity, StringFormat='{}{0:P0}'}"
+                                               FontFamily="{DynamicResource ThemeMonoFont}"
+                                               Foreground="{DynamicResource ThemeAccentSecondaryBrush}" FontWeight="SemiBold" />
                                 </Grid>
+                                <Slider Classes="dl-slider" Minimum="0.55" Maximum="0.98" Value="{Binding CardOpacity}" />
+                            </StackPanel>
+
+                            <Separator Background="{DynamicResource ThemeDividerBrush}" Height="1" />
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Анимации и живой фон" FontWeight="Medium" />
+                                    <TextBlock Text="Отключите для экономии ресурсов на слабом GPU" Classes="caption" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding AnimationsEnabled}" OnContent="Вкл" OffContent="Выкл" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Эффект матового стекла (Frosted Glass)" FontWeight="Medium" />
+                                    <TextBlock Text="Прозрачность панелей (отключается для плоских быстрых цветов)" Classes="caption" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding BlurEnabled}" OnContent="Вкл" OffContent="Выкл" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Режим слабого ПК (Low-End)" FontWeight="SemiBold" Foreground="#34D399" />
+                                    <TextBlock Text="Отключает частицы, шум, блюр и тяжёлые тени — минимальная нагрузка на CPU/GPU" Classes="caption" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding LowGpuMode}" OnContent="Вкл" OffContent="Выкл" />
+                            </Grid>
+
+                            <Border Classes="glass-subcard" Padding="14,11">
+                                <Grid ColumnDefinitions="*,12,Auto,8,Auto">
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="{Binding HardwareProfileSummary}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                        <TextBlock Text="Адаптивный контроллер автоматически ставит фон на паузу при сворачивании окна" Classes="caption" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Classes="glass-btn" FontSize="12" Padding="11,6"
+                                            Content="Low-End пресет" Command="{Binding ApplyLowEndPresetCommand}" />
+                                    <Button Grid.Column="4" Classes="glass-btn" FontSize="12" Padding="11,6"
+                                            Foreground="#34D399" Content="Авто под ПК" Command="{Binding AutoTuneForHardwareCommand}" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- ==================== TAB 3: DOWNLOADS & CACHE ==================== -->
+                <Border Classes="glass-card" Padding="22,20" IsVisible="{Binding IsTabDownloads}">
+                    <StackPanel Spacing="18">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="СЕТЬ И ХРАНИЛИЩЕ" Classes="eyebrow" />
+                            <TextBlock Text="{Binding Loc.SettingsDownloads}" Classes="h2" FontSize="17" />
+                            <TextBlock Text="{Binding Loc.SettingsDownloadsSub}" Classes="caption" />
+                        </StackPanel>
+
+                        <Separator Background="{DynamicResource ThemeDividerBrush}" Height="1" />
+
+                        <Grid ColumnDefinitions="*,24,*">
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Макс. потоков загрузки" FontWeight="Medium" />
+                                    <TextBlock Grid.Column="1" Text="{Binding MaxConcurrentDownloads}"
+                                               FontFamily="{DynamicResource ThemeMonoFont}"
+                                               Foreground="{DynamicResource ThemeAccentSecondaryBrush}" FontWeight="Bold" />
+                                </Grid>
+                                <Slider Classes="dl-slider" Minimum="1" Maximum="32" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Value="{Binding MaxConcurrentDownloads}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Text="Зеркало загрузок" FontWeight="Medium" />
+                                <ComboBox Classes="dl-combo" HorizontalAlignment="Stretch"
+                                          ItemsSource="{Binding MirrorOptions}" SelectedItem="{Binding SelectedMirror}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Classes="glass-subcard" Padding="14,12">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding CacheSizeDisplay, StringFormat='Размер кэша: {0}'}" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                    <TextBlock Text="{Binding CachePathDisplay}" Classes="mono-meta" FontSize="11" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="glass-btn"
+                                        Content="{Binding Loc.ClearCache}"
+                                        Command="{Binding ClearCacheCommand}" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- ==================== TAB 4: LAUNCHER & UPDATES ==================== -->
+                <Border Classes="glass-card" Padding="22,20" IsVisible="{Binding IsTabLauncher}">
+                    <StackPanel Spacing="16">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="СИСТЕМА И ОБНОВЛЕНИЯ" Classes="eyebrow" />
+                            <TextBlock Text="{Binding Loc.SettingsLauncher}" Classes="h2" FontSize="17" />
+                            <TextBlock Text="{Binding Loc.SettingsLauncherSub}" Classes="caption" />
+                        </StackPanel>
+
+                        <Separator Background="{DynamicResource ThemeDividerBrush}" Height="1" />
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="Автозапуск вместе с системой" VerticalAlignment="Center" />
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoStartWithOs}" OnContent="Вкл" OffContent="Выкл" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="Автопроверка обновлений лаунчера" VerticalAlignment="Center" />
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoCheckUpdates}" OnContent="Вкл" OffContent="Выкл" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="Скрывать лаунчер после запуска игры" VerticalAlignment="Center" />
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding CloseLauncherOnGameStart}" OnContent="Вкл" OffContent="Выкл" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="Сворачивать в системный трей" VerticalAlignment="Center" />
+                                <TextBlock Text="При сворачивании убирает окно в область уведомлений (0% нагрузки)" Classes="caption" />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding MinimizeToTray}" OnContent="Вкл" OffContent="Выкл" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="Встроенный скин-движок (Vanilla + Моды)" FontWeight="Medium" />
+                                <TextBlock Text="Автоматическая подмена скинов через локальный сервер при запуске игры" Classes="caption" />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding EnableSkinInjection}" OnContent="Вкл" OffContent="Выкл" />
+                        </Grid>
+
+                        <Separator Background="{DynamicResource ThemeDividerBrush}" Height="1" />
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="CurseForge API Key (опционально для поиска CurseForge)" Classes="caption" />
+                            <TextBox Classes="dl-input" Watermark="Оставьте пустым для использования Modrinth" PasswordChar="•"
+                                     Text="{Binding CurseForgeApiKey}" />
+                        </StackPanel>
+
+                        <WrapPanel Orientation="Horizontal">
+                            <Button Classes="glass-btn" Margin="0,0,8,8" Content="Мастер настройки" Command="{Binding OpenOnboardingWizardCommand}" />
+                            <Button Classes="glass-btn" Margin="0,0,8,8" Content="{Binding Loc.OpenLogsFolder}" Command="{Binding OpenLogsFolderCommand}" />
+                            <Button Classes="glass-btn" Margin="0,0,8,8" Content="Проверить обновления" IsEnabled="{Binding !IsCheckingUpdates}" Command="{Binding CheckUpdatesCommand}" />
+                            <Button Classes="glass-btn" Margin="0,0,8,8" Content="Релизы GitHub ↗" Command="{Binding OpenReleasePageCommand}" />
+                            <Button Classes="ghost-btn" Margin="0,0,0,8" Foreground="#FB7185"
+                                    Content="{Binding Loc.ResetDefaults}"
+                                    Command="{Binding ResetDefaultsCommand}" />
+                        </WrapPanel>
+
+                        <Border Classes="glass-subcard"
+                                Padding="14,11"
+                                IsVisible="{Binding UpdateStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="{Binding UpdateStatusText}"
+                                           FontSize="12.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                                <ProgressBar Classes="dl-progress"
+                                             Height="4"
+                                             Minimum="0"
+                                             Maximum="100"
+                                             Value="{Binding UpdateDownloadProgress}"
+                                             IsVisible="{Binding IsDownloadingUpdate}" />
+                                <Button Classes="play-cta"
+                                        Height="36"
+                                        MinWidth="0"
+                                        HorizontalAlignment="Left"
+                                        Padding="16,0"
+                                        FontSize="12.5"
+                                        Content="Скачать и установить обновление"
+                                        IsVisible="{Binding IsUpdateAvailable}"
+                                        IsEnabled="{Binding !IsDownloadingUpdate}"
+                                        Command="{Binding InstallUpdateCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- ==================== TAB 5: ABOUT ==================== -->
+                <Border Classes="bezel-outer" IsVisible="{Binding IsTabAbout}">
+                    <Border Classes="bezel-inner" Padding="24">
+                        <Grid ColumnDefinitions="Auto,22,*">
+                            <Panel Grid.Column="0" Width="92" Height="92" VerticalAlignment="Top">
+                                <Border CornerRadius="22" BoxShadow="0 10 30 0 #48000000" />
+                                <controls:OrbitalLogoControl Width="92" Height="92" />
+                            </Panel>
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Text="DL LAUNCHER v3.2 • SPATIAL STUDIO" Classes="eyebrow" />
+                                <TextBlock Text="{Binding AppVersion}" Classes="h1" FontSize="20" />
+                                <TextBlock Text="{Binding AuthorCredit}" FontSize="13.5" Foreground="{DynamicResource ThemeAccentSecondaryBrush}" FontWeight="SemiBold" />
+                                <TextBlock Text="Чистая кроссплатформенная архитектура на C# (.NET 8) + Avalonia UI + CommunityToolkit.Mvvm. Спроектировано с фокусом на скорость, атмосферу и современную эстетику."
+                                           Classes="caption"
+                                           TextWrapping="Wrap" />
+                                <Border Classes="glass-subcard" Padding="12,9" Margin="0,6,0,0">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="{Binding ConfigPathDisplay, StringFormat='Конфиг: {0}'}"
+                                                   Classes="mono-meta" FontSize="11" TextWrapping="Wrap" />
+                                        <TextBlock Text="Лицензии компонентов: Avalonia UI (MIT) • CommunityToolkit.Mvvm (MIT) • Mojang / Fabric / Quilt / Forge / NeoForge APIs"
+                                                   Classes="caption" FontSize="11" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </Grid>
                     </Border>
+                </Border>
 
-                    <!-- Saved Accounts List (Type badge, Username, UUID, Authlib URL, Actions) -->
-                    <ItemsControl ItemsSource="{Binding Accounts}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="models:AccountProfile">
-                                <Border Classes="glass-subcard" Margin="0,0,0,8">
-                                    <Grid ColumnDefinitions="Auto,12,*,Auto,8,Auto,8,Auto,8,Auto">
-                                        <Border Grid.Column="0" Width="38" Height="38" CornerRadius="19"
-                                                Background="{DynamicResource ThemePlayGradientBrush}">
-                                            <TextBlock Text="{Binding AvatarInitials}" FontWeight="ExtraBold"
-                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Border>
-
-                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <TextBlock Text="{Binding Username}" FontWeight="Bold" FontSize="14" />
-                                                <Border CornerRadius="999" Padding="8,1" Background="#22FFFFFF">
-                                                    <TextBlock Text="{Binding TypeDisplayName}"
-                                                               FontSize="10.5"
-                                                               FontWeight="Bold"
-                                                               Foreground="{Binding Type, Converter={x:Static conv:LauncherConverters.AccountTypeToBrush}}" />
-                                                </Border>
-                                                <Border Classes="badge" Padding="7,1" IsVisible="{Binding IsPrimary}">
-                                                    <TextBlock Text="Основной" FontSize="10.5" Foreground="#4ADE80" />
-                                                </Border>
-                                            </StackPanel>
-                                            <TextBlock Text="{Binding Uuid, StringFormat='UUID: {0}'}" FontSize="11" Foreground="#7A84A3" />
-                                            <TextBlock Text="{Binding AuthServerUrl}"
-                                                       FontSize="10.5"
-                                                       Foreground="#8A93B0"
-                                                       IsVisible="{Binding AuthServerUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                        </StackPanel>
-
-                                        <Button Grid.Column="3" Classes="glass-btn" FontSize="12" Foreground="#38E1FF"
-                                                Content="Скин"
-                                                Command="{Binding #SettingsRoot.((vm:SettingsViewModel)DataContext).OpenSkinManagerForAccountCommand}"
-                                                CommandParameter="{Binding}" />
-
-                                        <Button Grid.Column="5" Classes="glass-btn" FontSize="12"
-                                                Content="Токен"
-                                                ToolTip.Tip="Проверить или обновить токен сессии"
-                                                Command="{Binding #SettingsRoot.((vm:SettingsViewModel)DataContext).RefreshAccountSessionCommand}"
-                                                CommandParameter="{Binding}" />
-
-                                        <Button Grid.Column="7" Classes="glass-btn" FontSize="12"
-                                                IsVisible="{Binding !IsPrimary}"
-                                                Content="{Binding #SettingsRoot.((vm:SettingsViewModel)DataContext).Loc.MakePrimary}"
-                                                Command="{Binding #SettingsRoot.((vm:SettingsViewModel)DataContext).SetPrimaryAccountCommand}"
-                                                CommandParameter="{Binding}" />
-
-                                        <Button Grid.Column="9" Classes="glass-btn" FontSize="12" Foreground="#FF5C7A"
-                                                Content="{Binding #SettingsRoot.((vm:SettingsViewModel)DataContext).Loc.Delete}"
-                                                Command="{Binding #SettingsRoot.((vm:SettingsViewModel)DataContext).DeleteAccountCommand}"
-                                                CommandParameter="{Binding}" />
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Border>
-
-            <!-- 5. LAUNCHER CARD -->
-            <Border Classes="glass-card" Padding="22">
-                <StackPanel Spacing="14">
-                    <StackPanel Spacing="3">
-                        <TextBlock Text="{Binding Loc.SettingsLauncher}" Classes="h2" />
-                        <TextBlock Text="{Binding Loc.SettingsLauncherSub}" Classes="caption" />
-                    </StackPanel>
-
-                    <Separator Background="#1EFFFFFF" Height="1" />
-
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="Автозапуск вместе с системой" VerticalAlignment="Center" />
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoStartWithOs}" OnContent="Вкл" OffContent="Выкл" />
-                    </Grid>
-
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="Автопроверка обновлений лаунчера" VerticalAlignment="Center" />
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoCheckUpdates}" OnContent="Вкл" OffContent="Выкл" />
-                    </Grid>
-
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="Скрывать лаунчер после запуска игры" VerticalAlignment="Center" />
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding CloseLauncherOnGameStart}" OnContent="Вкл" OffContent="Выкл" />
-                    </Grid>
-
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel>
-                            <TextBlock Text="Сворачивать в системный трей" VerticalAlignment="Center" />
-                            <TextBlock Text="При сворачивании убирает окно в область уведомлений возле часов (0% нагрузки)" Classes="caption" />
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding MinimizeToTray}" OnContent="Вкл" OffContent="Выкл" />
-                    </Grid>
-
-                    <StackPanel Spacing="5">
-                        <TextBlock Text="CurseForge API Key (опционально для поиска CurseForge)" FontSize="12.5" Foreground="#8A93B0" />
-                        <TextBox Classes="dl-input" Watermark="Оставьте пустым для использования Modrinth" PasswordChar="•"
-                                 Text="{Binding CurseForgeApiKey}" />
-                    </StackPanel>
-
-                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
-                        <Button Classes="glass-btn" Content="{Binding Loc.OpenLogsFolder}" Command="{Binding OpenLogsFolderCommand}" />
-                        <Button Classes="glass-btn" Content="Проверить обновления" IsEnabled="{Binding !IsCheckingUpdates}" Command="{Binding CheckUpdatesCommand}" />
-                        <Button Classes="glass-btn" Content="Релизы GitHub ↗" Command="{Binding OpenReleasePageCommand}" />
-                        <Button Classes="glass-btn" Foreground="#FF5C7A"
-                                Content="{Binding Loc.ResetDefaults}"
-                                Command="{Binding ResetDefaultsCommand}" />
-                    </StackPanel>
-
-                    <Border Classes="glass-subcard"
-                            Padding="12,10"
-                            CornerRadius="12"
-                            IsVisible="{Binding UpdateStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="{Binding UpdateStatusText}"
-                                       FontSize="12.5"
-                                       FontWeight="SemiBold"
-                                       Foreground="#67E8F9"
-                                       TextWrapping="Wrap" />
-                            <ProgressBar Classes="dl-progress"
-                                         Height="4"
-                                         Minimum="0"
-                                         Maximum="100"
-                                         Value="{Binding UpdateDownloadProgress}"
-                                         IsVisible="{Binding IsDownloadingUpdate}" />
-                            <Button Classes="play-cta"
-                                    Height="36"
-                                    MinWidth="0"
-                                    HorizontalAlignment="Left"
-                                    Padding="16,0"
-                                    FontSize="12.5"
-                                    Content="Скачать и установить обновление"
-                                    IsVisible="{Binding IsUpdateAvailable}"
-                                    IsEnabled="{Binding !IsDownloadingUpdate}"
-                                    Command="{Binding InstallUpdateCommand}" />
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </Border>
-
-            <!-- 6. ABOUT CARD -->
-            <Border Classes="glass-card" Padding="22">
-                <Grid ColumnDefinitions="Auto,18,*">
-                    <controls:OrbitalLogoControl Grid.Column="0" Width="74" Height="74" VerticalAlignment="Top" />
-                    <StackPanel Grid.Column="2" Spacing="5">
-                        <TextBlock Text="{Binding AppVersion}" FontSize="18" FontWeight="Bold" />
-                        <TextBlock Text="{Binding AuthorCredit}" FontSize="13.5" Foreground="#38E1FF" FontWeight="SemiBold" />
-                        <TextBlock Text="Чистая кроссплатформенная архитектура на C# (.NET 8) + Avalonia UI + CommunityToolkit.Mvvm. Вдохновлено лучшими открытыми практиками PrismLauncher (LGPL) и HMCL (GPL) без копирования проприетарного кода."
-                                   Classes="caption"
-                                   TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding ConfigPathDisplay, StringFormat='Конфиг: {0}'}"
-                                   FontSize="11.5"
-                                   Foreground="#6E7896"
-                                   Margin="0,6,0,0" />
-                        <TextBlock Text="Лицензии компонентов: Avalonia UI (MIT) • CommunityToolkit.Mvvm (MIT) • Mojang / Fabric / Quilt / Forge / NeoForge APIs"
-                                   FontSize="11.5"
-                                   Foreground="#6E7896"
-                                   TextWrapping="Wrap" />
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-        </StackPanel>
-    </ScrollViewer>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

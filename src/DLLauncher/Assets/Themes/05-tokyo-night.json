@@ -1,0 +1,45 @@
+{
+    "schemaVersion":  1,
+    "id":  "tokyo-night",
+    "name":  "Tokyo Night • Ночной Токио",
+    "nameEn":  "Tokyo Night",
+    "author":  "DL Studio",
+    "version":  "3.2.0",
+    "description":  "Ночной мегаполис с индиговым свечением",
+    "isLight":  false,
+    "baseAtmosphere":  "TokyoNight",
+    "colors":  {
+                   "bgTop":  "#0E101A",
+                   "bgBottom":  "#181B2C",
+                   "surface":  "#171A29",
+                   "accentPrimary":  "#4F7AE8",
+                   "accentSecondary":  "#7AA2F7",
+                   "textPrimary":  "#F8FAFC",
+                   "textSecondary":  "#94A3B8",
+                   "textMuted":  "#64748B",
+                   "border":  "#1AFFFFFF",
+                   "nebulaPrimary":  "#7AA2F7",
+                   "nebulaSecondary":  "#BB9AF7",
+                   "particlePrimary":  "#C0CAF5",
+                   "particleSecondary":  "#7AA2F7",
+                   "stateHover":  "#14FFFFFF",
+                   "stateActive":  "#4F7AE8",
+                   "stateDisabled":  "#55475569"
+               },
+    "typography":  {
+                       "fontPreset":  "Manrope",
+                       "scale":  1
+                   },
+    "shape":  {
+                  "cardRadius":  16,
+                  "controlRadius":  10,
+                  "dockRadius":  22
+              },
+    "effects":  {
+                    "shadowIntensity":  1,
+                    "cardOpacity":  0.85,
+                    "animationsEnabled":  true,
+                    "animationSpeed":  1,
+                    "iconStyle":  "filled"
+                }
+}

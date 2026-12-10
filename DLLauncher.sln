@@ -4,6 +4,8 @@ VisualStudioVersion = 17.10.35027.167
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DLLauncher", "src\DLLauncher\DLLauncher.csproj", "{7B5CFF01-38E1-4D1A-9A0B-0E1A151A2E01}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DLLauncher.Tests", "tests\DLLauncher.Tests\DLLauncher.Tests.csproj", "{8C6DFF02-49F2-4E2B-8B1C-1F2B262B3F02}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -14,6 +16,10 @@ Global
 		{7B5CFF01-38E1-4D1A-9A0B-0E1A151A2E01}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{7B5CFF01-38E1-4D1A-9A0B-0E1A151A2E01}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{7B5CFF01-38E1-4D1A-9A0B-0E1A151A2E01}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8C6DFF02-49F2-4E2B-8B1C-1F2B262B3F02}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8C6DFF02-49F2-4E2B-8B1C-1F2B262B3F02}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8C6DFF02-49F2-4E2B-8B1C-1F2B262B3F02}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8C6DFF02-49F2-4E2B-8B1C-1F2B262B3F02}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

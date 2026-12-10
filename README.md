@@ -1,82 +1,138 @@
 <p align="center">
-  <img src="assets/branding/dl-logo-512.png" alt="DL Launcher Logo" width="120" />
+  <img src="assets/screenshots/promo-hero-banner.png" alt="DL Launcher v3.2 Showcase" width="100%" />
 </p>
 
-<h1 align="center">DL Launcher v2.0</h1>
+<h1 align="center">DL Launcher v3.2</h1>
 
 <p align="center">
-  <b>Минималистичный, сверхбыстрый лаунчер Minecraft нового поколения</b><br/>
-  Zero-Lag архитектура • 100% процедурный 3D-рендер скинов • Единый хаб контента • 16 модульных тем
+  <b>Современный, лёгкий и атмосферный лаунчер Minecraft на .NET 8 + Avalonia</b><br/>
+  16 живых тем + Live-редактор кастомных тем • 3D-гардероб скинов • 7 загрузчиков • Modrinth &amp; CurseForge • 22 МБ
 </p>
 
 <p align="center">
   <a href="https://github.com/dimaladno/DLLauncher/releases/latest">
-    <img src="https://img.shields.io/github/v/release/dimaladno/DLLauncher?style=flat-square&color=3B82F6&label=Release" alt="Latest Release" />
+    <img src="https://img.shields.io/github/v/release/dimaladno/DLLauncher?style=flat-square&color=14B8A6&label=Release" alt="Latest Release" />
   </a>
-  <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-1E293B?style=flat-square" alt="Platforms" />
-  <img src="https://img.shields.io/badge/.NET-8.0%20Avalonia-2563EB?style=flat-square" alt="Tech" />
+  <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-0F172A?style=flat-square" alt="Platforms" />
+  <img src="https://img.shields.io/badge/.NET-8.0%20%2B%20Avalonia%2011-2563EB?style=flat-square" alt="Tech" />
+  <img src="https://img.shields.io/badge/Themes-16%20Built--in%20%2B%20Custom%20JSON-EC4899?style=flat-square" alt="Themes" />
+  <img src="https://img.shields.io/badge/Tests-25%2F25%20Passing-10B981?style=flat-square" alt="Tests" />
 </p>
 
 ---
 
-## Что нового в v2.0
+## 16 живых атмосферных тем + свой редактор тем
 
-* **Новый минималистичный UI (Linear / Raycast / Prism)** — глубокий обсидианово-тёмный интерфейс (`Midnight` по умолчанию), тонкие `1px` границы, сворачиваемый сайдбар (`5` чётких вкладок: *Играть, Контент, Скины, Аккаунты, Настройки*) и компактный индикатор ОЗУ.
-* **Безупречный 3D-рендер скина + плащ** — полностью непрозрачное тело (`transparent: false`), попиксельный второй слой, автоопределение **Slim (3px) / Classic (4px)**, студийный пьедестал, пресеты камеры (`Спереди` / `Сзади` / `360°`) и зум колесом мыши.
-* **Единый хаб «Контент»** — Моды, Ресурс-паки, Шейдеры, Сборки и Датапаки с поиском по **Modrinth** и **CurseForge**, установкой оптимизации **«Слабый ПК (FPS)»** в 1 клик, Drag & Drop локальных `.jar`/`.zip` и экспортом/импортом сборок `.dlpack`.
-* **16 модульных тем + режим для слабых ПК** — `Midnight`, `Nord`, `Dracula`, `Catppuccin`, `TokyoNight`, `Light`, а также атмосферные темы (`Winter`, `Christmas`, `Aurora`, `Ocean`, `Sakura` и др.). Автоматическая пауза 3D и частиц при скрытии/сворачивании окна.
-* **Setup Wizard v2.0** — компактный 5-шаговый установщик с выбором стартовой темы, умным импортом `.minecraft` / TLauncher / Prism, проверкой SHA-256 и привязкой `.dlpack`.
-* **4 типа аккаунтов** — Offline, Microsoft (Device Code OAuth), Ely.by и кастомный Authlib-Injector с изоляцией скин-серверов.
+Каждая тема в **DL Launcher** — это не просто смена цвета кнопок, а свой живой мир: объёмный свет, анимированные ленты северного сияния (`Aurora`), неоновая перспективная сетка (`Cyber Night`), падающие лепестки сакуры с боке (`Sakura`), лесные лучи и светлячки (`Forest`), подводные каустики и пузырьки (`Ocean`), звёздное небо с метеорами (`Midnight`) и чистый дневной `Light`.
+
+<p align="center">
+  <img src="assets/screenshots/promo-themes-grid.png" alt="DL Launcher 16 Themes" width="100%" />
+</p>
+
+<details>
+<summary><b>Посмотреть ещё темы (Ocean, Midnight, Light)</b></summary>
+<br/>
+<table>
+  <tr>
+    <td><img src="assets/screenshots/theme-ocean.png" alt="Ocean Theme" /></td>
+    <td><img src="assets/screenshots/theme-midnight.png" alt="Midnight Theme" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Ocean</b> — подводные лучи и пузырьки</sub></td>
+    <td align="center"><sub><b>Midnight</b> — звёздное небо и метеоры</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="assets/screenshots/theme-light.png" alt="Light Theme" width="75%" /><br/><sub><b>Light</b> — чистый алебастр и светлый студийный пьедестал</sub></td>
+  </tr>
+</table>
+</details>
+
+---
+
+## Ключевые возможности
+
+### Главный экран и быстрый поиск версий
+* **Минимализм без визуального шума** — плавающий левый док, одна карточка запуска и живой 3D-персонаж на голографическом пьедестале.
+* **Новый Version Picker** — мгновенный поиск по версиям, 4 фильтра (`Релизы / Снапшоты / Старые / Все`), индикаторы локально установленных версий и управление с клавиатуры (`Enter`, `Esc`, `↓`).
+* **Палитра команд `Ctrl+K`** — быстрое переключение профилей, тем, разделов и запуск игры с клавиатуры (`Ctrl+Enter` / `F5`, `Ctrl+1..6`, `Ctrl+,`).
+* **7 загрузчиков из коробки** — `Vanilla`, `Fabric`, `Forge`, `NeoForge`, `OptiFine`, `Quilt` и связка `Forge + OptiFine`.
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/screenshots/feature-version-picker.png" alt="Version Picker" /></td>
+    <td width="50%"><img src="assets/screenshots/feature-command-palette.png" alt="Command Palette Ctrl+K" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Поисковый Version Picker с фильтрами</sub></td>
+    <td align="center"><sub>Палитра быстрого поиска и команд (Ctrl+K)</sub></td>
+  </tr>
+</table>
+
+### Единый хаб контента и 3D-гардероб скинов
+* **Modrinth + CurseForge в одном окне** — моды, ресурс-паки, шейдеры, датапаки и готовые сборки.
+* **FPS Boost в 1 клик** — автоустановка оптимизационного набора (`Sodium`, `Lithium`, `FerriteCore`, `Entity Culling`) + экспорт/импорт сборок `.dlpack`.
+* **3D-рендер скинов и плащей** — автоопределение `Slim (3px)` / `Classic (4px)`, вращение мышью, пресеты камеры, импорт по нику (Mojang / Ely.by) и Drag & Drop `.png`.
+* **4 типа аккаунтов** — `Offline`, `Microsoft` (Device Code OAuth), `Ely.by` и кастомный `Authlib-Injector`.
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/screenshots/feature-mods.png" alt="Mods Hub" /></td>
+    <td width="50%"><img src="assets/screenshots/feature-skins.png" alt="3D Skins Wardrobe" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Хаб модов, шейдеров и сборок (Modrinth + CurseForge)</sub></td>
+    <td align="center"><sub>3D-гардероб скинов и плащей</sub></td>
+  </tr>
+</table>
+
+### Студия тем, кастомные темы от игроков и Setup-мастер
+* **Свои JSON-темы** — кладите `.dltheme.json` в папку `data/themes/`, перетаскивайте файл в окно лаунчера или собирайте тему прямо во встроенном **Live-редакторе** с мгновенным предпросмотром.
+* **Безопасная валидация** — проверка схемы, защита от битых/огромных файлов (`≤ 64 КБ`), автоматический фолбэк на базовую тему при ошибке.
+* **Мастер первоначальной настройки (Setup / Onboarding)** — красивый 4-шаговый запуск с живым выбором темы, папки игры, RAM и первого профиля (можно вызвать в любой момент флагом `--setup`).
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/screenshots/feature-theme-studio.png" alt="Theme Studio" /></td>
+    <td width="50%"><img src="assets/screenshots/feature-onboarding.png" alt="Onboarding Setup" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Студия тем, импорт/экспорт и Live-редактор</sub></td>
+    <td align="center"><sub>4-шаговый мастер первоначальной настройки (Setup)</sub></td>
+  </tr>
+</table>
 
 ---
 
 ## Установка
 
 ### Windows (рекомендуется)
-Скачайте **`DL-Launcher-Setup.exe`** со страницы [Releases](https://github.com/dimaladno/DLLauncher/releases/latest) и запустите мастер установки:
-* Установщик сам распакует единственный компактный `DLLauncher.exe`, предложит стартовую тему, профиль ПК и импорт существующих миров/профилей `.minecraft`.
+1. Скачайте **`DL-Launcher-Setup.exe`** со страницы [Releases](https://github.com/dimaladno/DLLauncher/releases/latest).
+2. Запустите мастер установки — он создаст **идеально чистую папку всего из 3 элементов** (`DLLauncher.exe`, `data/`, `game/`), без свалки файлов в корне, и при обновлении сохранит все ваши миры, моды и аккаунты.
 
----
+<p align="center">
+  <img src="assets/screenshots/feature-windows-setup.png" alt="DL Launcher Windows Setup v3.2" width="76%" />
+</p>
 
-### Linux (Ubuntu, Debian, Mint, Fedora, openSUSE, Arch, SteamOS)
+> **Если Windows SmartScreen показывает предупреждение «Система защитила ваш компьютер»:** это стандартно для бесплатных Open Source приложений без платного EV-сертификата. Нажмите **«Подробнее» → «Выполнить в любом случае»** (или проверьте исходный код и соберите лаунчер сами ниже).
 
-Скачайте нужный пакет из [Releases](https://github.com/dimaladno/DLLauncher/releases/latest) или выполните команды для вашего дистрибутива:
-
-#### Ubuntu / Debian / Linux Mint / Pop!_OS (`.deb`)
+### Linux (`.deb` / `.rpm` / `.AppImage`)
 ```bash
+# Ubuntu / Debian / Mint
 curl -fsSL -o dl-launcher_amd64.deb \
-  https://github.com/dimaladno/DLLauncher/releases/latest/download/dl-launcher_2.0.0_amd64.deb
+  https://github.com/dimaladno/DLLauncher/releases/latest/download/dl-launcher_amd64.deb
 sudo apt update && sudo apt install -y ./dl-launcher_amd64.deb
 dl-launcher
-```
 
-#### Fedora / RHEL / openSUSE (`.rpm`)
-```bash
-curl -fsSL -o dl-launcher.rpm \
-  https://github.com/dimaladno/DLLauncher/releases/latest/download/dl-launcher-2.0.0-1.x86_64.rpm
-sudo dnf install -y ./dl-launcher.rpm
-# Для openSUSE вместо dnf используйте: sudo zypper install -y ./dl-launcher.rpm
-dl-launcher
-```
-
-#### Любой Linux / Arch / Manjaro / SteamOS (`.AppImage`)
-```bash
+# Любой Linux (AppImage)
 curl -fsSL -o DL-Launcher-x86_64.AppImage \
   https://github.com/dimaladno/DLLauncher/releases/latest/download/DL-Launcher-x86_64.AppImage
 chmod +x DL-Launcher-x86_64.AppImage
 ./DL-Launcher-x86_64.AppImage
 ```
-> *Примечание: если на Ubuntu 24.04 AppImage просит FUSE, установите `sudo apt install -y libfuse2` или запускайте с флагом `--appimage-extract-and-run`.*
-
----
 
 ### macOS (Apple Silicon & Intel)
-
-1. Скачайте образ для вашего Mac со страницы [Releases](https://github.com/dimaladno/DLLauncher/releases/latest):
-   * **`DL-Launcher-macOS-arm64.dmg`** — для Apple Silicon (M1 / M2 / M3 / M4)
-   * **`DL-Launcher-macOS-x64.dmg`** — для Intel Mac
-2. Откройте `.dmg` и перетащите **DL Launcher.app** в папку **Applications (Программы)**.
-3. Если macOS Gatekeeper показывает предупреждение о неподписанном разработчике, выполните в Терминале одну команду:
+1. Скачайте `.dmg` под ваш процессор (`arm64` / `x64`) со страницы [Releases](https://github.com/dimaladno/DLLauncher/releases/latest).
+2. Перетащите **DL Launcher.app** в **Applications**, при необходимости снимите карантин:
 ```bash
 xattr -cr "/Applications/DL Launcher.app"
 open "/Applications/DL Launcher.app"
@@ -84,16 +140,53 @@ open "/Applications/DL Launcher.app"
 
 ---
 
-## Сборка из исходников
+## Создание своей темы (`.dltheme.json`)
+
+Откройте **Настройки → Оформление → «+ Создать / Редактор»**, чтобы собрать тему визуально и экспортировать её в один `.dltheme.json` файл, либо положите JSON-файл в `data/themes/`:
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "neon-mint",
+  "nameRu": "Неон-мята",
+  "nameEn": "Neon Mint",
+  "author": "your_nick",
+  "baseTheme": "Aurora",
+  "isLight": false,
+  "colors": {
+    "backgroundTop": "#061317",
+    "backgroundBottom": "#0A1E24",
+    "surfaceCard": "#0D242B",
+    "accentPrimary": "#10B981",
+    "accentSecondary": "#5EEAD4",
+    "nebulaPrimary": "#14B8A6",
+    "nebulaSecondary": "#38BDF8"
+  },
+  "typography": { "fontPreset": "Manrope" },
+  "shape": { "cardRadius": 16, "controlRadius": 10, "dockRadius": 22 },
+  "effects": { "cardOpacity": 0.86, "shadowIntensity": 1.0, "animationSpeed": 1.0 }
+}
+```
+
+---
+
+## Сборка и тесты из исходников
 
 Требуется [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0):
 
-```bash
+```powershell
 git clone https://github.com/dimaladno/DLLauncher.git
 cd DLLauncher
-dotnet publish src/DLLauncher/DLLauncher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:PublishTrimmed=true -o ./publish
+
+# Сборка со строгой проверкой предупреждений и запуск всех 25 тестов
+dotnet test DLLauncher.sln -c Release -p:TreatWarningsAsErrors=true
+
+# Публикация единого компактного Release-файла для Windows x64
+dotnet publish src/DLLauncher/DLLauncher.csproj -c Release -r win-x64 `
+  --self-contained true -p:PublishSingleFile=true -p:PublishTrimmed=true `
+  -p:EnableCompressionInSingleFile=true -o ./publish_win
 ```
 
 <p align="center">
-  Made by <b>dimaladno</b>
+  Сделано с душой для игроков Minecraft — <b>dimaladno</b>
 </p>

@@ -19,6 +19,9 @@ namespace DLLauncher.Setup
 {
     internal static class SetupProgram
     {
+        [DllImport("shell32.dll")]
+        internal static extern void SHChangeNotify(int wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);
+
         [STAThread]
         private static void Main(string[] args)
         {
@@ -37,7 +40,7 @@ namespace DLLauncher.Setup
         private static void RunUninstall()
         {
             var confirm = MessageBox.Show(
-                "Удалить DL Launcher с этого компьютера?\n(Ваши миры saves/ и моды mods/ останутся нетронутыми.)",
+                "Удалить DL Launcher с этого компьютера?\n(Ваши миры game\\saves\\ и моды game\\mods\\ останутся нетронутыми.)",
                 "Удаление DL Launcher",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question);
@@ -48,7 +51,7 @@ namespace DLLauncher.Setup
             {
                 foreach (var p in Process.GetProcessesByName("DLLauncher"))
                 {
-                    try { p.Kill(); } catch { }
+                    try { p.Kill(); p.WaitForExit(1500); } catch { }
                 }
 
                 var desktopLink = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "DL Launcher.lnk");
@@ -69,12 +72,13 @@ namespace DLLauncher.Setup
                 catch { }
 
                 if (string.IsNullOrWhiteSpace(installDir))
-                    installDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DLLauncher");
+                    installDir = @"C:\Games\DLLauncher";
 
                 var launcherExe = Path.Combine(installDir, "DLLauncher.exe");
                 if (File.Exists(launcherExe)) File.Delete(launcherExe);
 
-                MessageBox.Show("DL Launcher успешно удалён.", "DL Launcher", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
+                MessageBox.Show("DL Launcher успешно удалён.\nМиры и моды сохранены в папке game\\.", "DL Launcher", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
@@ -87,7 +91,9 @@ namespace DLLauncher.Setup
     {
         public string Key;
         public string Name;
-        public string BgHex;
+        public string Subtitle;
+        public string BgTopHex;
+        public string BgBotHex;
         public string CardHex;
         public string AccentHex;
         public string AccentLightHex;
@@ -95,17 +101,18 @@ namespace DLLauncher.Setup
         public string MutedHex;
         public bool IsLight;
 
-        public Color BgColor { get { return ColorTranslator.FromHtml(BgHex); } }
+        public Color BgTopColor { get { return ColorTranslator.FromHtml(BgTopHex); } }
+        public Color BgBotColor { get { return ColorTranslator.FromHtml(BgBotHex); } }
         public Color CardColor { get { return ColorTranslator.FromHtml(CardHex); } }
         public Color AccentColor { get { return ColorTranslator.FromHtml(AccentHex); } }
         public Color AccentLightColor { get { return ColorTranslator.FromHtml(AccentLightHex); } }
         public Color TextColor { get { return ColorTranslator.FromHtml(TextHex); } }
         public Color MutedColor { get { return ColorTranslator.FromHtml(MutedHex); } }
 
-        public WizardThemeDef(string key, string name, string bg, string card, string acc, string accL, string txt, string muted, bool light)
+        public WizardThemeDef(string key, string name, string sub, string bgTop, string bgBot, string card, string acc, string accL, string txt, string muted, bool light)
         {
-            Key = key; Name = name; BgHex = bg; CardHex = card; AccentHex = acc;
-            AccentLightHex = accL; TextHex = txt; MutedHex = muted; IsLight = light;
+            Key = key; Name = name; Subtitle = sub; BgTopHex = bgTop; BgBotHex = bgBot;
+            CardHex = card; AccentHex = acc; AccentLightHex = accL; TextHex = txt; MutedHex = muted; IsLight = light;
         }
     }
 
@@ -199,24 +206,41 @@ namespace DLLauncher.Setup
             p.CloseFigure();
             return p;
         }
+
+        public static void DrawSoftGlow(Graphics g, float cx, float cy, float rx, float ry, Color col, int alpha)
+        {
+            if (alpha <= 2) return;
+            using (var gp = new GraphicsPath())
+            {
+                gp.AddEllipse(cx - rx, cy - ry, rx * 2f, ry * 2f);
+                using (var pgb = new PathGradientBrush(gp))
+                {
+                    pgb.CenterColor = Color.FromArgb(alpha, col.R, col.G, col.B);
+                    pgb.SurroundColors = new[] { Color.FromArgb(0, col.R, col.G, col.B) };
+                    g.FillPath(pgb, gp);
+                }
+            }
+        }
     }
 
     internal sealed class FlatButton : Control
     {
         private bool _hover;
         private bool _pressed;
-        private bool _primary;
-        private Color _accent = Color.FromArgb(59, 130, 246);
-        private Color _accentLight = Color.FromArgb(96, 165, 250);
-        private Color _cardBg = Color.FromArgb(20, 26, 40);
+        private readonly bool _primary;
+        private readonly bool _dangerHover;
+        private Color _accent = Color.FromArgb(13, 148, 136);
+        private Color _accentLight = Color.FromArgb(94, 234, 212);
+        private Color _cardBg = Color.FromArgb(17, 27, 38);
         private Color _textCol = Color.FromArgb(241, 245, 249);
-        private Color _borderCol = Color.FromArgb(28, 255, 255, 255);
+        private Color _borderCol = Color.FromArgb(34, 255, 255, 255);
         private readonly Font _font;
 
-        public FlatButton(string text, bool primary)
+        public FlatButton(string text, bool primary, bool dangerHover = false)
         {
             Text = text;
             _primary = primary;
+            _dangerHover = dangerHover;
             _font = Gdi.MakeFont(9.5f, FontStyle.Bold);
             Cursor = Cursors.Hand;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.SupportsTransparentBackColor, true);
@@ -229,7 +253,7 @@ namespace DLLauncher.Setup
             _accentLight = t.AccentLightColor;
             _cardBg = t.CardColor;
             _textCol = t.TextColor;
-            _borderCol = t.IsLight ? Color.FromArgb(35, 15, 23, 42) : Color.FromArgb(28, 255, 255, 255);
+            _borderCol = t.IsLight ? Color.FromArgb(40, 15, 23, 42) : Color.FromArgb(32, 255, 255, 255);
             Invalidate();
         }
 
@@ -245,12 +269,11 @@ namespace DLLauncher.Setup
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
             var rect = new RectangleF(1f, 1f, Width - 2f, Height - 2f);
-            using (var path = Gdi.RoundRect(rect, 10f))
+            using (var path = Gdi.RoundRect(rect, Height <= 32 ? 8f : 11f))
             {
                 if (!Enabled)
                 {
-                    using (var br = new SolidBrush(Color.FromArgb(90, _cardBg)))
-                        g.FillPath(br, path);
+                    using (var br = new SolidBrush(Color.FromArgb(95, _cardBg))) g.FillPath(br, path);
                     using (var txtBr = new SolidBrush(Color.FromArgb(120, _textCol)))
                     using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                         g.DrawString(Text, _font, txtBr, rect, sf);
@@ -260,21 +283,36 @@ namespace DLLauncher.Setup
                 if (_primary)
                 {
                     var c1 = _pressed ? _accent : (_hover ? _accentLight : _accent);
-                    var c2 = _accentLight;
-                    using (var grad = new LinearGradientBrush(rect, c1, c2, 0f))
+                    var c2 = _hover ? _accent : _accentLight;
+                    using (var grad = new LinearGradientBrush(rect, c1, c2, 12f))
                         g.FillPath(grad, path);
+                    using (var rim = new Pen(Color.FromArgb(95, 255, 255, 255), 1f))
+                        g.DrawPath(rim, path);
                     using (var txtBr = new SolidBrush(Color.White))
                     using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                         g.DrawString(Text, _font, txtBr, rect, sf);
                 }
                 else
                 {
-                    var bg = _hover ? Color.FromArgb(245, Math.Min(255, _cardBg.R + 12), Math.Min(255, _cardBg.G + 14), Math.Min(255, _cardBg.B + 18)) : _cardBg;
-                    using (var br = new SolidBrush(bg))
-                        g.FillPath(br, path);
-                    using (var pen = new Pen(_hover ? _accentLight : _borderCol, 1f))
-                        g.DrawPath(pen, path);
-                    using (var txtBr = new SolidBrush(_textCol))
+                    Color bg;
+                    Color fg = _textCol;
+                    Color border = _hover ? _accentLight : _borderCol;
+                    if (_dangerHover && _hover)
+                    {
+                        bg = Color.FromArgb(225, 29, 72);
+                        fg = Color.White;
+                        border = Color.FromArgb(244, 63, 94);
+                    }
+                    else
+                    {
+                        bg = _hover
+                            ? Color.FromArgb(235, Math.Min(255, _cardBg.R + 14), Math.Min(255, _cardBg.G + 16), Math.Min(255, _cardBg.B + 22))
+                            : Color.FromArgb(208, _cardBg.R, _cardBg.G, _cardBg.B);
+                    }
+
+                    using (var br = new SolidBrush(bg)) g.FillPath(br, path);
+                    using (var pen = new Pen(border, 1f)) g.DrawPath(pen, path);
+                    using (var txtBr = new SolidBrush(fg))
                     using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                         g.DrawString(Text, _font, txtBr, rect, sf);
                 }
@@ -307,7 +345,7 @@ namespace DLLauncher.Setup
             Text = text;
             TagKey = key;
             _theme = theme;
-            _font = Gdi.MakeFont(9.2f, FontStyle.Bold);
+            _font = Gdi.MakeFont(9.0f, FontStyle.Bold);
             Cursor = Cursors.Hand;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
@@ -328,12 +366,12 @@ namespace DLLauncher.Setup
             using (var path = Gdi.RoundRect(rect, 9f))
             {
                 Color bg = _active
-                    ? Color.FromArgb(46, _theme.AccentColor.R, _theme.AccentColor.G, _theme.AccentColor.B)
-                    : (_hover ? Color.FromArgb(24, 255, 255, 255) : _theme.CardColor);
-                Color border = _active ? _theme.AccentLightColor : (_theme.IsLight ? Color.FromArgb(30, 15, 23, 42) : Color.FromArgb(24, 255, 255, 255));
+                    ? Color.FromArgb(_theme.IsLight ? 36 : 56, _theme.AccentColor.R, _theme.AccentColor.G, _theme.AccentColor.B)
+                    : (_hover ? Color.FromArgb(_theme.IsLight ? 24 : 28, 255, 255, 255) : Color.FromArgb(200, _theme.CardColor.R, _theme.CardColor.G, _theme.CardColor.B));
+                Color border = _active ? _theme.AccentLightColor : (_theme.IsLight ? Color.FromArgb(34, 15, 23, 42) : Color.FromArgb(26, 255, 255, 255));
 
                 using (var br = new SolidBrush(bg)) g.FillPath(br, path);
-                using (var pen = new Pen(border, _active ? 1.4f : 1f)) g.DrawPath(pen, path);
+                using (var pen = new Pen(border, _active ? 1.5f : 1f)) g.DrawPath(pen, path);
 
                 Color fg = _active ? (_theme.IsLight ? _theme.AccentColor : Color.White) : _theme.MutedColor;
                 using (var txtBr = new SolidBrush(fg))
@@ -350,7 +388,8 @@ namespace DLLauncher.Setup
         public readonly WizardThemeDef Def;
         private bool _selected;
         private bool _hover;
-        private readonly Font _font;
+        private readonly Font _titleFont;
+        private readonly Font _subFont;
 
         public bool Selected
         {
@@ -361,7 +400,8 @@ namespace DLLauncher.Setup
         public ThemeSwatchCard(WizardThemeDef def)
         {
             Def = def;
-            _font = Gdi.MakeFont(9f, FontStyle.Bold);
+            _titleFont = Gdi.MakeFont(9.2f, FontStyle.Bold);
+            _subFont = Gdi.MakeFont(7.6f, FontStyle.Regular);
             Cursor = Cursors.Hand;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
@@ -377,29 +417,63 @@ namespace DLLauncher.Setup
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
             var rect = new RectangleF(1.5f, 1.5f, Width - 3f, Height - 3f);
-            using (var path = Gdi.RoundRect(rect, 11f))
+            using (var path = Gdi.RoundRect(rect, 12f))
             {
-                using (var bg = new SolidBrush(Def.BgColor))
-                    g.FillPath(bg, path);
+                using (var bgGrad = new LinearGradientBrush(rect, Def.BgTopColor, Def.BgBotColor, 35f))
+                    g.FillPath(bgGrad, path);
 
-                var cardR = new RectangleF(rect.X + 8, rect.Y + 8, rect.Width - 16, 26);
+                // Subtle atmospheric glow dot inside preview
+                g.SetClip(path);
+                Gdi.DrawSoftGlow(g, rect.Right - 22, rect.Y + 18, 42, 30, Def.AccentLightColor, Def.IsLight ? 45 : 75);
+
+                // Mini launcher mockup: floating left dock + PLAY gradient bar
+                var dockR = new RectangleF(rect.X + 8, rect.Y + 8, 12, 34);
+                using (var dp = Gdi.RoundRect(dockR, 4f))
+                using (var db = new SolidBrush(Color.FromArgb(200, Def.CardColor.R, Def.CardColor.G, Def.CardColor.B)))
+                    g.FillPath(db, dp);
+                using (var ab = new SolidBrush(Def.AccentColor))
+                    g.FillEllipse(ab, dockR.X + 3, dockR.Y + 5, 6, 6);
+
+                var cardR = new RectangleF(rect.X + 26, rect.Y + 11, rect.Width - 36, 28);
                 using (var cp = Gdi.RoundRect(cardR, 6f))
-                using (var cb = new SolidBrush(Def.CardColor))
+                using (var cb = new SolidBrush(Color.FromArgb(215, Def.CardColor.R, Def.CardColor.G, Def.CardColor.B)))
                     g.FillPath(cb, cp);
 
-                using (var dot = new SolidBrush(Def.AccentLightColor))
-                    g.FillEllipse(dot, rect.Right - 22, rect.Y + 14, 10, 10);
+                var playR = new RectangleF(cardR.X + 6, cardR.Bottom - 10, cardR.Width - 12, 6);
+                using (var pp = Gdi.RoundRect(playR, 3f))
+                using (var pg = new LinearGradientBrush(playR, Def.AccentColor, Def.AccentLightColor, 0f))
+                    g.FillPath(pg, pp);
 
-                Color bCol = _selected ? Def.AccentLightColor : (_hover ? Color.FromArgb(120, Def.AccentLightColor) : Color.FromArgb(35, 255, 255, 255));
+                g.ResetClip();
+
+                // Active checkmark badge
+                if (_selected)
+                {
+                    using (var okBr = new SolidBrush(Color.FromArgb(52, 211, 153)))
+                        g.FillEllipse(okBr, rect.Right - 22, rect.Y + 7, 15, 15);
+                    using (var okPen = new Pen(Color.FromArgb(9, 12, 20), 1.8f))
+                    {
+                        g.DrawLine(okPen, rect.Right - 18.5f, rect.Y + 14.5f, rect.Right - 15.5f, rect.Y + 17.5f);
+                        g.DrawLine(okPen, rect.Right - 15.5f, rect.Y + 17.5f, rect.Right - 10.5f, rect.Y + 11.5f);
+                    }
+                }
+
+                Color bCol = _selected ? Def.AccentLightColor : (_hover ? Color.FromArgb(145, Def.AccentLightColor) : (Def.IsLight ? Color.FromArgb(35, 15, 23, 42) : Color.FromArgb(36, 255, 255, 255)));
                 using (var pen = new Pen(bCol, _selected ? 2f : 1f))
                     g.DrawPath(pen, path);
 
                 using (var br = new SolidBrush(Def.TextColor))
-                    g.DrawString(Def.Name, _font, br, rect.X + 10, rect.Bottom - 23);
+                    g.DrawString(Def.Name, _titleFont, br, rect.X + 10, rect.Bottom - 36);
+                using (var mbr = new SolidBrush(Def.MutedColor))
+                    g.DrawString(Def.Subtitle, _subFont, mbr, rect.X + 10, rect.Bottom - 20);
             }
         }
 
-        protected override void Dispose(bool disposing) { if (disposing) _font.Dispose(); base.Dispose(disposing); }
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) { _titleFont.Dispose(); _subFont.Dispose(); }
+            base.Dispose(disposing);
+        }
     }
 
     internal sealed class ToggleRowControl : Control
@@ -425,8 +499,8 @@ namespace DLLauncher.Setup
             SubText = sub;
             _checked = initChecked;
             _theme = theme;
-            _titleFont = Gdi.MakeFont(9.5f, FontStyle.Bold);
-            _subFont = Gdi.MakeFont(8.2f, FontStyle.Regular);
+            _titleFont = Gdi.MakeFont(9.3f, FontStyle.Bold);
+            _subFont = Gdi.MakeFont(8.1f, FontStyle.Regular);
             Cursor = Cursors.Hand;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
@@ -445,25 +519,28 @@ namespace DLLauncher.Setup
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
             var rect = new RectangleF(1f, 1f, Width - 2f, Height - 2f);
-            using (var path = Gdi.RoundRect(rect, 10f))
+            using (var path = Gdi.RoundRect(rect, 11f))
             {
-                Color bg = _hover ? Color.FromArgb(245, Math.Min(255, _theme.CardColor.R + 8), Math.Min(255, _theme.CardColor.G + 10), Math.Min(255, _theme.CardColor.B + 14)) : _theme.CardColor;
-                Color border = _theme.IsLight ? Color.FromArgb(28, 15, 23, 42) : Color.FromArgb(22, 255, 255, 255);
+                Color bg = _hover
+                    ? Color.FromArgb(228, Math.Min(255, _theme.CardColor.R + 10), Math.Min(255, _theme.CardColor.G + 12), Math.Min(255, _theme.CardColor.B + 16))
+                    : Color.FromArgb(204, _theme.CardColor.R, _theme.CardColor.G, _theme.CardColor.B);
+                Color border = _checked
+                    ? Color.FromArgb(90, _theme.AccentLightColor.R, _theme.AccentLightColor.G, _theme.AccentLightColor.B)
+                    : (_theme.IsLight ? Color.FromArgb(30, 15, 23, 42) : Color.FromArgb(24, 255, 255, 255));
                 using (var br = new SolidBrush(bg)) g.FillPath(br, path);
                 using (var pen = new Pen(border, 1f)) g.DrawPath(pen, path);
             }
 
             bool hasSub = !string.IsNullOrEmpty(SubText);
-            using (var tBr = new SolidBrush(_theme.TextColor))
-                g.DrawString(Text, _titleFont, tBr, 14f, hasSub ? 8f : (Height - 18f) * 0.5f);
+            using (var tBr = new SolidBrush(Enabled ? _theme.TextColor : _theme.MutedColor))
+                g.DrawString(Text, _titleFont, tBr, 14f, hasSub ? 7f : (Height - 18f) * 0.5f);
 
             if (hasSub)
             {
                 using (var sBr = new SolidBrush(_theme.MutedColor))
-                    g.DrawString(SubText, _subFont, sBr, 14f, 26f);
+                    g.DrawString(SubText, _subFont, sBr, 14f, 25f);
             }
 
-            // Modern Pill Switch on right
             float swW = 38f, swH = 20f;
             float swX = Width - swW - 14f;
             float swY = (Height - swH) * 0.5f;
@@ -471,12 +548,14 @@ namespace DLLauncher.Setup
 
             using (var sp = Gdi.RoundRect(swRect, 10f))
             {
-                Color pillBg = _checked ? _theme.AccentColor : (_theme.IsLight ? Color.FromArgb(60, 100, 116, 139) : Color.FromArgb(65, 148, 163, 184));
+                Color pillBg = (_checked && Enabled)
+                    ? _theme.AccentColor
+                    : (_theme.IsLight ? Color.FromArgb(65, 100, 116, 139) : Color.FromArgb(65, 148, 163, 184));
                 using (var sb = new SolidBrush(pillBg)) g.FillPath(sb, sp);
             }
 
             float knobSz = 14f;
-            float knobX = _checked ? (swX + swW - knobSz - 3f) : (swX + 3f);
+            float knobX = (_checked && Enabled) ? (swX + swW - knobSz - 3f) : (swX + 3f);
             using (var kb = new SolidBrush(Color.White))
                 g.FillEllipse(kb, knobX, swY + 3f, knobSz, knobSz);
         }
@@ -488,9 +567,58 @@ namespace DLLauncher.Setup
         }
     }
 
+    internal sealed class InfoCardControl : Control
+    {
+        private WizardThemeDef _theme;
+        private readonly Font _hdrFont;
+        private readonly Font _bodyFont;
+        public string HeaderText;
+        public string BodyText;
+
+        public InfoCardControl(string header, string body, WizardThemeDef theme)
+        {
+            HeaderText = header;
+            BodyText = body;
+            _theme = theme;
+            _hdrFont = Gdi.MakeFont(8.4f, FontStyle.Bold);
+            _bodyFont = Gdi.MakeFont(8.8f, FontStyle.Regular);
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
+        }
+
+        public void SetTheme(WizardThemeDef t) { _theme = t; Invalidate(); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+            var rect = new RectangleF(1f, 1f, Width - 2f, Height - 2f);
+            using (var path = Gdi.RoundRect(rect, 11f))
+            {
+                using (var br = new SolidBrush(Color.FromArgb(196, _theme.CardColor.R, _theme.CardColor.G, _theme.CardColor.B)))
+                    g.FillPath(br, path);
+                using (var pen = new Pen(_theme.IsLight ? Color.FromArgb(30, 15, 23, 42) : Color.FromArgb(26, 255, 255, 255), 1f))
+                    g.DrawPath(pen, path);
+            }
+
+            using (var hBr = new SolidBrush(_theme.AccentLightColor))
+                g.DrawString(HeaderText, _hdrFont, hBr, 14f, 10f);
+            using (var bBr = new SolidBrush(_theme.TextColor))
+                g.DrawString(BodyText, _bodyFont, bBr, new RectangleF(14f, 29f, Width - 28f, Height - 36f));
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) { _hdrFont.Dispose(); _bodyFont.Dispose(); }
+            base.Dispose(disposing);
+        }
+    }
+
     internal sealed class StepTrackerPanel : Control
     {
-        private readonly string[] _steps = new[] { "Приветствие", "Папка установки", "Компоненты", "Установка", "Завершение" };
+        private readonly string[] _steps = new[] { "Атмосфера", "Папка и импорт", "Настройка ПК", "Установка", "Готово" };
         private int _currentStep;
         private WizardThemeDef _theme;
         private readonly Font _activeFont;
@@ -507,9 +635,10 @@ namespace DLLauncher.Setup
         {
             _theme = theme;
             _activeFont = Gdi.MakeFont(9.5f, FontStyle.Bold);
-            _normalFont = Gdi.MakeFont(9.2f, FontStyle.Regular);
-            _verFont = Gdi.MakeFont(8.5f, FontStyle.Regular);
-            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+            _normalFont = Gdi.MakeFont(9.1f, FontStyle.Regular);
+            _verFont = Gdi.MakeFont(8.2f, FontStyle.Regular);
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
         }
 
         public void SetTheme(WizardThemeDef t) { _theme = t; Invalidate(); }
@@ -520,22 +649,21 @@ namespace DLLauncher.Setup
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
-            // Background panel
-            Color panelBg = _theme.IsLight ? Color.FromArgb(245, 240, 244, 250) : Color.FromArgb(255, Math.Max(0, _theme.BgColor.R - 2), Math.Max(0, _theme.BgColor.G - 2), Math.Max(0, _theme.BgColor.B - 2));
+            Color panelBg = _theme.IsLight
+                ? Color.FromArgb(185, 255, 255, 255)
+                : Color.FromArgb(165, Math.Max(0, _theme.BgTopColor.R - 3), Math.Max(0, _theme.BgTopColor.G - 3), Math.Max(0, _theme.BgTopColor.B - 3));
             using (var br = new SolidBrush(panelBg))
                 g.FillRectangle(br, 0, 0, Width, Height);
 
-            // Hairline right divider
-            Color div = _theme.IsLight ? Color.FromArgb(26, 15, 23, 42) : Color.FromArgb(22, 255, 255, 255);
+            Color div = _theme.IsLight ? Color.FromArgb(26, 15, 23, 42) : Color.FromArgb(24, 255, 255, 255);
             using (var pen = new Pen(div, 1f))
                 g.DrawLine(pen, Width - 1, 0, Width - 1, Height);
 
-            int startY = 48;
-            int stepGap = 44;
-            int dotX = 28;
+            int startY = 44;
+            int stepGap = 48;
+            int dotX = 30;
 
-            // Vertical connecting line
-            using (var linePen = new Pen(_theme.IsLight ? Color.FromArgb(40, 100, 116, 139) : Color.FromArgb(38, 148, 163, 184), 1.5f))
+            using (var linePen = new Pen(_theme.IsLight ? Color.FromArgb(44, 100, 116, 139) : Color.FromArgb(40, 148, 163, 184), 1.5f))
                 g.DrawLine(linePen, dotX, startY + 7, dotX, startY + (_steps.Length - 1) * stepGap + 7);
 
             for (int i = 0; i < _steps.Length; i++)
@@ -546,31 +674,31 @@ namespace DLLauncher.Setup
 
                 if (isCurrent)
                 {
-                    using (var halo = new SolidBrush(Color.FromArgb(56, _theme.AccentColor)))
-                        g.FillEllipse(halo, dotX - 11, y - 4, 22, 22);
+                    using (var halo = new SolidBrush(Color.FromArgb(64, _theme.AccentColor)))
+                        g.FillEllipse(halo, dotX - 12, y - 5, 24, 24);
                     using (var dot = new SolidBrush(_theme.AccentLightColor))
                         g.FillEllipse(dot, dotX - 6, y + 1, 12, 12);
                 }
                 else if (isDone)
                 {
                     using (var dot = new SolidBrush(Color.FromArgb(52, 211, 153)))
-                        g.FillEllipse(dot, dotX - 5, y + 2, 10, 10);
+                        g.FillEllipse(dot, dotX - 6, y + 1, 12, 12);
                 }
                 else
                 {
-                    using (var fill = new SolidBrush(panelBg))
+                    using (var fill = new SolidBrush(_theme.BgTopColor))
                         g.FillEllipse(fill, dotX - 5, y + 2, 10, 10);
-                    using (var ring = new Pen(Color.FromArgb(80, _theme.MutedColor), 1.3f))
+                    using (var ring = new Pen(Color.FromArgb(88, _theme.MutedColor), 1.3f))
                         g.DrawEllipse(ring, dotX - 5, y + 2, 10, 10);
                 }
 
                 Color lblCol = isCurrent ? _theme.TextColor : (isDone ? _theme.AccentLightColor : _theme.MutedColor);
                 using (var tBr = new SolidBrush(lblCol))
-                    g.DrawString(_steps[i], isCurrent ? _activeFont : _normalFont, tBr, dotX + 18, y - 1);
+                    g.DrawString(_steps[i], isCurrent ? _activeFont : _normalFont, tBr, dotX + 20, y - 1);
             }
 
             using (var vBr = new SolidBrush(_theme.MutedColor))
-                g.DrawString("v2.0.0", _verFont, vBr, 24, Height - 32);
+                g.DrawString("DL Launcher v3.2.0\nby dimaladno", _verFont, vBr, 24, Height - 46);
         }
 
         protected override void Dispose(bool disposing)
@@ -599,15 +727,15 @@ namespace DLLauncher.Setup
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             var rect = new RectangleF(0, 0, Width, Height);
-            using (var track = Gdi.RoundRect(rect, 4f))
-            using (var tBr = new SolidBrush(_theme.IsLight ? Color.FromArgb(35, 100, 116, 139) : Color.FromArgb(26, 255, 255, 255)))
+            using (var track = Gdi.RoundRect(rect, Height * 0.5f))
+            using (var tBr = new SolidBrush(_theme.IsLight ? Color.FromArgb(35, 100, 116, 139) : Color.FromArgb(28, 255, 255, 255)))
                 g.FillPath(tBr, track);
 
-            float fillW = Math.Max(8f, rect.Width * Math.Max(0f, Math.Min(100f, Value)) / 100f);
+            float fillW = Math.Max(Height, rect.Width * Math.Max(0f, Math.Min(100f, Value)) / 100f);
             if (Value > 0.5f)
             {
                 var fillRect = new RectangleF(0, 0, fillW, Height);
-                using (var fp = Gdi.RoundRect(fillRect, 4f))
+                using (var fp = Gdi.RoundRect(fillRect, Height * 0.5f))
                 using (var grad = new LinearGradientBrush(fillRect, _theme.AccentColor, _theme.AccentLightColor, 0f))
                     g.FillPath(grad, fp);
             }
@@ -618,13 +746,29 @@ namespace DLLauncher.Setup
     {
         [DllImport("user32.dll")] private static extern bool ReleaseCapture();
         [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);
+        [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
         private readonly WizardThemeDef[] _themes = new[]
         {
-            new WizardThemeDef("Midnight", "Midnight DL✦", "#0B0E14", "#11151F", "#2563EB", "#60A5FA", "#F1F5F9", "#94A3B8", false),
-            new WizardThemeDef("Nord", "Nord Frost", "#1E2430", "#292F3C", "#5E81AC", "#88C0D0", "#ECEFF4", "#94A3B8", false),
-            new WizardThemeDef("Aurora", "Aurora", "#091118", "#111B26", "#0D9488", "#5EEAD4", "#F1F5F9", "#94A3B8", false),
-            new WizardThemeDef("Light", "Light", "#F4F6FB", "#FFFFFF", "#2563EB", "#3B82F6", "#0F172A", "#64748B", true)
+            new WizardThemeDef("Aurora",     "Aurora",      "Северное сияние",  "#071219", "#0D1E26", "#10212B", "#0D9488", "#5EEAD4", "#F8FAFC", "#94A3B8", false),
+            new WizardThemeDef("Sakura",     "Sakura",      "Вечерняя сакура",  "#180C18", "#261224", "#241425", "#DB2777", "#F9A8D4", "#FDF2F8", "#C4A7BC", false),
+            new WizardThemeDef("Midnight",   "Midnight",    "Обсидиан DL",      "#080C15", "#111A2E", "#121B2D", "#2563EB", "#60A5FA", "#F8FAFC", "#94A3B8", false),
+            new WizardThemeDef("CyberNight", "Cyber Night", "Неон-ночь",        "#0A0B1C", "#131432", "#161838", "#4F46E5", "#818CF8", "#F8FAFC", "#94A3B8", false),
+            new WizardThemeDef("Forest",     "Forest",      "Изумрудный лес",   "#071510", "#0E241A", "#10271D", "#059669", "#34D399", "#F0FDF4", "#94B3A4", false),
+            new WizardThemeDef("Light",      "Light",       "Чистый алебастр",  "#EEF3FB", "#E2EBF8", "#FFFFFF", "#2563EB", "#3B82F6", "#0F172A", "#64748B", true)
+        };
+
+        private static readonly string[] LegacyGameDirs = new[]
+        {
+            ".fabric", "assets", "CustomSkinLoader", "dl-installers", "downloads",
+            "libraries", "logs", "meteor-client", "mods", "resourcepacks",
+            "saves", "screenshots", "shaderpacks", "versions", "config", "crash-reports"
+        };
+
+        private static readonly string[] LegacyGameFiles = new[]
+        {
+            "authlib-injector.log", "command_history.txt", "options.txt", "optionsof.txt",
+            "optionsshaders.txt", "servers.dat", "servers.dat_old", "usercache.json", "usernamecache.json"
         };
 
         private WizardThemeDef _theme;
@@ -632,7 +776,6 @@ namespace DLLauncher.Setup
         private string _lang = "Ru";
         private string _pcPreset = "Balanced";
 
-        // Shared controls
         private readonly Panel _topBar;
         private readonly Label _lblTopTitle;
         private readonly StepTrackerPanel _tracker;
@@ -640,16 +783,16 @@ namespace DLLauncher.Setup
         private readonly FlatButton _btnBack;
         private readonly FlatButton _btnNext;
 
-        // Page panels
         private readonly Panel[] _pages = new Panel[5];
         private ThemeSwatchCard[] _themeCards;
         private SegmentedPill _langRuPill, _langEnPill;
 
-        // Step 2: Path + Smart Import
+        // Step 2: Path + Clean 3-item Layout Preview + Smart Import
         private TextBox _txtPath;
         private Label _lblDiskInfo;
-        private Label _lblImportDetected;
+        private InfoCardControl _layoutPreviewCard;
         private ToggleRowControl _swSmartImport;
+        private SegmentedPill _chipGames, _chipAppData;
         private List<DetectedLauncherSource> _detectedSources = new List<DetectedLauncherSource>();
 
         // Step 3: Components + PC Preset
@@ -663,67 +806,69 @@ namespace DLLauncher.Setup
         private TextBox _txtInstallLog;
 
         // Step 5: Completion summary
-        private Label _lblSummary;
+        private InfoCardControl _summaryCard;
         private FlatButton _btnLaunchNow;
+        private FlatButton _btnOpenFolder;
         private string _installedExePath;
+        private string _installedDir;
 
         public SetupWizardForm()
         {
-            _theme = _themes[0];
-            Text = "DL Launcher Setup v2.0.0";
+            _theme = _themes[0]; // Aurora by default!
+            Text = "DL Launcher Setup v3.2.0";
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.CenterScreen;
-            Size = new Size(860, 540);
-            BackColor = _theme.BgColor;
+            Size = new Size(900, 568);
+            BackColor = _theme.BgTopColor;
             ForeColor = _theme.TextColor;
             DoubleBuffered = true;
 
             try { Icon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location); } catch { }
 
-            // 1. Topbar (44px)
-            _topBar = new Panel { Location = new Point(0, 0), Size = new Size(860, 44), BackColor = _theme.BgColor };
+            // 1. Topbar (46px)
+            _topBar = new Panel { Location = new Point(0, 0), Size = new Size(900, 46), BackColor = Color.Transparent };
             _topBar.MouseDown += OnHeaderMouseDown;
 
             var logoBox = new PictureBox
             {
                 Image = Gdi.GetLogoImage(),
                 SizeMode = PictureBoxSizeMode.Zoom,
-                Location = new Point(16, 10),
-                Size = new Size(24, 24),
+                Location = new Point(18, 10),
+                Size = new Size(26, 26),
                 BackColor = Color.Transparent
             };
             logoBox.MouseDown += OnHeaderMouseDown;
 
             _lblTopTitle = new Label
             {
-                Text = "DL Launcher Setup",
-                Font = Gdi.MakeFont(10.5f, FontStyle.Bold),
+                Text = "DL Launcher Setup  •  v3.2",
+                Font = Gdi.MakeFont(10.2f, FontStyle.Bold),
                 ForeColor = _theme.TextColor,
-                Location = new Point(48, 12),
+                Location = new Point(52, 13),
                 AutoSize = true,
                 BackColor = Color.Transparent
             };
             _lblTopTitle.MouseDown += OnHeaderMouseDown;
 
-            var btnMin = new FlatButton("—", false) { Location = new Point(780, 8), Size = new Size(28, 28) };
+            var btnMin = new FlatButton("—", false) { Location = new Point(820, 9), Size = new Size(30, 28) };
             btnMin.Click += (s, e) => WindowState = FormWindowState.Minimized;
-            var btnClose = new FlatButton("✕", false) { Location = new Point(814, 8), Size = new Size(28, 28) };
+            var btnClose = new FlatButton("✕", false, true) { Location = new Point(856, 9), Size = new Size(30, 28) };
             btnClose.Click += (s, e) => Close();
 
             _topBar.Controls.AddRange(new Control[] { logoBox, _lblTopTitle, btnMin, btnClose });
             Controls.Add(_topBar);
 
-            // 2. Left 5-Step Vertical Tracker (214px)
-            _tracker = new StepTrackerPanel(_theme) { Location = new Point(0, 44), Size = new Size(214, 496) };
+            // 2. Left 5-Step Vertical Tracker (216px)
+            _tracker = new StepTrackerPanel(_theme) { Location = new Point(0, 46), Size = new Size(216, 522) };
             Controls.Add(_tracker);
 
             // 3. Right Content Host + Footer Nav
-            _contentHost = new Panel { Location = new Point(214, 44), Size = new Size(646, 434), BackColor = Color.Transparent };
+            _contentHost = new Panel { Location = new Point(216, 46), Size = new Size(684, 456), BackColor = Color.Transparent };
             Controls.Add(_contentHost);
 
-            _btnBack = new FlatButton("← Назад", false) { Location = new Point(544, 486), Size = new Size(110, 38) };
+            _btnBack = new FlatButton("← Назад", false) { Location = new Point(564, 512), Size = new Size(116, 40) };
             _btnBack.Click += (s, e) => GoStep(_stepIndex - 1);
-            _btnNext = new FlatButton("Далее →", true) { Location = new Point(666, 486), Size = new Size(164, 38) };
+            _btnNext = new FlatButton("Далее →", true) { Location = new Point(692, 512), Size = new Size(176, 40) };
             _btnNext.Click += async (s, e) => await OnNextClickAsync();
             Controls.Add(_btnBack);
             Controls.Add(_btnNext);
@@ -740,47 +885,85 @@ namespace DLLauncher.Setup
             GoStep(0);
         }
 
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            try
+            {
+                // Native Windows 11 crisp rounded window corners (DWMWCP_ROUND = 2)
+                int pref = 2;
+                DwmSetWindowAttribute(Handle, 33, ref pref, sizeof(int));
+            }
+            catch { }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+
+            var full = new Rectangle(0, 0, Width, Height);
+            using (var bg = new LinearGradientBrush(full, _theme.BgTopColor, _theme.BgBotColor, 38f))
+                g.FillRectangle(bg, full);
+
+            // Atmospheric colored light plumes right inside the Setup window!
+            Gdi.DrawSoftGlow(g, Width * 0.24f, Height * 0.14f, 340f, 220f, _theme.AccentColor, _theme.IsLight ? 42 : 76);
+            Gdi.DrawSoftGlow(g, Width * 0.86f, Height * 0.82f, 360f, 240f, _theme.AccentLightColor, _theme.IsLight ? 38 : 66);
+
+            // Top bar hairline separator
+            using (var sep = new Pen(_theme.IsLight ? Color.FromArgb(24, 15, 23, 42) : Color.FromArgb(22, 255, 255, 255), 1f))
+                g.DrawLine(sep, 0, 46, Width, 46);
+
+            // Subtle outer 1px glass border
+            using (var rim = new Pen(_theme.IsLight ? Color.FromArgb(42, 15, 23, 42) : Color.FromArgb(44, _theme.AccentLightColor.R, _theme.AccentLightColor.G, _theme.AccentLightColor.B), 1f))
+                g.DrawRectangle(rim, 0, 0, Width - 1, Height - 1);
+        }
+
         private void BuildStep1Welcome()
         {
-            var p = new Panel { Dock = DockStyle.Fill, Visible = false };
+            var p = new Panel { Dock = DockStyle.Fill, Visible = false, BackColor = Color.Transparent };
 
             var logoHero = new PictureBox
             {
                 Image = Gdi.GetLogoImage(),
                 SizeMode = PictureBoxSizeMode.Zoom,
-                Location = new Point(36, 26),
-                Size = new Size(76, 76),
+                Location = new Point(36, 20),
+                Size = new Size(74, 74),
                 BackColor = Color.Transparent
             };
             var title = new Label
             {
-                Text = "Установка DL Launcher",
-                Font = Gdi.MakeFont(19f, FontStyle.Bold),
-                Location = new Point(128, 30),
-                AutoSize = true
+                Text = "Добро пожаловать в DL Launcher",
+                Font = Gdi.MakeFont(18.5f, FontStyle.Bold),
+                Location = new Point(126, 22),
+                AutoSize = true,
+                BackColor = Color.Transparent
             };
             var sub = new Label
             {
-                Text = "Минималистичный Minecraft-лаунчер нового поколения.\nБыстрый старт, 100% чёткие 3D-скины и режим слабого ПК.",
-                Font = Gdi.MakeFont(9.5f, FontStyle.Regular),
-                Location = new Point(130, 68),
-                AutoSize = true
+                Text = "16 атмосферных тем + редактор, 3D-скины, 7 загрузчиков и Modrinth.\nКомпактный single-file (~22 МБ) и идеально чистая папка установки.",
+                Font = Gdi.MakeFont(9.2f, FontStyle.Regular),
+                Location = new Point(128, 58),
+                AutoSize = true,
+                BackColor = Color.Transparent
             };
 
-            var lblLang = new Label { Text = "ЯЗЫК ИНТЕРФЕЙСА", Font = Gdi.MakeFont(8.2f, FontStyle.Bold), Location = new Point(36, 134), AutoSize = true };
-            _langRuPill = new SegmentedPill("Русский", "Ru", _theme) { Location = new Point(36, 158), Size = new Size(124, 34), Active = true };
-            _langEnPill = new SegmentedPill("English", "En", _theme) { Location = new Point(168, 158), Size = new Size(124, 34), Active = false };
+            var lblLang = new Label { Text = "ЯЗЫК ИНТЕРФЕЙСА", Font = Gdi.MakeFont(8.0f, FontStyle.Bold), Location = new Point(36, 114), AutoSize = true, BackColor = Color.Transparent };
+            _langRuPill = new SegmentedPill("Русский", "Ru", _theme) { Location = new Point(36, 136), Size = new Size(122, 32), Active = true };
+            _langEnPill = new SegmentedPill("English", "En", _theme) { Location = new Point(166, 136), Size = new Size(122, 32), Active = false };
             _langRuPill.Click += (s, e) => { _lang = "Ru"; _langRuPill.Active = true; _langEnPill.Active = false; };
             _langEnPill.Click += (s, e) => { _lang = "En"; _langRuPill.Active = false; _langEnPill.Active = true; };
 
-            var lblThemes = new Label { Text = "СТАРТОВАЯ ТЕМА (ЖИВОЕ ПРЕВЬЮ)", Font = Gdi.MakeFont(8.2f, FontStyle.Bold), Location = new Point(36, 214), AutoSize = true };
+            var lblThemes = new Label { Text = "ВЫБЕРИ СТАРТОВУЮ ТЕМУ (ПЕРЕКЛЮЧАЕТСЯ ВЖИВУЮ)", Font = Gdi.MakeFont(8.0f, FontStyle.Bold), Location = new Point(36, 186), AutoSize = true, BackColor = Color.Transparent };
             _themeCards = new ThemeSwatchCard[_themes.Length];
             for (int i = 0; i < _themes.Length; i++)
             {
+                int col = i % 3;
+                int row = i / 3;
                 var card = new ThemeSwatchCard(_themes[i])
                 {
-                    Location = new Point(36 + i * 144, 240),
-                    Size = new Size(134, 72),
+                    Location = new Point(36 + col * 208, 210 + row * 108),
+                    Size = new Size(196, 96),
                     Selected = i == 0
                 };
                 int captured = i;
@@ -799,21 +982,24 @@ namespace DLLauncher.Setup
 
         private void BuildStep2PathAndImport()
         {
-            var p = new Panel { Dock = DockStyle.Fill, Visible = false };
-            var title = new Label { Text = "Папка установки и импорт", Font = Gdi.MakeFont(17f, FontStyle.Bold), Location = new Point(36, 20), AutoSize = true };
+            var p = new Panel { Dock = DockStyle.Fill, Visible = false, BackColor = Color.Transparent };
+            var title = new Label { Text = "Папка установки и порядок файлов", Font = Gdi.MakeFont(17f, FontStyle.Bold), Location = new Point(36, 18), AutoSize = true, BackColor = Color.Transparent };
 
-            var defaultDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DLLauncher");
+            var defaultGamesDir = @"C:\Games\DLLauncher";
+            var appDataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DLLauncher");
+            string initialPath = Directory.Exists(defaultGamesDir) ? defaultGamesDir : defaultGamesDir;
+
             _txtPath = new TextBox
             {
-                Text = defaultDir,
+                Text = initialPath,
                 Font = Gdi.MakeFont(10f, FontStyle.Regular),
                 BorderStyle = BorderStyle.FixedSingle,
-                Location = new Point(36, 68),
-                Size = new Size(462, 28)
+                Location = new Point(36, 62),
+                Size = new Size(496, 28)
             };
-            _txtPath.TextChanged += (s, e) => UpdateDiskSpaceLabel();
+            _txtPath.TextChanged += (s, e) => UpdatePathStatus();
 
-            var btnBrowse = new FlatButton("Обзор...", false) { Location = new Point(508, 66), Size = new Size(100, 32) };
+            var btnBrowse = new FlatButton("Обзор...", false) { Location = new Point(542, 60), Size = new Size(106, 32) };
             btnBrowse.Click += (s, e) =>
             {
                 using (var dlg = new FolderBrowserDialog())
@@ -823,65 +1009,74 @@ namespace DLLauncher.Setup
                 }
             };
 
-            var chipAppData = new SegmentedPill("AppData (реком.)", "app", _theme) { Location = new Point(36, 108), Size = new Size(146, 30), Active = true };
-            var chipGames = new SegmentedPill(@"C:\Games\DLLauncher", "games", _theme) { Location = new Point(190, 108), Size = new Size(170, 30) };
-            chipAppData.Click += (s, e) => { _txtPath.Text = defaultDir; chipAppData.Active = true; chipGames.Active = false; };
-            chipGames.Click += (s, e) => { _txtPath.Text = @"C:\Games\DLLauncher"; chipAppData.Active = false; chipGames.Active = true; };
+            _chipGames = new SegmentedPill(@"C:\Games\DLLauncher (реком.)", "games", _theme) { Location = new Point(36, 102), Size = new Size(216, 30), Active = true };
+            _chipAppData = new SegmentedPill("AppData\\Local\\DLLauncher", "app", _theme) { Location = new Point(260, 102), Size = new Size(192, 30), Active = false };
+            _chipGames.Click += (s, e) => { _txtPath.Text = defaultGamesDir; _chipGames.Active = true; _chipAppData.Active = false; };
+            _chipAppData.Click += (s, e) => { _txtPath.Text = appDataDir; _chipGames.Active = false; _chipAppData.Active = true; };
 
-            _lblDiskInfo = new Label { Text = "", Font = Gdi.MakeFont(8.8f, FontStyle.Regular), Location = new Point(36, 148), AutoSize = true };
+            _lblDiskInfo = new Label { Text = "", Font = Gdi.MakeFont(8.6f, FontStyle.Regular), Location = new Point(36, 140), AutoSize = true, BackColor = Color.Transparent };
 
-            var lblImportHdr = new Label { Text = "УМНЫЙ ИМПОРТ ДАННЫХ", Font = Gdi.MakeFont(8.2f, FontStyle.Bold), Location = new Point(36, 192), AutoSize = true };
+            _layoutPreviewCard = new InfoCardControl(
+                "ЧИСТАЯ СТРУКТУРА (ВСЕГО 3 ЭЛЕМЕНТА В КОРНЕ — НОЛЬ СВАЛКИ)",
+                "DLLauncher.exe   •   data\\ (настройки, скины, темы)   •   game\\ (моды, миры, версии)",
+                _theme)
+            {
+                Location = new Point(36, 172),
+                Size = new Size(612, 62)
+            };
+
+            var lblImportHdr = new Label { Text = "УМНЫЙ ИМПОРТ ИЗ ДРУГИХ ЛАУНЧЕРОВ", Font = Gdi.MakeFont(8.0f, FontStyle.Bold), Location = new Point(36, 250), AutoSize = true, BackColor = Color.Transparent };
             ScanExistingLaunchers();
-            string detectedText = _detectedSources.Count > 0
-                ? BuildDetectedSummary()
-                : "Сторонние лаунчеры с модами не найдены — будет выполнена чистая установка.";
+            string subImport = _detectedSources.Count > 0
+                ? BuildDetectedSummary() + " → скопируются в game\\"
+                : "Сторонние лаунчеры с модами не найдены — будет выполнена чистая установка";
 
-            _lblImportDetected = new Label { Text = detectedText, Font = Gdi.MakeFont(9f, FontStyle.Regular), Location = new Point(36, 216), Size = new Size(572, 42) };
             _swSmartImport = new ToggleRowControl(
-                "Перенести миры и моды автоматически",
-                _detectedSources.Count > 0 ? "Скопирует saves/, mods/ и resourcepacks/ без потери исходников" : "Не найдено сборок для переноса",
+                "Перенести миры saves/ и моды mods/ автоматически",
+                subImport,
                 _detectedSources.Count > 0, _theme)
             {
-                Location = new Point(36, 266),
-                Size = new Size(572, 54),
+                Location = new Point(36, 274),
+                Size = new Size(612, 54),
                 Enabled = _detectedSources.Count > 0
             };
 
-            p.Controls.AddRange(new Control[] { title, _txtPath, btnBrowse, chipAppData, chipGames, _lblDiskInfo, lblImportHdr, _lblImportDetected, _swSmartImport });
+            p.Controls.AddRange(new Control[] { title, _txtPath, btnBrowse, _chipGames, _chipAppData, _lblDiskInfo, _layoutPreviewCard, lblImportHdr, _swSmartImport });
             _pages[1] = p;
-            UpdateDiskSpaceLabel();
+            UpdatePathStatus();
         }
 
         private void BuildStep3Components()
         {
-            var p = new Panel { Dock = DockStyle.Fill, Visible = false };
-            var title = new Label { Text = "Компоненты и профиль ПК", Font = Gdi.MakeFont(17f, FontStyle.Bold), Location = new Point(36, 20), AutoSize = true };
+            var p = new Panel { Dock = DockStyle.Fill, Visible = false, BackColor = Color.Transparent };
+            var title = new Label { Text = "Компоненты и профиль ПК", Font = Gdi.MakeFont(17f, FontStyle.Bold), Location = new Point(36, 18), AutoSize = true, BackColor = Color.Transparent };
 
             var hwLbl = new Label
             {
-                Text = string.Format("Обнаружено: {0} ядер CPU • Рекомендуемый профиль подобран автоматически", Environment.ProcessorCount),
-                Font = Gdi.MakeFont(9f, FontStyle.Regular),
-                Location = new Point(36, 56),
-                AutoSize = true
+                Text = string.Format("Обнаружено {0} потоков CPU • Оптимальный профиль выбран автоматически", Environment.ProcessorCount),
+                Font = Gdi.MakeFont(9.0f, FontStyle.Regular),
+                Location = new Point(36, 54),
+                AutoSize = true,
+                BackColor = Color.Transparent
             };
 
             bool isWeakPc = Environment.ProcessorCount <= 4;
             _pcPreset = isWeakPc ? "Low" : "Balanced";
 
-            _pcLowPill = new SegmentedPill("Слабый ПК", "Low", _theme) { Location = new Point(36, 90), Size = new Size(184, 38), Active = isWeakPc };
-            _pcBalPill = new SegmentedPill("Сбалансированный", "Balanced", _theme) { Location = new Point(230, 90), Size = new Size(184, 38), Active = !isWeakPc };
-            _pcMaxPill = new SegmentedPill("Максимальный", "Max", _theme) { Location = new Point(424, 90), Size = new Size(184, 38), Active = false };
+            _pcLowPill = new SegmentedPill("Слабый ПК (2 ГБ)", "Low", _theme) { Location = new Point(36, 86), Size = new Size(196, 38), Active = isWeakPc };
+            _pcBalPill = new SegmentedPill("Сбалансированный (4 ГБ)", "Balanced", _theme) { Location = new Point(244, 86), Size = new Size(196, 38), Active = !isWeakPc };
+            _pcMaxPill = new SegmentedPill("Максимальный (6 ГБ)", "Max", _theme) { Location = new Point(452, 86), Size = new Size(196, 38), Active = false };
 
             _pcLowPill.Click += (s, e) => SelectPcPreset("Low");
             _pcBalPill.Click += (s, e) => SelectPcPreset("Balanced");
             _pcMaxPill.Click += (s, e) => SelectPcPreset("Max");
 
-            var lblComp = new Label { Text = "ДОПОЛНИТЕЛЬНЫЕ КОМПОНЕНТЫ", Font = Gdi.MakeFont(8.2f, FontStyle.Bold), Location = new Point(36, 146), AutoSize = true };
+            var lblComp = new Label { Text = "ДОПОЛНИТЕЛЬНЫЕ ОПЦИИ", Font = Gdi.MakeFont(8.0f, FontStyle.Bold), Location = new Point(36, 144), AutoSize = true, BackColor = Color.Transparent };
 
-            _swAutoJava = new ToggleRowControl("Автоустановка Java 17 / 21 Runtime", "Скачивается автоматически при первом запуске Minecraft", true, _theme) { Location = new Point(36, 170), Size = new Size(572, 48) };
-            _swFpsMode = new ToggleRowControl("Оптимизация интерфейса под слабый ПК", "Отключает тяжёлые эффекты и экономит CPU/GPU", isWeakPc, _theme) { Location = new Point(36, 226), Size = new Size(572, 48) };
-            _swShortcuts = new ToggleRowControl("Ярлыки на рабочем столе и в меню Пуск", "Быстрый доступ с иконкой DL✦", true, _theme) { Location = new Point(36, 282), Size = new Size(572, 48) };
-            _swFileAssoc = new ToggleRowControl("Ассоциировать файлы .dlpack и .mrpack", "Открытие модпаков двойным кликом", true, _theme) { Location = new Point(36, 338), Size = new Size(572, 48) };
+            _swAutoJava = new ToggleRowControl("Автоустановка Java 17 / 21 / 25 Runtime", "Скачивается автоматически под нужную версию Minecraft", true, _theme) { Location = new Point(36, 168), Size = new Size(612, 50) };
+            _swFpsMode = new ToggleRowControl("Режим экономии GPU для слабых ПК", "Отключает фоновые частицы и блюр для максимального FPS", isWeakPc, _theme) { Location = new Point(36, 226), Size = new Size(612, 50) };
+            _swShortcuts = new ToggleRowControl("Ярлыки на рабочем столе и в меню Пуск", "Быстрый запуск с кристальной иконкой DL", true, _theme) { Location = new Point(36, 284), Size = new Size(612, 50) };
+            _swFileAssoc = new ToggleRowControl("Ассоциировать сборки .dlpack и .mrpack", "Установка модпаков двойным кликом прямо в DL Launcher", true, _theme) { Location = new Point(36, 342), Size = new Size(612, 50) };
 
             p.Controls.AddRange(new Control[] { title, hwLbl, _pcLowPill, _pcBalPill, _pcMaxPill, lblComp, _swAutoJava, _swFpsMode, _swShortcuts, _swFileAssoc });
             _pages[2] = p;
@@ -889,21 +1084,22 @@ namespace DLLauncher.Setup
 
         private void BuildStep4Install()
         {
-            var p = new Panel { Dock = DockStyle.Fill, Visible = false };
-            var title = new Label { Text = "Установка DL Launcher", Font = Gdi.MakeFont(17f, FontStyle.Bold), Location = new Point(36, 24), AutoSize = true };
+            var p = new Panel { Dock = DockStyle.Fill, Visible = false, BackColor = Color.Transparent };
+            var title = new Label { Text = "Установка DL Launcher v3.2", Font = Gdi.MakeFont(17f, FontStyle.Bold), Location = new Point(36, 22), AutoSize = true, BackColor = Color.Transparent };
 
-            _lblInstallStage = new Label { Text = "Подготовка к распаковке...", Font = Gdi.MakeFont(10.5f, FontStyle.Bold), Location = new Point(36, 78), AutoSize = true };
-            _lblInstallPercent = new Label { Text = "0%", Font = Gdi.MakeFont(10.5f, FontStyle.Bold), Location = new Point(560, 78), Size = new Size(48, 22), TextAlign = ContentAlignment.MiddleRight };
+            _lblInstallStage = new Label { Text = "Подготовка к распаковке...", Font = Gdi.MakeFont(10.5f, FontStyle.Bold), Location = new Point(36, 76), AutoSize = true, BackColor = Color.Transparent };
+            _lblInstallPercent = new Label { Text = "0%", Font = Gdi.MakeFont(10.5f, FontStyle.Bold), Location = new Point(596, 76), Size = new Size(52, 22), TextAlign = ContentAlignment.MiddleRight, BackColor = Color.Transparent };
 
-            _progressBar = new ProgressBarControl(_theme) { Location = new Point(36, 108), Size = new Size(572, 10) };
-            _lblInstallStats = new Label { Text = "Проверка целостности пакета...", Font = Gdi.MakeFont(8.8f, FontStyle.Regular), Location = new Point(36, 128), AutoSize = true };
+            _progressBar = new ProgressBarControl(_theme) { Location = new Point(36, 108), Size = new Size(612, 12) };
+            _lblInstallStats = new Label { Text = "Проверка целостности пакета...", Font = Gdi.MakeFont(8.8f, FontStyle.Regular), Location = new Point(36, 130), AutoSize = true, BackColor = Color.Transparent };
 
             _chkShowLog = new CheckBox
             {
-                Text = "Показать подробный лог установки",
+                Text = "Показать подробный журнал установки",
                 Font = Gdi.MakeFont(9f, FontStyle.Regular),
-                Location = new Point(36, 168),
-                AutoSize = true
+                Location = new Point(36, 170),
+                AutoSize = true,
+                BackColor = Color.Transparent
             };
             _txtInstallLog = new TextBox
             {
@@ -911,8 +1107,8 @@ namespace DLLauncher.Setup
                 ReadOnly = true,
                 ScrollBars = ScrollBars.Vertical,
                 Font = new Font("Consolas", 8.5f),
-                Location = new Point(36, 198),
-                Size = new Size(572, 200),
+                Location = new Point(36, 200),
+                Size = new Size(612, 214),
                 Visible = false
             };
             _chkShowLog.CheckedChanged += (s, e) => _txtInstallLog.Visible = _chkShowLog.Checked;
@@ -923,11 +1119,25 @@ namespace DLLauncher.Setup
 
         private void BuildStep5Done()
         {
-            var p = new Panel { Dock = DockStyle.Fill, Visible = false };
-            var title = new Label { Text = "Установка завершена", Font = Gdi.MakeFont(19f, FontStyle.Bold), Location = new Point(36, 36), AutoSize = true };
-            _lblSummary = new Label { Text = "", Font = Gdi.MakeFont(10f, FontStyle.Regular), Location = new Point(36, 86), Size = new Size(572, 150) };
+            var p = new Panel { Dock = DockStyle.Fill, Visible = false, BackColor = Color.Transparent };
+            var logoDone = new PictureBox
+            {
+                Image = Gdi.GetLogoImage(),
+                SizeMode = PictureBoxSizeMode.Zoom,
+                Location = new Point(36, 26),
+                Size = new Size(64, 64),
+                BackColor = Color.Transparent
+            };
+            var title = new Label { Text = "Всё готово к игре!", Font = Gdi.MakeFont(20f, FontStyle.Bold), Location = new Point(116, 28), AutoSize = true, BackColor = Color.Transparent };
+            var sub = new Label { Text = "DL Launcher v3.2 установлен чисто и аккуратно.", Font = Gdi.MakeFont(9.5f, FontStyle.Regular), Location = new Point(118, 66), AutoSize = true, BackColor = Color.Transparent };
 
-            _btnLaunchNow = new FlatButton("Запустить DL Launcher", true) { Location = new Point(36, 260), Size = new Size(240, 44) };
+            _summaryCard = new InfoCardControl("ИТОГИ УСТАНОВКИ", "", _theme)
+            {
+                Location = new Point(36, 114),
+                Size = new Size(612, 136)
+            };
+
+            _btnLaunchNow = new FlatButton("Поехали — запустить DL Launcher →", true) { Location = new Point(36, 274), Size = new Size(286, 46) };
             _btnLaunchNow.Click += (s, e) =>
             {
                 if (!string.IsNullOrEmpty(_installedExePath) && File.Exists(_installedExePath))
@@ -946,7 +1156,16 @@ namespace DLLauncher.Setup
                 Close();
             };
 
-            p.Controls.AddRange(new Control[] { title, _lblSummary, _btnLaunchNow });
+            _btnOpenFolder = new FlatButton("Открыть папку", false) { Location = new Point(336, 274), Size = new Size(154, 46) };
+            _btnOpenFolder.Click += (s, e) =>
+            {
+                if (!string.IsNullOrEmpty(_installedDir) && Directory.Exists(_installedDir))
+                {
+                    try { Process.Start("explorer.exe", _installedDir); } catch { }
+                }
+            };
+
+            p.Controls.AddRange(new Control[] { logoDone, title, sub, _summaryCard, _btnLaunchNow, _btnOpenFolder });
             _pages[4] = p;
         }
 
@@ -976,7 +1195,7 @@ namespace DLLauncher.Setup
             {
                 if (!CanWriteToDirectory(_txtPath.Text.Trim()))
                 {
-                    MessageBox.Show("Нет прав записи в выбранную папку. Выберите другую папку (например, AppData или C:\\Games\\DLLauncher).",
+                    MessageBox.Show("Нет прав записи в выбранную папку. Выберите другую папку (например, C:\\Games\\DLLauncher или AppData).",
                         "DL Launcher Setup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
@@ -1005,11 +1224,15 @@ namespace DLLauncher.Setup
         {
             var targetDir = _txtPath.Text.Trim();
             if (string.IsNullOrWhiteSpace(targetDir))
-                targetDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DLLauncher");
+                targetDir = @"C:\Games\DLLauncher";
 
-            _lblInstallStage.Text = "1/4 Подготовка директории...";
-            _progressBar.Value = 10f; _progressBar.Invalidate();
-            _lblInstallPercent.Text = "10%";
+            var dataDir = Path.Combine(targetDir, "data");
+            var gameDir = Path.Combine(targetDir, "game");
+            _installedDir = targetDir;
+
+            _lblInstallStage.Text = "1/4 Подготовка чистой структуры (data/ + game/)...";
+            _progressBar.Value = 12f; _progressBar.Invalidate();
+            _lblInstallPercent.Text = "12%";
             AppendLog("Целевая папка: " + targetDir);
 
             try
@@ -1020,17 +1243,32 @@ namespace DLLauncher.Setup
                 }
 
                 Directory.CreateDirectory(targetDir);
-                Directory.CreateDirectory(Path.Combine(targetDir, "mods"));
-                Directory.CreateDirectory(Path.Combine(targetDir, "resourcepacks"));
-                Directory.CreateDirectory(Path.Combine(targetDir, "shaderpacks"));
-                Directory.CreateDirectory(Path.Combine(targetDir, "saves"));
+                Directory.CreateDirectory(dataDir);
+                Directory.CreateDirectory(gameDir);
+                Directory.CreateDirectory(Path.Combine(gameDir, "mods"));
+                Directory.CreateDirectory(Path.Combine(gameDir, "resourcepacks"));
+                Directory.CreateDirectory(Path.Combine(gameDir, "shaderpacks"));
+                Directory.CreateDirectory(Path.Combine(gameDir, "saves"));
+
+                // Tidy up legacy root clutter if upgrading from an older v2/v3 install
+                int movedLegacy = await Task.Run(() => MigrateLegacyRootFilesToGameDir(targetDir, gameDir));
+                if (movedLegacy > 0)
+                    AppendLog("Наведён порядок в корне: перенесено в game\\ объектов — " + movedLegacy);
+
+                // Remove legacy root Uninstall-DLLauncher.exe (now lives cleanly inside data\)
+                var legacyRootUninst = Path.Combine(targetDir, "Uninstall-DLLauncher.exe");
+                var selfPath = Assembly.GetExecutingAssembly().Location;
+                if (File.Exists(legacyRootUninst) && !string.Equals(selfPath, legacyRootUninst, StringComparison.OrdinalIgnoreCase))
+                {
+                    try { File.Delete(legacyRootUninst); } catch { }
+                }
 
                 var targetExe = Path.Combine(targetDir, "DLLauncher.exe");
                 _installedExePath = targetExe;
 
-                _lblInstallStage.Text = "2/4 Распаковка ядра DL Launcher...";
-                _progressBar.Value = 40f; _progressBar.Invalidate();
-                _lblInstallPercent.Text = "40%";
+                _lblInstallStage.Text = "2/4 Распаковка ядра DL Launcher v3.2...";
+                _progressBar.Value = 42f; _progressBar.Invalidate();
+                _lblInstallPercent.Text = "42%";
 
                 var sw = Stopwatch.StartNew();
                 string sha = "";
@@ -1059,9 +1297,9 @@ namespace DLLauncher.Setup
 
                 sw.Stop();
                 double speedMb = sw.Elapsed.TotalSeconds > 0.01 ? (bytesWritten / (1024.0 * 1024.0)) / sw.Elapsed.TotalSeconds : 99.0;
-                _lblInstallStats.Text = string.Format("Распаковано {0:F1} МБ за {1:F2} с ({2:F1} МБ/с)", bytesWritten / (1024.0 * 1024.0), sw.Elapsed.TotalSeconds, speedMb);
+                _lblInstallStats.Text = string.Format("Распаковано {0:F1} МБ за {1:F2} с ({2:F1} МБ/с)  •  SHA-256 ОК", bytesWritten / (1024.0 * 1024.0), sw.Elapsed.TotalSeconds, speedMb);
 
-                _lblInstallStage.Text = "3/4 Проверка SHA-256 и настройка профиля...";
+                _lblInstallStage.Text = "3/4 Сохранение настроек и умный импорт...";
                 _progressBar.Value = 72f; _progressBar.Invalidate();
                 _lblInstallPercent.Text = "72%";
                 AppendLog("SHA-256: " + sha.Substring(0, 16) + "...");
@@ -1069,18 +1307,21 @@ namespace DLLauncher.Setup
                 int importedCount = 0;
                 if (_swSmartImport.Checked && _detectedSources.Count > 0)
                 {
-                    AppendLog("Умный импорт из: " + _detectedSources[0].BasePath);
-                    importedCount = await Task.Run(() => CopyFolderIfPresent(_detectedSources[0].BasePath, targetDir));
+                    AppendLog("Умный импорт в game\\ из: " + _detectedSources[0].BasePath);
+                    importedCount = await Task.Run(() => CopyFolderIfPresent(_detectedSources[0].BasePath, gameDir));
                     AppendLog("Перенесено файлов: " + importedCount);
                 }
 
-                WriteInitialConfig(targetDir);
-                var selfPath = Assembly.GetExecutingAssembly().Location;
-                var uninstallExe = Path.Combine(targetDir, "Uninstall-DLLauncher.exe");
+                bool preservedExisting = WriteOrUpdateConfig(targetDir, dataDir, gameDir);
+                AppendLog(preservedExisting
+                    ? "Существующий config.json сохранён (аккаунты, профили и настройки не затронуты)"
+                    : "Создан стартовый config.json с темой " + _theme.Name);
+
+                var uninstallExe = Path.Combine(dataDir, "Uninstall-DLLauncher.exe");
                 if (!string.Equals(selfPath, uninstallExe, StringComparison.OrdinalIgnoreCase))
                     try { File.Copy(selfPath, uninstallExe, true); } catch { }
 
-                _lblInstallStage.Text = "4/4 Создание ярлыков и регистрация...";
+                _lblInstallStage.Text = "4/4 Ярлыки, ассоциации и обновление иконок...";
                 _progressBar.Value = 92f; _progressBar.Invalidate();
                 _lblInstallPercent.Text = "92%";
 
@@ -1090,17 +1331,25 @@ namespace DLLauncher.Setup
                     CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "DL Launcher.lnk"), targetExe, targetDir);
                 }
                 if (_swFileAssoc.Checked) RegisterFileAssociations(targetExe);
-                RegisterUninstaller(targetDir, targetExe);
+                RegisterUninstaller(targetDir, targetExe, uninstallExe);
+                SetupProgram.SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
 
                 _progressBar.Value = 100f; _progressBar.Invalidate();
                 _lblInstallPercent.Text = "100%";
                 AppendLog("Установка успешно завершена!");
 
-                _lblSummary.Text = string.Format(
-                    "• Папка: {0}\n• Тема: {1}  |  Язык: {2}\n• Профиль ПК: {3}\n• Умный импорт: {4} файлов",
-                    targetDir, _theme.Name, _lang, _pcPreset, importedCount);
+                _summaryCard.BodyText = string.Format(
+                    "• Папка: {0}\n• В корне всего 3 элемента: DLLauncher.exe, data\\, game\\\n• Тема: {1}  |  Язык: {2}  |  Профиль ПК: {3}\n• {4}",
+                    targetDir,
+                    _theme.Name,
+                    _lang,
+                    _pcPreset,
+                    preservedExisting
+                        ? "Режим обновления: аккаунты и миры сохранены"
+                        : ("Умный импорт: " + importedCount + " файлов"));
+                _summaryCard.Invalidate();
 
-                await Task.Delay(350);
+                await Task.Delay(320);
                 GoStep(4);
             }
             catch (Exception ex)
@@ -1112,19 +1361,106 @@ namespace DLLauncher.Setup
             }
         }
 
-        private void WriteInitialConfig(string targetDir)
+        private static int MigrateLegacyRootFilesToGameDir(string targetDir, string gameDir)
         {
-            var dataDir = Path.Combine(targetDir, "data");
+            int moved = 0;
+            foreach (var dirName in LegacyGameDirs)
+            {
+                var src = Path.Combine(targetDir, dirName);
+                var dst = Path.Combine(gameDir, dirName);
+                if (!Directory.Exists(src)) continue;
+                try
+                {
+                    if (!Directory.Exists(dst))
+                    {
+                        Directory.Move(src, dst);
+                        moved++;
+                    }
+                    else
+                    {
+                        MergeDirectoryContents(src, dst);
+                        try { Directory.Delete(src, true); } catch { }
+                        moved++;
+                    }
+                }
+                catch { }
+            }
+
+            foreach (var fileName in LegacyGameFiles)
+            {
+                var src = Path.Combine(targetDir, fileName);
+                var dst = Path.Combine(gameDir, fileName);
+                if (!File.Exists(src)) continue;
+                try
+                {
+                    if (!File.Exists(dst))
+                        File.Move(src, dst);
+                    else
+                    {
+                        File.Copy(src, dst, true);
+                        File.Delete(src);
+                    }
+                    moved++;
+                }
+                catch { }
+            }
+
+            return moved;
+        }
+
+        private static void MergeDirectoryContents(string srcDir, string dstDir)
+        {
+            Directory.CreateDirectory(dstDir);
+            foreach (var file in Directory.GetFiles(srcDir))
+            {
+                var target = Path.Combine(dstDir, Path.GetFileName(file));
+                if (!File.Exists(target))
+                    File.Move(file, target);
+            }
+            foreach (var sub in Directory.GetDirectories(srcDir))
+            {
+                var target = Path.Combine(dstDir, Path.GetFileName(sub));
+                if (!Directory.Exists(target))
+                    Directory.Move(sub, target);
+                else
+                    MergeDirectoryContents(sub, target);
+            }
+        }
+
+        private bool WriteOrUpdateConfig(string targetDir, string dataDir, string gameDir)
+        {
             Directory.CreateDirectory(dataDir);
             var cfgPath = Path.Combine(dataDir, "config.json");
-            var escapedDir = targetDir.Replace("\\", "\\\\").Replace("\"", "\\\"");
+            var escapedGameDir = gameDir.Replace("\\", "\\\\").Replace("\"", "\\\"");
+
+            // Never wipe an existing player's config.json on upgrade!
+            // Only update gameDirectory if it was still pointing to the old cluttered root directory.
+            if (File.Exists(cfgPath))
+            {
+                try
+                {
+                    var existing = File.ReadAllText(cfgPath, Encoding.UTF8);
+                    var escapedOldRoot = Regex.Escape(targetDir.Replace("\\", "\\\\"));
+                    var updated = Regex.Replace(
+                        existing,
+                        "(\"gameDirectory\"\\s*:\\s*\")" + escapedOldRoot + "(\")",
+                        "$1" + escapedGameDir.Replace("$", "$$") + "$2",
+                        RegexOptions.IgnoreCase);
+                    if (!string.Equals(existing, updated, StringComparison.Ordinal))
+                        File.WriteAllText(cfgPath, updated, new UTF8Encoding(false));
+                }
+                catch { }
+                return true;
+            }
+
             int ramMb = _pcPreset == "Low" ? 2048 : (_pcPreset == "Max" ? 6144 : 4096);
             bool lowEnd = _swFpsMode.Checked;
 
             var json =
                 "{\r\n" +
+                "  \"configVersion\": 3,\r\n" +
                 "  \"game\": {\r\n" +
-                "    \"gameDirectory\": \"" + escapedDir + "\",\r\n" +
+                "    \"gameDirectory\": \"" + escapedGameDir + "\",\r\n" +
                 "    \"maxRamMb\": " + ramMb + ",\r\n" +
                 "    \"autoDetectJava\": " + (_swAutoJava.Checked ? "true" : "false") + "\r\n" +
                 "  },\r\n" +
@@ -1137,11 +1473,13 @@ namespace DLLauncher.Setup
                 "    \"hasAppliedHardwarePreset\": true\r\n" +
                 "  },\r\n" +
                 "  \"launcher\": {\r\n" +
-                "    \"minimizeToTray\": false\r\n" +
+                "    \"minimizeToTray\": false,\r\n" +
+                "    \"hasCompletedOnboarding\": true\r\n" +
                 "  }\r\n" +
                 "}\r\n";
 
-            File.WriteAllText(cfgPath, json, Encoding.UTF8);
+            File.WriteAllText(cfgPath, json, new UTF8Encoding(false));
+            return false;
         }
 
         private void ScanExistingLaunchers()
@@ -1175,14 +1513,14 @@ namespace DLLauncher.Setup
             return sb.ToString();
         }
 
-        private static int CopyFolderIfPresent(string srcRoot, string dstRoot)
+        private static int CopyFolderIfPresent(string srcRoot, string dstGameRoot)
         {
             int count = 0;
             foreach (var sub in new[] { "mods", "resourcepacks", "shaderpacks", "saves" })
             {
                 var src = Path.Combine(srcRoot, sub);
                 if (!Directory.Exists(src)) continue;
-                var dst = Path.Combine(dstRoot, sub);
+                var dst = Path.Combine(dstGameRoot, sub);
                 foreach (var file in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
                 {
                     var rel = file.Substring(src.Length).TrimStart('\\', '/');
@@ -1208,29 +1546,34 @@ namespace DLLauncher.Setup
             catch { return false; }
         }
 
-        private void UpdateDiskSpaceLabel()
+        private void UpdatePathStatus()
         {
+            var p = _txtPath.Text.Trim();
+            bool hasExisting = File.Exists(Path.Combine(p, "data", "config.json"));
+            string diskText = "Требуется ~23 МБ свободного места";
             try
             {
-                var root = Path.GetPathRoot(_txtPath.Text.Trim());
+                var root = Path.GetPathRoot(p);
                 if (!string.IsNullOrEmpty(root))
                 {
                     var di = new DriveInfo(root);
                     double freeGb = di.AvailableFreeSpace / (1024.0 * 1024.0 * 1024.0);
-                    _lblDiskInfo.Text = string.Format("Требуется ~22 МБ • Свободно на диске {0}: {1:F1} ГБ", root.TrimEnd('\\'), freeGb);
-                    return;
+                    diskText = string.Format("Требуется ~23 МБ  •  Свободно на {0}: {1:F1} ГБ", root.TrimEnd('\\'), freeGb);
                 }
             }
             catch { }
-            _lblDiskInfo.Text = "Требуется ~22 МБ свободного места";
+
+            if (hasExisting)
+                diskText += "  •  Найдена установка (аккаунты и миры сохранятся)";
+
+            _lblDiskInfo.Text = diskText;
         }
 
         private void ApplyTheme(WizardThemeDef t)
         {
             _theme = t;
-            BackColor = t.BgColor;
+            BackColor = t.BgTopColor;
             ForeColor = t.TextColor;
-            _topBar.BackColor = t.BgColor;
             _lblTopTitle.ForeColor = t.TextColor;
             _tracker.SetTheme(t);
             _btnBack.SetTheme(t);
@@ -1240,7 +1583,7 @@ namespace DLLauncher.Setup
                 if (c is FlatButton) ((FlatButton)c).SetTheme(t);
 
             ApplyThemeRecursive(_contentHost, t);
-            Invalidate();
+            Invalidate(true);
         }
 
         private static void ApplyThemeRecursive(Control parent, WizardThemeDef t)
@@ -1249,9 +1592,11 @@ namespace DLLauncher.Setup
             {
                 if (c is Label) c.ForeColor = c.Font != null && c.Font.Size < 9f ? t.MutedColor : t.TextColor;
                 else if (c is TextBox) { c.BackColor = t.CardColor; c.ForeColor = t.TextColor; }
+                else if (c is CheckBox) { c.ForeColor = t.TextColor; }
                 else if (c is FlatButton) ((FlatButton)c).SetTheme(t);
                 else if (c is SegmentedPill) ((SegmentedPill)c).SetTheme(t);
                 else if (c is ToggleRowControl) ((ToggleRowControl)c).SetTheme(t);
+                else if (c is InfoCardControl) ((InfoCardControl)c).SetTheme(t);
                 else if (c is ProgressBarControl) ((ProgressBarControl)c).SetTheme(t);
 
                 if (c.Controls.Count > 0) ApplyThemeRecursive(c, t);
@@ -1292,7 +1637,7 @@ namespace DLLauncher.Setup
             catch { }
         }
 
-        private static void RegisterUninstaller(string targetDir, string targetExe)
+        private static void RegisterUninstaller(string targetDir, string targetExe, string uninstallExe)
         {
             try
             {
@@ -1300,11 +1645,11 @@ namespace DLLauncher.Setup
                 {
                     if (key == null) return;
                     key.SetValue("DisplayName", "DL Launcher");
-                    key.SetValue("DisplayVersion", "2.0.0");
+                    key.SetValue("DisplayVersion", "3.2.0");
                     key.SetValue("Publisher", "dimaladno");
                     key.SetValue("InstallLocation", targetDir);
                     key.SetValue("DisplayIcon", targetExe);
-                    key.SetValue("UninstallString", "\"" + Path.Combine(targetDir, "Uninstall-DLLauncher.exe") + "\" --uninstall");
+                    key.SetValue("UninstallString", "\"" + uninstallExe + "\" --uninstall");
                     key.SetValue("NoModify", 1, RegistryValueKind.DWord);
                     key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
                 }

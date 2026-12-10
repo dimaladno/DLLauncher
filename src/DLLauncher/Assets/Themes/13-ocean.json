@@ -1,0 +1,45 @@
+{
+    "schemaVersion":  1,
+    "id":  "ocean",
+    "name":  "Ocean • Глубокий океан",
+    "nameEn":  "Abyssal Marine",
+    "author":  "DL Studio",
+    "version":  "3.2.0",
+    "description":  "Океанская бездна с бирюзовой каустикой и спокойной гладью",
+    "isLight":  false,
+    "baseAtmosphere":  "Ocean",
+    "colors":  {
+                   "bgTop":  "#040E17",
+                   "bgBottom":  "#092032",
+                   "surface":  "#0A1A28",
+                   "accentPrimary":  "#0369A1",
+                   "accentSecondary":  "#38BDF8",
+                   "textPrimary":  "#F8FAFC",
+                   "textSecondary":  "#94A3B8",
+                   "textMuted":  "#64748B",
+                   "border":  "#1AFFFFFF",
+                   "nebulaPrimary":  "#0284C7",
+                   "nebulaSecondary":  "#06B6D4",
+                   "particlePrimary":  "#E0F2FE",
+                   "particleSecondary":  "#22D3EE",
+                   "stateHover":  "#14FFFFFF",
+                   "stateActive":  "#0369A1",
+                   "stateDisabled":  "#55475569"
+               },
+    "typography":  {
+                       "fontPreset":  "Manrope",
+                       "scale":  1
+                   },
+    "shape":  {
+                  "cardRadius":  17,
+                  "controlRadius":  10,
+                  "dockRadius":  22
+              },
+    "effects":  {
+                    "shadowIntensity":  1,
+                    "cardOpacity":  0.85,
+                    "animationsEnabled":  true,
+                    "animationSpeed":  0.9,
+                    "iconStyle":  "filled"
+                }
+}

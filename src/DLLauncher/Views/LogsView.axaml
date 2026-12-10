@@ -4,14 +4,14 @@
              x:Class="DLLauncher.Views.LogsView"
              x:DataType="vm:LogsViewModel">
 
-    <Grid RowDefinitions="Auto,12,*" Margin="22,18,22,18">
+    <Grid RowDefinitions="Auto,12,*" Margin="22,6,20,16">
 
         <!-- Header & Filters -->
-        <Border Grid.Row="0" Classes="glass-card" Padding="18">
+        <Border Grid.Row="0" Classes="glass-card" Padding="18,15">
             <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="*,14,Auto">
                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="Консоль и журнал" Classes="h1" />
+                        <TextBlock Text="Консоль и журнал" Classes="h1" FontSize="20" />
                         <TextBlock Text="Живой вывод запуска Minecraft, авторизации и сети с автоматической ротацией"
                                    Classes="caption" />
                     </StackPanel>
@@ -21,7 +21,7 @@
                                       OnContent="Автоскролл" OffContent="Пауза" />
                         <Button Classes="glass-btn" Content="Скопировать" Click="OnCopyLogsClick" />
                         <Button Classes="glass-btn" Content="Папка логов" Command="{Binding OpenLogsFolderCommand}" />
-                        <Button Classes="glass-btn" Foreground="#FF8FA3" Content="Очистить" Command="{Binding ClearLogsCommand}" />
+                        <Button Classes="ghost-btn" Foreground="#FB7185" Content="Очистить" Command="{Binding ClearLogsCommand}" />
                     </StackPanel>
                 </Grid>
 
@@ -31,16 +31,18 @@
                              Watermark="Фильтр по тексту или модулю (Auth, Game, Download)..."
                              Text="{Binding SearchQuery}" />
 
-                    <WrapPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Classes="chip-btn" Classes.active="{Binding IsAllFilter}" Margin="0,0,6,0"
-                                Content="Все" Command="{Binding SetLevelFilterCommand}" CommandParameter="All" />
-                        <Button Classes="chip-btn" Classes.active="{Binding IsInfoFilter}" Margin="0,0,6,0"
-                                Content="Info" Command="{Binding SetLevelFilterCommand}" CommandParameter="Info" />
-                        <Button Classes="chip-btn" Classes.active="{Binding IsWarnFilter}" Margin="0,0,6,0"
-                                Content="Warn" Command="{Binding SetLevelFilterCommand}" CommandParameter="Warn" />
-                        <Button Classes="chip-btn" Classes.active="{Binding IsErrorFilter}"
-                                Content="Error" Command="{Binding SetLevelFilterCommand}" CommandParameter="Error" />
-                    </WrapPanel>
+                    <Border Grid.Column="2" Classes="segmented-track" Padding="3" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Classes="seg-item" Classes.active="{Binding IsAllFilter}" Padding="10,5" FontSize="12"
+                                    Content="Все" Command="{Binding SetLevelFilterCommand}" CommandParameter="All" />
+                            <Button Classes="seg-item" Classes.active="{Binding IsInfoFilter}" Padding="10,5" FontSize="12"
+                                    Content="Info" Command="{Binding SetLevelFilterCommand}" CommandParameter="Info" />
+                            <Button Classes="seg-item" Classes.active="{Binding IsWarnFilter}" Padding="10,5" FontSize="12"
+                                    Content="Warn" Command="{Binding SetLevelFilterCommand}" CommandParameter="Warn" />
+                            <Button Classes="seg-item" Classes.active="{Binding IsErrorFilter}" Padding="10,5" FontSize="12"
+                                    Content="Error" Command="{Binding SetLevelFilterCommand}" CommandParameter="Error" />
+                        </StackPanel>
+                    </Border>
                 </Grid>
             </StackPanel>
         </Border>
@@ -54,7 +56,8 @@
                          TextWrapping="Wrap"
                          Background="Transparent"
                          BorderThickness="0"
-                         FontFamily="{StaticResource DlFontMono}"
+                         Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+                         FontFamily="{DynamicResource ThemeMonoFont}"
                          FontSize="12"
                          Text="{Binding CompiledText}" />
             </ScrollViewer>

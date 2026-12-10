@@ -13,7 +13,7 @@ using DLLauncher.Services.Interfaces;
 
 namespace DLLauncher.Services;
 
-public sealed class GameLaunchService : IGameLaunchService
+public sealed class GameLaunchService : IGameLaunchService, IDisposable
 {
     private readonly ISettingsService _settings;
     private readonly IVersionService _versions;
@@ -29,6 +29,7 @@ public sealed class GameLaunchService : IGameLaunchService
     public bool IsGameRunning => _gameProcess is { HasExited: false };
 
     public event EventHandler<string>? GameLogReceived;
+    public event EventHandler? GameStarted;
     public event EventHandler<int>? GameExited;
 
     public GameLaunchService(
@@ -239,7 +240,7 @@ public sealed class GameLaunchService : IGameLaunchService
             ["${version_type}"] = "DL Launcher",
             ["${natives_directory}"] = nativesDir,
             ["${launcher_name}"] = "DL Launcher",
-            ["${launcher_version}"] = "1.0.0",
+            ["${launcher_version}"] = UpdateService.CurrentVersionString,
             ["${classpath}"] = classpath,
             ["${library_directory}"] = librariesDir,
             ["${classpath_separator}"] = Path.PathSeparator.ToString(),
@@ -390,6 +391,7 @@ public sealed class GameLaunchService : IGameLaunchService
         await _settings.SaveAsync(ct);
 
         EmitLog($"[DL Launcher] Minecraft {profile.MinecraftVersion} запущен (PID {process.Id}).");
+        GameStarted?.Invoke(this, EventArgs.Empty);
         return true;
     }
 
@@ -407,6 +409,11 @@ public sealed class GameLaunchService : IGameLaunchService
         {
             EmitLog($"[DL Launcher] Ошибка остановки процесса: {ex.Message}");
         }
+    }
+
+    public void Dispose()
+    {
+        _launchLock.Dispose();
     }
 
     private void EmitLog(string line)
@@ -433,7 +440,7 @@ public sealed class GameLaunchService : IGameLaunchService
         return 8192;
     }
 
-    private static int GetSafeMaxRamMb(int requestedMb)
+    internal static int GetSafeMaxRamMb(int requestedMb)
     {
         var limit = GetSafeSystemRamLimitMb();
         return Math.Clamp(requestedMb, 512, limit);
@@ -488,7 +495,7 @@ public sealed class GameLaunchService : IGameLaunchService
         return args;
     }
 
-    private static string ApplyTokens(string input, Dictionary<string, string> tokens)
+    internal static string ApplyTokens(string input, Dictionary<string, string> tokens)
     {
         var result = input;
         foreach (var (k, v) in tokens)
@@ -516,7 +523,9 @@ public sealed class GameLaunchService : IGameLaunchService
                 if (ext is not (".dll" or ".so" or ".dylib" or ".jnilib"))
                     continue;
 
-                var dest = Path.Combine(targetDir, entry.Name);
+                var safeFileName = Path.GetFileName(entry.Name);
+                if (string.IsNullOrWhiteSpace(safeFileName)) continue;
+                var dest = Path.Combine(targetDir, safeFileName);
                 if (!File.Exists(dest))
                     entry.ExtractToFile(dest, overwrite: true);
             }
@@ -527,7 +536,7 @@ public sealed class GameLaunchService : IGameLaunchService
         }
     }
 
-    private static string ExtractGroupArtifactKey(string mavenName)
+    internal static string ExtractGroupArtifactKey(string mavenName)
     {
         var parts = mavenName.Split(':');
         if (parts.Length >= 4) return $"{parts[0]}:{parts[1]}:{parts[3]}";
@@ -535,7 +544,7 @@ public sealed class GameLaunchService : IGameLaunchService
         return mavenName;
     }
 
-    private static int GuessJavaVersion(string mcVersion)
+    internal static int GuessJavaVersion(string mcVersion)
     {
         var parts = mcVersion.Split('.');
         if (parts.Length >= 2 && parts[0] == "1" && int.TryParse(parts[1], out var minor))
@@ -548,7 +557,7 @@ public sealed class GameLaunchService : IGameLaunchService
         return 21;
     }
 
-    private static IEnumerable<string> SplitArguments(string raw)
+    internal static IEnumerable<string> SplitArguments(string raw)
     {
         var list = new List<string>();
         var current = new StringBuilder();

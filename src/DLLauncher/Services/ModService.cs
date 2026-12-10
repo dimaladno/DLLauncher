@@ -291,6 +291,13 @@ public sealed partial class ModService : IModService, IDisposable
                     ? authors[0].GetProperty("name").GetString() ?? ""
                     : "";
 
+                string? iconUrl = null;
+                if (item.TryGetProperty("logo", out var logo) && logo.ValueKind == JsonValueKind.Object)
+                {
+                    if (logo.TryGetProperty("thumbnailUrl", out var thumb)) iconUrl = thumb.GetString();
+                    else if (logo.TryGetProperty("url", out var fullUrl)) iconUrl = fullUrl.GetString();
+                }
+
                 list.Add(new RemoteModItem
                 {
                     ProjectId = item.GetProperty("id").GetInt32().ToString(),
@@ -299,6 +306,7 @@ public sealed partial class ModService : IModService, IDisposable
                     Description = item.TryGetProperty("summary", out var sm) ? sm.GetString() ?? "" : "",
                     Author = author,
                     Downloads = item.TryGetProperty("downloadCount", out var dl) ? dl.GetInt64() : 0,
+                    IconUrl = iconUrl,
                     Source = ModSearchSource.CurseForge,
                     ContentType = ModContentType.Mod
                 });

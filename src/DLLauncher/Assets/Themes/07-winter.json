@@ -1,0 +1,45 @@
+{
+    "schemaVersion":  1,
+    "id":  "winter",
+    "name":  "Winter • Ледяной сумрак",
+    "nameEn":  "Arctic Dusk",
+    "author":  "DL Studio",
+    "version":  "3.2.0",
+    "description":  "Арктический сумрак с мягким снегопадом и ледяными гранями",
+    "isLight":  false,
+    "baseAtmosphere":  "Winter",
+    "colors":  {
+                   "bgTop":  "#070E1A",
+                   "bgBottom":  "#0F1E34",
+                   "surface":  "#0F1A2C",
+                   "accentPrimary":  "#0284C7",
+                   "accentSecondary":  "#7DD3FC",
+                   "textPrimary":  "#F8FAFC",
+                   "textSecondary":  "#94A3B8",
+                   "textMuted":  "#64748B",
+                   "border":  "#1AFFFFFF",
+                   "nebulaPrimary":  "#38BDF8",
+                   "nebulaSecondary":  "#2563EB",
+                   "particlePrimary":  "#F0F9FF",
+                   "particleSecondary":  "#BAE6FD",
+                   "stateHover":  "#14FFFFFF",
+                   "stateActive":  "#0284C7",
+                   "stateDisabled":  "#55475569"
+               },
+    "typography":  {
+                       "fontPreset":  "Manrope",
+                       "scale":  1
+                   },
+    "shape":  {
+                  "cardRadius":  16,
+                  "controlRadius":  10,
+                  "dockRadius":  22
+              },
+    "effects":  {
+                    "shadowIntensity":  1,
+                    "cardOpacity":  0.85,
+                    "animationsEnabled":  true,
+                    "animationSpeed":  0.95,
+                    "iconStyle":  "filled"
+                }
+}

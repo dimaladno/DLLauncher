@@ -10,59 +10,78 @@
     <Border Classes="account-card" Classes.active="{Binding IsPrimary}">
         <Grid ColumnDefinitions="Auto,14,*,12,Auto">
 
-            <!-- Left: Crisp Skin Head Avatar + Primary Active Dot -->
+            <!-- Left: Crisp Squircle Skin Head Avatar + Primary Active Dot -->
             <Panel Grid.Column="0" Width="48" Height="48" VerticalAlignment="Center">
                 <controls:SkinHeadAvatarControl Width="46" Height="46"
                                                 CornerRadius="11"
                                                 SkinBytes="{Binding SkinBytes}"
                                                 FallbackInitials="{Binding AvatarInitials}" />
                 <Border Width="13" Height="13" CornerRadius="999"
-                        Background="#4ADE80"
-                        BorderBrush="#0B0E1A" BorderThickness="2"
+                        Background="#34D399"
+                        BorderBrush="#090C12" BorderThickness="2"
                         HorizontalAlignment="Right" VerticalAlignment="Bottom"
                         IsVisible="{Binding IsPrimary}" />
             </Panel>
 
-            <!-- Center: Username, Type Badge, UUID, Status / Error / Refresh Progress -->
+            <!-- Center: Username, Type Badge, UUID, Status / Error -->
             <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="3">
                 <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Username}"
-                               FontSize="15.5" FontWeight="Bold" Foreground="#E8ECF7"
-                               Margin="0,0,8,2" VerticalAlignment="Center" />
+                               FontFamily="{DynamicResource ThemeHeadingFont}"
+                               FontSize="15.5"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+                               Margin="0,0,8,2"
+                               VerticalAlignment="Center" />
 
-                    <Border CornerRadius="999" Padding="8,2" Background="#24FFFFFF" Margin="0,0,6,2" VerticalAlignment="Center">
+                    <Border Classes="neutral-badge" CornerRadius="6" Padding="7,2" Margin="0,0,6,2" VerticalAlignment="Center">
                         <TextBlock Text="{Binding TypeDisplayName}"
-                                   FontSize="10.5" FontWeight="Bold"
+                                   FontFamily="{DynamicResource ThemeMonoFont}"
+                                   FontSize="10"
+                                   FontWeight="Bold"
                                    Foreground="{Binding Type, Converter={x:Static conv:LauncherConverters.AccountTypeToBrush}}" />
                     </Border>
 
-                    <Border Classes="badge" Padding="8,2" Margin="0,0,6,2"
-                            IsVisible="{Binding IsPrimary}" VerticalAlignment="Center">
-                        <TextBlock Text="Выбран" FontSize="10.5" FontWeight="Bold" Foreground="#4ADE80" />
+                    <Border Background="{DynamicResource ThemeSuccessSoftBrush}"
+                            BorderBrush="{DynamicResource ThemeSuccessBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="7,2"
+                            Margin="0,0,6,2"
+                            IsVisible="{Binding IsPrimary}"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="Активен" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="10" FontWeight="Bold" Foreground="#34D399" />
                     </Border>
                 </WrapPanel>
 
                 <StackPanel Orientation="Horizontal" Spacing="10">
                     <TextBlock Text="{Binding ShortUuid, StringFormat='UUID: {0}'}"
-                               FontFamily="{StaticResource DlFontMono}"
-                               FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center" />
+                               FontFamily="{DynamicResource ThemeMonoFont}"
+                               FontSize="11"
+                               Foreground="{DynamicResource ThemeTextMutedBrush}"
+                               VerticalAlignment="Center" />
                     <TextBlock Text="{Binding StatusLabel}"
-                               FontSize="11.5" FontWeight="SemiBold"
-                               Foreground="#6EE7B7"
+                               FontSize="11.5"
+                               FontWeight="SemiBold"
+                               Foreground="#34D399"
                                IsVisible="{Binding !HasError}" />
                     <TextBlock Text="{Binding StatusLabel}"
-                               FontSize="11.5" FontWeight="SemiBold"
-                               Foreground="#FF5C7A"
+                               FontSize="11.5"
+                               FontWeight="SemiBold"
+                               Foreground="#FB7185"
                                IsVisible="{Binding HasError}" />
                 </StackPanel>
 
                 <TextBlock Text="{Binding AuthServerUrl}"
-                           FontSize="10.5" Foreground="#7A84A3"
+                           FontFamily="{DynamicResource ThemeMonoFont}"
+                           FontSize="10.5"
+                           Foreground="{DynamicResource ThemeTextMutedBrush}"
                            TextTrimming="CharacterEllipsis"
                            IsVisible="{Binding AuthServerUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
                 <TextBlock Text="{Binding ErrorDetail}"
-                           FontSize="11.5" Foreground="#FF8FA3"
+                           FontSize="11.5"
+                           Foreground="#FDA4AF"
                            TextWrapping="Wrap"
                            IsVisible="{Binding HasError}" />
 
@@ -70,7 +89,7 @@
                              IsVisible="{Binding IsRefreshing}" />
             </StackPanel>
 
-            <!-- Right: Quick Account Actions -->
+            <!-- Right: Clean Account Actions -->
             <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                 <Button Classes="play-cta"
                         Height="34" MinWidth="92" Padding="14,0" FontSize="12"
@@ -81,7 +100,7 @@
 
                 <Button Classes="glass-btn"
                         Height="34" Padding="12,0" FontSize="12"
-                        Foreground="#38E1FF"
+                        Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
                         Content="Скин"
                         Command="{Binding #AccountCardRoot.SkinCommand}"
                         CommandParameter="{Binding}" />
@@ -94,13 +113,14 @@
                         Command="{Binding #AccountCardRoot.RefreshCommand}"
                         CommandParameter="{Binding}" />
 
-                <Button Classes="glass-btn"
-                        Height="34" Padding="10,0" FontSize="12"
-                        Foreground="#FF5C7A"
-                        Content="✕"
+                <Button Classes="icon-btn"
+                        Width="34" Height="34"
+                        Foreground="#FB7185"
                         ToolTip.Tip="Удалить аккаунт"
                         Command="{Binding #AccountCardRoot.DeleteCommand}"
-                        CommandParameter="{Binding}" />
+                        CommandParameter="{Binding}">
+                    <PathIcon Width="11" Height="11" Data="M6 7H18L17 20H7L6 7ZM9 4H15L16 6H8L9 4Z" />
+                </Button>
             </StackPanel>
         </Grid>
     </Border>

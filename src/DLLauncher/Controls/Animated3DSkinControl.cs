@@ -46,7 +46,7 @@ public sealed class Animated3DSkinControl : Control
         AvaloniaProperty.Register<Animated3DSkinControl, bool>(nameof(ShowCape), true);
 
     public static readonly StyledProperty<bool> IsWalkingProperty =
-        AvaloniaProperty.Register<Animated3DSkinControl, bool>(nameof(IsWalking), true);
+        AvaloniaProperty.Register<Animated3DSkinControl, bool>(nameof(IsWalking), false);
 
     public static readonly StyledProperty<bool> AnimateProperty =
         AvaloniaProperty.Register<Animated3DSkinControl, bool>(nameof(Animate), true);
@@ -134,11 +134,11 @@ public sealed class Animated3DSkinControl : Control
     private double _time;
     private DateTime _lastTick = DateTime.UtcNow;
 
-    // 360-degree camera state + wheel zoom + smooth drag inertia
-    private double _yaw = -0.42;
-    private double _pitch = 0.08;
-    private double _targetYaw = -0.42;
-    private double _targetPitch = 0.08;
+    // 360-degree camera state + wheel zoom + smooth drag inertia (front 3/4 hero pose)
+    private double _yaw = -0.34;
+    private double _pitch = -0.07;
+    private double _targetYaw = -0.34;
+    private double _targetPitch = -0.07;
     private bool _hasCameraTarget;
     private double _zoom = 1.0;
     private double _yawVel;
@@ -746,51 +746,134 @@ public sealed class Animated3DSkinControl : Control
         var footY = baseCenterY + 16.3 * scale;
 
         float t = (float)_time;
-        const float walkSpeed = 4.0f;
+        const float walkSpeed = 3.8f;
         float walkCycle = Animate && IsWalking ? MathF.Sin(t * walkSpeed) : 0f;
-        float stepBob = Animate && IsWalking ? -MathF.Abs(MathF.Cos(t * walkSpeed)) * 0.36f : MathF.Sin(t * 2.2f) * 0.14f;
+        float stepBob = Animate && IsWalking
+            ? -MathF.Abs(MathF.Cos(t * walkSpeed)) * 0.34f
+            : MathF.Sin(t * 1.45f) * 0.08f;
 
-        // 1. Minimalist Dark-Glass Studio Pedestal + Subtle Rim Reflection & Soft Studio Cast Shadow
+        // 1. Theme-Adaptive Machined Studio Pedestal (Alabaster Silver on Light, Obsidian on Dark)
         var neonCol = AccentColor;
+        var isLight = Application.Current?.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light;
+        var studioHalo = new RadialGradientBrush
+        {
+            Center = new RelativePoint(0.5, 0.44, RelativeUnit.Relative),
+            GradientOrigin = new RelativePoint(0.5, 0.44, RelativeUnit.Relative),
+            RadiusX = new RelativeScalar(0.52, RelativeUnit.Relative),
+            RadiusY = new RelativeScalar(0.46, RelativeUnit.Relative),
+            GradientStops =
+            [
+                new GradientStop(Color.FromArgb(isLight ? (byte)20 : (byte)26, neonCol.R, neonCol.G, neonCol.B), 0.0),
+                new GradientStop(Color.FromArgb(isLight ? (byte)7 : (byte)9, neonCol.R, neonCol.G, neonCol.B), 0.54),
+                new GradientStop(Color.FromArgb(0, neonCol.R, neonCol.G, neonCol.B), 1.0)
+            ]
+        };
+        context.DrawEllipse(studioHalo, null, new Point(cx, baseCenterY - 2.0 * scale), 12.2 * scale, 15.2 * scale);
+
+        // Soft diffused floor light pool / ambient shadow under pedestal
         var podiumOuter = new RadialGradientBrush
         {
             Center = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
             GradientOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
             RadiusX = new RelativeScalar(0.5, RelativeUnit.Relative),
             RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Color.FromArgb(46, neonCol.R, neonCol.G, neonCol.B), 0.0),
-                new GradientStop(Color.FromArgb(16, neonCol.R, neonCol.G, neonCol.B), 0.55),
-                new GradientStop(Color.FromArgb(0, neonCol.R, neonCol.G, neonCol.B), 1.0)
-            ]
+            GradientStops = isLight
+                ? [
+                    new GradientStop(Color.FromArgb(46, 15, 23, 42), 0.0),
+                    new GradientStop(Color.FromArgb(16, 15, 23, 42), 0.56),
+                    new GradientStop(Color.FromArgb(0, 15, 23, 42), 1.0)
+                  ]
+                : [
+                    new GradientStop(Color.FromArgb(104, neonCol.R, neonCol.G, neonCol.B), 0.0),
+                    new GradientStop(Color.FromArgb(42, neonCol.R, neonCol.G, neonCol.B), 0.54),
+                    new GradientStop(Color.FromArgb(0, neonCol.R, neonCol.G, neonCol.B), 1.0)
+                  ]
         };
-        context.DrawEllipse(podiumOuter, null, new Point(cx, footY + 1.8), 10.6 * scale, 2.9 * scale);
+        context.DrawEllipse(podiumOuter, null, new Point(cx, footY + 2.4), 13.0 * scale, 3.6 * scale);
 
-        var ringPen = new Pen(new SolidColorBrush(Color.FromArgb(95, neonCol.R, neonCol.G, neonCol.B)), 1.1);
-        var discFill = new SolidColorBrush(Color.FromArgb(175, 14, 19, 30));
-        context.DrawEllipse(discFill, ringPen, new Point(cx, footY), 9.0 * scale, 2.25 * scale);
+        // Physical 3D bevel base lip beneath the disc
+        var baseLipFill = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 0.5, RelativeUnit.Relative),
+            GradientStops = isLight
+                ? [
+                    new GradientStop(Color.FromArgb(200, 182, 194, 214), 0.0),
+                    new GradientStop(Color.FromArgb(225, 212, 222, 236), 0.5),
+                    new GradientStop(Color.FromArgb(200, 182, 194, 214), 1.0)
+                  ]
+                : [
+                    new GradientStop(Color.FromArgb(165, 8, 11, 20), 0.0),
+                    new GradientStop(Color.FromArgb(215, 16, 22, 36), 0.5),
+                    new GradientStop(Color.FromArgb(165, 8, 11, 20), 1.0)
+                  ]
+        };
+        context.DrawEllipse(baseLipFill, null, new Point(cx, footY + 2.6), 9.4 * scale, 2.38 * scale);
 
-        // Inner bevel highlight on pedestal
-        var innerPen = new Pen(new SolidColorBrush(Color.FromArgb(24, 255, 255, 255)), 1.0);
-        context.DrawEllipse(null, innerPen, new Point(cx, footY - 0.3), 7.4 * scale, 1.75 * scale);
+        // Top machined studio disc with vertical specular accent rim gradient
+        var rimBrush = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0.5, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0.5, 1, RelativeUnit.Relative),
+            GradientStops = isLight
+                ? [
+                    new GradientStop(Color.FromArgb(230, 255, 255, 255), 0.0),
+                    new GradientStop(Color.FromArgb(120, neonCol.R, neonCol.G, neonCol.B), 0.5),
+                    new GradientStop(Color.FromArgb(135, 148, 163, 184), 1.0)
+                  ]
+                : [
+                    new GradientStop(Color.FromArgb(205, neonCol.R, neonCol.G, neonCol.B), 0.0),
+                    new GradientStop(Color.FromArgb(128, 255, 255, 255), 0.35),
+                    new GradientStop(Color.FromArgb(95, neonCol.R, neonCol.G, neonCol.B), 1.0)
+                  ]
+        };
+        var ringPen = new Pen(rimBrush, 1.5);
+        var discFill = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0.35, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0.65, 1, RelativeUnit.Relative),
+            GradientStops = isLight
+                ? [
+                    new GradientStop(Color.FromArgb(245, 255, 255, 255), 0.0),
+                    new GradientStop(Color.FromArgb(238, 236, 242, 250), 0.65),
+                    new GradientStop(Color.FromArgb(235, 220, 229, 242), 1.0)
+                  ]
+                : [
+                    new GradientStop(Color.FromArgb(196, 24, 32, 48), 0.0),
+                    new GradientStop(Color.FromArgb(214, 13, 18, 30), 0.65),
+                    new GradientStop(Color.FromArgb(224, 9, 13, 22), 1.0)
+                  ]
+        };
+        context.DrawEllipse(discFill, ringPen, new Point(cx, footY), 9.3 * scale, 2.32 * scale);
 
-        // Soft cast shadow directly beneath character (shifts slightly with step bob)
-        double shadowSpread = 7.2 * scale * (1.0 - Math.Abs(stepBob) * 0.14);
+        // Precision engraved concentric micro-rings on the pedestal surface
+        var innerPen = new Pen(new SolidColorBrush(isLight ? Color.FromArgb(46, 15, 23, 42) : Color.FromArgb(30, 255, 255, 255)), 0.9);
+        context.DrawEllipse(null, innerPen, new Point(cx, footY - 0.2), 7.4 * scale, 1.78 * scale);
+
+        var accentRingPen = new Pen(new SolidColorBrush(Color.FromArgb(isLight ? (byte)56 : (byte)76, neonCol.R, neonCol.G, neonCol.B)), 1.0);
+        context.DrawEllipse(null, accentRingPen, new Point(cx, footY - 0.1), 5.2 * scale, 1.24 * scale);
+
+        // Soft cast shadow directly beneath character (shifts gently with breathing)
+        double shadowSpread = 6.9 * scale * (1.0 - Math.Abs(stepBob) * 0.12);
         var shadowBrush = new RadialGradientBrush
         {
             Center = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
             GradientOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
             RadiusX = new RelativeScalar(0.5, RelativeUnit.Relative),
             RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Color.Parse("#D8040710"), 0.0),
-                new GradientStop(Color.Parse("#70040710"), 0.60),
-                new GradientStop(Color.Parse("#00040710"), 1.0)
-            ]
+            GradientStops = isLight
+                ? [
+                    new GradientStop(Color.FromArgb(95, 15, 23, 42), 0.0),
+                    new GradientStop(Color.FromArgb(38, 15, 23, 42), 0.60),
+                    new GradientStop(Color.FromArgb(0, 15, 23, 42), 1.0)
+                  ]
+                : [
+                    new GradientStop(Color.Parse("#D8040710"), 0.0),
+                    new GradientStop(Color.Parse("#70040710"), 0.60),
+                    new GradientStop(Color.Parse("#00040710"), 1.0)
+                  ]
         };
-        context.DrawEllipse(shadowBrush, null, new Point(cx + 0.5 * scale, footY - 0.3), shadowSpread, 1.85 * scale);
+        context.DrawEllipse(shadowBrush, null, new Point(cx + 0.4 * scale, footY - 0.25), shadowSpread, 1.75 * scale);
 
         if (_shadedBitmaps is null || _shadedBitmaps.Length == 0) return;
 
@@ -798,14 +881,19 @@ public sealed class Animated3DSkinControl : Control
         var isSlim = _autoDetectedSlim || string.Equals(SkinModel, "slim", StringComparison.OrdinalIgnoreCase);
         float armW = isSlim ? 3f : 4f;
 
-        float headYaw = Animate ? MathF.Sin(t * 1.1f) * 0.16f : 0f;
-        float headPitch = Animate ? MathF.Sin(t * 0.8f + 0.8f) * 0.05f : 0f;
+        // Serene, unhurried breathing idle vs smooth walk motion
+        float headYaw = Animate
+            ? (IsWalking ? MathF.Sin(t * 0.95f) * 0.14f : MathF.Sin(t * 0.52f) * 0.06f)
+            : 0f;
+        float headPitch = Animate
+            ? (IsWalking ? MathF.Sin(t * 0.72f + 0.8f) * 0.045f : MathF.Sin(t * 0.40f + 0.8f) * 0.022f)
+            : 0f;
 
         float armSwing = Animate
-            ? (IsWalking ? walkCycle * 0.54f : MathF.Sin(t * 2.0f) * 0.06f)
+            ? (IsWalking ? walkCycle * 0.50f : MathF.Sin(t * 1.45f) * 0.026f)
             : 0f;
-        float legSwing = Animate && IsWalking ? walkCycle * 0.52f : 0f;
-        float armOutRoll = 0.014f;
+        float legSwing = Animate && IsWalking ? walkCycle * 0.48f : 0f;
+        float armOutRoll = 0.016f;
 
         var camMat = Matrix4x4.CreateRotationY((float)_yaw)
                      * Matrix4x4.CreateRotationX((float)_pitch);
@@ -924,13 +1012,14 @@ public sealed class Animated3DSkinControl : Control
 
         // Hinge starts cleanly behind top shoulders
         var pivotPos = new Vector3(0f, neckY + 0.5f, -2.25f);
-        float baseSweep = isWalking ? 0.28f : 0.14f;
-        float windAmp = isWalking ? 0.11f : 0.055f;
+        float baseSweep = isWalking ? 0.26f : 0.10f;
+        float windAmp = isWalking ? 0.10f : 0.028f;
+        float windFreq = isWalking ? 4.0f : 1.9f;
 
         var worldAccMat = Matrix4x4.Identity;
         for (int s = 0; s < segments; s++)
         {
-            float segAngle = baseSweep * (s == 0 ? 1f : 0.18f) + MathF.Sin(t * 4.2f - s * 0.78f) * (windAmp + s * 0.025f);
+            float segAngle = baseSweep * (s == 0 ? 1f : 0.18f) + MathF.Sin(t * windFreq - s * 0.72f) * (windAmp + s * (isWalking ? 0.022f : 0.008f));
             var segRot = Matrix4x4.CreateRotationX(-segAngle);
             var segLocal = Matrix4x4.CreateTranslation(0, segH * 0.5f, -capeD * 0.5f) * segRot;
 
@@ -980,9 +1069,9 @@ public sealed class Animated3DSkinControl : Control
         void AddCapeFace(Vector3 v00, Vector3 v10, Vector3 v01, Vector3 v11, Rect srcRect)
         {
             var normal = Vector3.Cross(v10 - v00, v01 - v00);
-            if (normal.Z >= 0) return;
+            if (normal.Z <= 0) return;
 
-            var nUnit = Vector3.Normalize(-normal);
+            var nUnit = Vector3.Normalize(normal);
             int shadeIdx = ComputeShadeIndex(nUnit);
             var avgZ = (v00.Z + v10.Z + v01.Z + v11.Z) * 0.25;
             Point Proj(Vector3 v) => new(cx + v.X * scale, cy + v.Y * scale);
@@ -1033,9 +1122,9 @@ public sealed class Animated3DSkinControl : Control
                 return;
 
             var normal = Vector3.Cross(v10 - v00, v01 - v00);
-            if (normal.Z >= 0) return;
+            if (normal.Z <= 0) return;
 
-            var nUnit = Vector3.Normalize(-normal);
+            var nUnit = Vector3.Normalize(normal);
             int shadeIdx = ComputeShadeIndex(nUnit);
 
             var avgZ = (v00.Z + v10.Z + v01.Z + v11.Z) * 0.25 + (isOverlay ? 0.42 : 0.0);

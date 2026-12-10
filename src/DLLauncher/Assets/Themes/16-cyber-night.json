@@ -1,0 +1,45 @@
+{
+    "schemaVersion":  1,
+    "id":  "cyber-night",
+    "name":  "Cyber Night • Электрик",
+    "nameEn":  "Cyber Indigo",
+    "author":  "DL Studio",
+    "version":  "3.2.0",
+    "description":  "Кибер-индиго и электрический циан в строгой геометрии",
+    "isLight":  false,
+    "baseAtmosphere":  "CyberNight",
+    "colors":  {
+                   "bgTop":  "#070914",
+                   "bgBottom":  "#11162C",
+                   "surface":  "#101426",
+                   "accentPrimary":  "#4F46E5",
+                   "accentSecondary":  "#818CF8",
+                   "textPrimary":  "#F8FAFC",
+                   "textSecondary":  "#94A3B8",
+                   "textMuted":  "#64748B",
+                   "border":  "#1AFFFFFF",
+                   "nebulaPrimary":  "#6366F1",
+                   "nebulaSecondary":  "#06B6D4",
+                   "particlePrimary":  "#E0E7FF",
+                   "particleSecondary":  "#38BDF8",
+                   "stateHover":  "#14FFFFFF",
+                   "stateActive":  "#4F46E5",
+                   "stateDisabled":  "#55475569"
+               },
+    "typography":  {
+                       "fontPreset":  "Unbounded",
+                       "scale":  1
+                   },
+    "shape":  {
+                  "cardRadius":  13,
+                  "controlRadius":  8,
+                  "dockRadius":  18
+              },
+    "effects":  {
+                    "shadowIntensity":  1.1,
+                    "cardOpacity":  0.85,
+                    "animationsEnabled":  true,
+                    "animationSpeed":  1.1,
+                    "iconStyle":  "filled"
+                }
+}

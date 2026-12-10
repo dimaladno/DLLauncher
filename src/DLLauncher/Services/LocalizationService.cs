@@ -35,6 +35,9 @@ public sealed class LocalizationService : INotifyPropertyChanged
     // Strongly-typed compiled binding properties
     public string NavPlay => Get("NavPlay");
     public string NavMods => Get("NavMods");
+    public string NavSkins => Get("NavSkins");
+    public string NavAccounts => Get("NavAccounts");
+    public string NavLogs => Get("NavLogs");
     public string NavServer => Get("NavServer");
     public string NavSettings => Get("NavSettings");
     public string PlayButton => Get("PlayButton");
@@ -106,8 +109,11 @@ public sealed class LocalizationService : INotifyPropertyChanged
 
     private static readonly Dictionary<string, string> RuStrings = new()
     {
-        ["NavPlay"] = "Играть",
-        ["NavMods"] = "Моды",
+        ["NavPlay"] = "Главная",
+        ["NavMods"] = "Контент и сборки",
+        ["NavSkins"] = "Гардероб скинов",
+        ["NavAccounts"] = "Аккаунты",
+        ["NavLogs"] = "Консоль и журнал",
         ["NavServer"] = "Сервер",
         ["NavSettings"] = "Настройки",
         ["PlayButton"] = "ИГРАТЬ",
@@ -180,8 +186,11 @@ public sealed class LocalizationService : INotifyPropertyChanged
 
     private static readonly Dictionary<string, string> EnStrings = new()
     {
-        ["NavPlay"] = "Play",
-        ["NavMods"] = "Mods",
+        ["NavPlay"] = "Home",
+        ["NavMods"] = "Content & Packs",
+        ["NavSkins"] = "Skin Wardrobe",
+        ["NavAccounts"] = "Accounts",
+        ["NavLogs"] = "Console & Logs",
         ["NavServer"] = "Server",
         ["NavSettings"] = "Settings",
         ["PlayButton"] = "PLAY",

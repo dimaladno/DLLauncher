@@ -1,0 +1,45 @@
+{
+    "schemaVersion":  1,
+    "id":  "aurora",
+    "name":  "Aurora • Северное сияние",
+    "nameEn":  "Aurora Borealis",
+    "author":  "DL Studio",
+    "version":  "3.2.0",
+    "description":  "Полярная ночь с переливами бирюзового северного сияния",
+    "isLight":  false,
+    "baseAtmosphere":  "Aurora",
+    "colors":  {
+                   "bgTop":  "#060F15",
+                   "bgBottom":  "#0D1E29",
+                   "surface":  "#0E1A24",
+                   "accentPrimary":  "#0D9488",
+                   "accentSecondary":  "#5EEAD4",
+                   "textPrimary":  "#F8FAFC",
+                   "textSecondary":  "#94A3B8",
+                   "textMuted":  "#64748B",
+                   "border":  "#1AFFFFFF",
+                   "nebulaPrimary":  "#14B8A6",
+                   "nebulaSecondary":  "#6366F1",
+                   "particlePrimary":  "#CCFBF1",
+                   "particleSecondary":  "#A5B4FC",
+                   "stateHover":  "#14FFFFFF",
+                   "stateActive":  "#0D9488",
+                   "stateDisabled":  "#55475569"
+               },
+    "typography":  {
+                       "fontPreset":  "Manrope",
+                       "scale":  1
+                   },
+    "shape":  {
+                  "cardRadius":  16,
+                  "controlRadius":  10,
+                  "dockRadius":  22
+              },
+    "effects":  {
+                    "shadowIntensity":  1,
+                    "cardOpacity":  0.85,
+                    "animationsEnabled":  true,
+                    "animationSpeed":  1,
+                    "iconStyle":  "filled"
+                }
+}

@@ -1,11 +1,13 @@
 using System;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
+using Avalonia.Threading;
 using DLLauncher.Services;
 using DLLauncher.Services.Auth;
 using DLLauncher.Services.Interfaces;
@@ -38,7 +40,7 @@ public partial class App : Application
         var sw = Stopwatch.StartNew();
         var settingsService = new SettingsService();
         var logger = new LauncherLogger(settingsService.LogsDirectory);
-        logger.Info("Startup", "Инициализация DL Launcher...");
+        logger.Info("Startup", $"Инициализация DL Launcher v{UpdateService.CurrentVersionString}...");
 
         SplashWindow? splash = null;
         try
@@ -47,6 +49,7 @@ public partial class App : Application
             splash = new SplashWindow { DataContext = splashVm };
             desktop.MainWindow = splash;
             splash.Show();
+
             var themeService = new ThemeService();
             var downloadService = new DownloadService(settingsService);
             var javaService = new JavaService(settingsService, downloadService);
@@ -92,6 +95,7 @@ public partial class App : Application
             desktop.Exit += (_, _) =>
             {
                 logger.Info("Startup", "Завершение работы DL Launcher...");
+                gameLaunchService.Dispose();
                 updateService.Dispose();
                 embeddedSkinServer.Dispose();
                 skinService.Dispose();
@@ -102,23 +106,32 @@ public partial class App : Application
             };
 
             splashVm.Progress = 35;
-            splashVm.StatusMessage = "Загрузка конфигурации...";
+            splashVm.StatusMessage = "Загрузка конфигурации и тем...";
 
             await settingsService.LoadAsync();
             var cfg = settingsService.Config;
 
+            // Scan player custom themes in data/themes/ safely
+            themeService.ReloadCustomThemes(settingsService.ThemesDirectory);
+
             LocalizationService.Instance.SetLanguage(cfg.Appearance.Language);
-            themeService.ApplyTheme(
+            themeService.ApplyThemeById(
+                cfg.Appearance.CustomThemeId,
                 cfg.Appearance.Theme,
                 cfg.Appearance.CardOpacity,
                 cfg.Appearance.BlurEnabled,
-                cfg.Appearance.Density);
-            themeService.ApplyFontPreset(cfg.Appearance.FontPreset);
+                cfg.Appearance.Density,
+                out var themeFallbackWarning);
+
+            if (string.IsNullOrWhiteSpace(cfg.Appearance.CustomThemeId))
+                themeService.ApplyFontPreset(cfg.Appearance.FontPreset);
 
             splashVm.Progress = 75;
             splashVm.StatusMessage = "Подготовка интерфейса...";
 
             MainWindowViewModel? mainVm = null;
+            MainWindow? mainWindow = null;
+
             void Notify(string title, string msg, Models.WarningSeverity sev)
             {
                 logger.Write(
@@ -130,6 +143,19 @@ public partial class App : Application
                 mainVm?.PushNotification(title, msg, sev);
             }
 
+            void ShowOnboardingWizard()
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    var obVm = new OnboardingViewModel(settingsService, themeService);
+                    var obWin = new OnboardingWindow(themeService, obVm);
+                    if (mainWindow is { IsVisible: true })
+                        _ = obWin.ShowDialog(mainWindow);
+                    else
+                        obWin.Show();
+                });
+            }
+
             var accountStore = new AccountStateStore(settingsService, authService, skinService, Notify);
 
             var playVm = new PlayViewModel(
@@ -137,7 +163,9 @@ public partial class App : Application
                 skinService, dialogService, accountStore, Notify,
                 () => _ = mainVm?.NavigateCommand.ExecuteAsync("Accounts"),
                 themeName => _ = mainVm?.QuickSelectThemeCommand.ExecuteAsync(themeName),
-                () => _ = mainVm?.NavigateCommand.ExecuteAsync("Logs"));
+                () => _ = mainVm?.NavigateCommand.ExecuteAsync("Logs"),
+                () => _ = mainVm?.NavigateCommand.ExecuteAsync("Mods"),
+                () => _ = mainVm?.NavigateCommand.ExecuteAsync("Skins"));
 
             mainVm = new MainWindowViewModel(
                 settingsService,
@@ -151,17 +179,38 @@ public partial class App : Application
                 () => new SkinsViewModel(settingsService, skinService, accountStore, Notify),
                 () => new ServerViewModel(settingsService, new ServerService(settingsService, loaderService, javaService), versionService, Notify),
                 () => new LogsViewModel(logger, settingsService),
-                () => new SettingsViewModel(settingsService, themeService, downloadService, javaService, authService, skinService, dialogService, accountStore, updateService, Notify));
+                () => new SettingsViewModel(settingsService, themeService, downloadService, javaService, authService, skinService, dialogService, accountStore, updateService, Notify, ShowOnboardingWizard),
+                ShowOnboardingWizard);
 
             splashVm.Progress = 100;
             splashVm.StatusMessage = "Готово!";
-            await Task.Delay(140);
+            await Task.Delay(120);
 
-            var mainWindow = new MainWindow(themeService, settingsService)
+            mainWindow = new MainWindow(themeService, settingsService)
             {
                 DataContext = mainVm
             };
             dialogService.AttachOwner(mainWindow);
+
+            // Honor CloseLauncherOnGameStart cleanly (hide while game runs, restore on exit)
+            gameLaunchService.GameStarted += (_, _) =>
+            {
+                if (settingsService.Config.Launcher.CloseLauncherOnGameStart)
+                {
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        PerformanceGovernor.SetSuspended(true);
+                        mainWindow.Hide();
+                    });
+                }
+            };
+            gameLaunchService.GameExited += (_, _) =>
+            {
+                if (settingsService.Config.Launcher.CloseLauncherOnGameStart)
+                {
+                    Dispatcher.UIThread.Post(() => mainWindow.RestoreFromTray());
+                }
+            };
 
             TrayIcon? trayIcon = null;
             try
@@ -196,13 +245,9 @@ public partial class App : Application
                 trayIcon.Clicked += (_, _) =>
                 {
                     if (mainWindow.IsVisible && mainWindow.WindowState != WindowState.Minimized)
-                    {
                         mainWindow.WindowState = WindowState.Minimized;
-                    }
                     else
-                    {
                         mainWindow.RestoreFromTray();
-                    }
                 };
                 TrayIcon.SetIcons(app, [trayIcon]);
             }
@@ -224,34 +269,60 @@ public partial class App : Application
                 }
             };
 
+            var forceSetupArg = desktop.Args?.Any(a => string.Equals(a, "--setup", StringComparison.OrdinalIgnoreCase)) == true;
+            var shouldRunOnboarding = forceSetupArg || !cfg.Launcher.HasCompletedOnboarding;
+
             desktop.MainWindow = mainWindow;
             mainWindow.Show();
             splash.Close();
 
+            if (!string.IsNullOrWhiteSpace(themeFallbackWarning))
+                Notify("Фолбэк темы", themeFallbackWarning, Models.WarningSeverity.Warning);
+
+            if (shouldRunOnboarding)
+            {
+                ShowOnboardingWizard();
+            }
+
             logger.Info("Startup", $"Окно открыто за {sw.ElapsedMilliseconds} мс (Lazy Load активен).");
 
-            // Defer heavy network/disk/skin-server startup until AFTER MainWindow renders cleanly
+            // Safe guarded background initialization (zero unobserved task exceptions)
             _ = Task.Run(() =>
             {
-                embeddedSkinServer.Start();
-                logger.Info("SkinEngine", embeddedSkinServer.IsRunning
-                    ? $"Встроенный скин-сервер активен на {embeddedSkinServer.BaseUrl}"
-                    : "Встроенный скин-сервер не запущен (порт недоступен).");
+                try
+                {
+                    embeddedSkinServer.Start();
+                    logger.Info("SkinEngine", embeddedSkinServer.IsRunning
+                        ? $"Встроенный скин-сервер активен на {embeddedSkinServer.BaseUrl}"
+                        : "Встроенный скин-сервер не запущен (порт недоступен).");
+                }
+                catch (Exception ex)
+                {
+                    logger.Warn("SkinEngine", $"Ошибка запуска встроенного скин-сервера: {ex.Message}");
+                }
             });
-            _ = mainVm.InitializeHomeAsync();
+
+            _ = RunSafeAsync("HomeInit", () => mainVm.InitializeHomeAsync(), logger);
 
             if (cfg.Launcher.AutoCheckUpdates)
             {
                 _ = Task.Run(async () =>
                 {
-                    await Task.Delay(3200);
-                    var res = await updateService.CheckForUpdatesAsync();
-                    if (res.IsUpdateAvailable)
+                    try
                     {
-                        Notify(
-                            "Доступно обновление DL Launcher",
-                            $"Вышла версия v{res.LatestVersion} (у вас v{res.CurrentVersion}). Откройте Настройки → Проверить обновления.",
-                            Models.WarningSeverity.Info);
+                        await Task.Delay(3200);
+                        var res = await updateService.CheckForUpdatesAsync();
+                        if (res.IsUpdateAvailable)
+                        {
+                            Notify(
+                                "Доступно обновление DL Launcher",
+                                $"Вышла версия v{res.LatestVersion} (у вас v{res.CurrentVersion}). Откройте Настройки → Проверить обновления.",
+                                Models.WarningSeverity.Info);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.Warn("Updates", $"Автопроверка обновлений пропущена: {ex.Message}");
                     }
                 });
             }
@@ -263,6 +334,18 @@ public partial class App : Application
             desktop.MainWindow = crashWindow;
             crashWindow.Show();
             try { splash?.Close(); } catch { /* ignore */ }
+        }
+    }
+
+    private static async Task RunSafeAsync(string area, Func<Task> action, LauncherLogger logger)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            logger.Warn(area, $"Фоновая операция завершилась с предупреждением: {ex.Message}");
         }
     }
 }

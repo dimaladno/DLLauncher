@@ -15,6 +15,7 @@ public interface ISettingsService
     string CacheDirectory { get; }
     string LogsDirectory { get; }
     string ServersDirectory { get; }
+    string ThemesDirectory { get; }
 
     event EventHandler<LauncherConfig>? SettingsChanged;
 
@@ -37,25 +38,90 @@ public sealed record ThemePalette(
     Color AccentSecondary,
     Color ParticlePrimary,
     Color ParticleSecondary,
-    string? WallpaperUri = null
+    string? WallpaperUri = null,
+    string Id = "",
+    bool IsBuiltIn = true,
+    bool IsLight = false,
+    ThemeDefinition? Definition = null
 )
 {
+    public string EffectiveId => string.IsNullOrWhiteSpace(Id) ? Theme.ToString().ToLowerInvariant() : Id;
+    public double AnimationSpeed => Definition?.Effects.AnimationSpeed ?? 1.0;
+
     public IBrush BgPreviewBrush => new SolidColorBrush(BgTop);
     public IBrush CardPreviewBrush => new SolidColorBrush(CardColor);
     public IBrush AccentPreviewBrush => new SolidColorBrush(AccentPrimary);
     public IBrush AccentSecondaryPreviewBrush => new SolidColorBrush(AccentSecondary);
+
+    public IBrush BgGradientPreviewBrush => new LinearGradientBrush
+    {
+        StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
+        EndPoint = new Avalonia.RelativePoint(1, 1, Avalonia.RelativeUnit.Relative),
+        GradientStops =
+        [
+            new GradientStop(BgTop, 0.0),
+            new GradientStop(BgBottom, 1.0)
+        ]
+    };
+
+    public IBrush NebulaPreviewBrush => new RadialGradientBrush
+    {
+        Center = new Avalonia.RelativePoint(0.78, 0.35, Avalonia.RelativeUnit.Relative),
+        GradientOrigin = new Avalonia.RelativePoint(0.78, 0.35, Avalonia.RelativeUnit.Relative),
+        RadiusX = new Avalonia.RelativeScalar(0.65, Avalonia.RelativeUnit.Relative),
+        RadiusY = new Avalonia.RelativeScalar(0.75, Avalonia.RelativeUnit.Relative),
+        GradientStops =
+        [
+            new GradientStop(Color.FromArgb(145, NebulaPrimary.R, NebulaPrimary.G, NebulaPrimary.B), 0.0),
+            new GradientStop(Color.FromArgb(52, NebulaSecondary.R, NebulaSecondary.G, NebulaSecondary.B), 0.55),
+            new GradientStop(Color.FromArgb(0, NebulaPrimary.R, NebulaPrimary.G, NebulaPrimary.B), 1.0)
+        ]
+    };
+
+    public IBrush PlayPreviewGradientBrush => new LinearGradientBrush
+    {
+        StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
+        EndPoint = new Avalonia.RelativePoint(1, 1, Avalonia.RelativeUnit.Relative),
+        GradientStops =
+        [
+            new GradientStop(AccentPrimary, 0.0),
+            new GradientStop(AccentSecondary, 1.0)
+        ]
+    };
+
+    public IBrush MiniDockPreviewBrush => (IsLight || Theme == ThemeType.Light)
+        ? new SolidColorBrush(Color.FromArgb(228, 255, 255, 255))
+        : new SolidColorBrush(Color.FromArgb(185, 8, 12, 22));
+
+    public IBrush MiniTextPreviewBrush => (IsLight || Theme == ThemeType.Light)
+        ? new SolidColorBrush(Color.FromArgb(135, 15, 23, 42))
+        : new SolidColorBrush(Color.FromArgb(135, 241, 245, 249));
 }
 
 public interface IThemeService
 {
     ThemeType CurrentTheme { get; }
+    string CurrentThemeId { get; }
     ThemePalette CurrentPalette { get; }
+    IReadOnlyList<CustomThemeLoadIssue> LoadIssues { get; }
     event EventHandler<ThemePalette>? ThemeChanged;
 
     ThemePalette GetPalette(ThemeType theme);
+    ThemePalette? GetPaletteById(string? themeId);
     IReadOnlyList<ThemePalette> GetAllPalettes();
+    IReadOnlyList<ThemePalette> GetCustomPalettes();
+    IReadOnlyList<ThemePalette> GetAllAvailablePalettes();
+
+    void ReloadCustomThemes(string themesDirectory);
     void ApplyTheme(ThemeType theme, double cardOpacity, bool blurEnabled, UiDensity density);
+    bool ApplyThemeById(string? customThemeId, ThemeType fallbackTheme, double cardOpacity, bool blurEnabled, UiDensity density, out string? fallbackWarning);
+    void PreviewThemeDefinition(ThemeDefinition definition, double cardOpacity, bool blurEnabled, UiDensity density);
     void ApplyFontPreset(FontPreset preset);
+
+    Task<ThemeValidationResult> ImportThemeFromFileAsync(string sourcePath, string themesDirectory);
+    Task<ThemeValidationResult> SaveCustomThemeAsync(ThemeDefinition definition, string themesDirectory);
+    Task ExportThemeToFileAsync(ThemeDefinition definition, string destinationPath);
+    bool DeleteCustomTheme(string themeId, string themesDirectory);
 }
 
 public interface IDownloadService

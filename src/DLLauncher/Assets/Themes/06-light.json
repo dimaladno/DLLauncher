@@ -1,0 +1,45 @@
+{
+    "schemaVersion":  1,
+    "id":  "light",
+    "name":  "Light • Чистый алебастр",
+    "nameEn":  "Alabaster Light",
+    "author":  "DL Studio",
+    "version":  "3.2.0",
+    "description":  "Светлая студийная тема с матовым фарфоровым стеклом",
+    "isLight":  true,
+    "baseAtmosphere":  "Light",
+    "colors":  {
+                   "bgTop":  "#F5F7FC",
+                   "bgBottom":  "#E6ECF6",
+                   "surface":  "#FFFFFF",
+                   "accentPrimary":  "#2563EB",
+                   "accentSecondary":  "#1D4ED8",
+                   "textPrimary":  "#0F172A",
+                   "textSecondary":  "#475569",
+                   "textMuted":  "#64748B",
+                   "border":  "#200F172A",
+                   "nebulaPrimary":  "#3B82F6",
+                   "nebulaSecondary":  "#0EA5E9",
+                   "particlePrimary":  "#3B82F6",
+                   "particleSecondary":  "#93C5FD",
+                   "stateHover":  "#0E0F172A",
+                   "stateActive":  "#2563EB",
+                   "stateDisabled":  "#6694A3B8"
+               },
+    "typography":  {
+                       "fontPreset":  "Manrope",
+                       "scale":  1
+                   },
+    "shape":  {
+                  "cardRadius":  16,
+                  "controlRadius":  10,
+                  "dockRadius":  22
+              },
+    "effects":  {
+                    "shadowIntensity":  0.72,
+                    "cardOpacity":  0.85,
+                    "animationsEnabled":  true,
+                    "animationSpeed":  0.85,
+                    "iconStyle":  "filled"
+                }
+}

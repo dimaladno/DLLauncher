@@ -1,0 +1,286 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DLLauncher.ViewModels"
+        xmlns:controls="using:DLLauncher.Controls"
+        x:Name="OnboardingRoot"
+        x:Class="DLLauncher.Views.OnboardingWindow"
+        x:DataType="vm:OnboardingViewModel"
+        Title="Настройка DL Launcher"
+        Icon="avares://DLLauncher/Assets/dl-logo.ico"
+        Width="860"
+        Height="612"
+        CanResize="False"
+        SystemDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        WindowStartupLocation="CenterScreen">
+
+    <Border Classes="bezel-outer" Margin="14" CornerRadius="26" Padding="5">
+        <Border CornerRadius="21"
+                ClipToBounds="True"
+                Background="{DynamicResource ThemeBackgroundBrush}"
+                BorderBrush="{DynamicResource ThemeCardBorderBrush}"
+                BorderThickness="1">
+            <Grid>
+                <!-- Live Theme-Aware Procedural Background -->
+                <controls:ParticleBackgroundControl x:Name="SetupBg"
+                                                    SeasonalTheme="{Binding SelectedTheme}"
+                                                    AnimationsEnabled="True"
+                                                    LowGpuMode="False"
+                                                    TargetFps="60" />
+
+                <!-- Frosted Setup Content Shell -->
+                <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="32,24,32,24">
+
+                    <!-- HEADER: Untouched DL Logo + Step Counter + Skip -->
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto,14,*,Auto" PointerPressed="OnHeaderPointerPressed">
+                        <controls:OrbitalLogoControl Grid.Column="0" Width="44" Height="44" VerticalAlignment="Center" />
+
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="ДОБРО ПОЖАЛОВАТЬ В DL LAUNCHER" Classes="eyebrow" />
+                            <TextBlock Text="{Binding StepCounterLabel}"
+                                       FontFamily="{DynamicResource ThemeMonoFont}"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeAccentSecondaryBrush}" />
+                        </StackPanel>
+
+                        <Button Grid.Column="3" Classes="quiet-link" Content="Пропустить"
+                                Command="{Binding SkipCommand}" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!-- SMOOTH STEP PROGRESS BAR -->
+                    <ProgressBar Grid.Row="1"
+                                 Classes="dl-progress"
+                                 Height="4"
+                                 Minimum="0"
+                                 Maximum="100"
+                                 Value="{Binding ProgressPercent}"
+                                 Margin="0,16,0,22" />
+
+                    <!-- STEP BODY -->
+                    <Panel Grid.Row="2">
+
+                        <!-- ==================== STEP 1: THEME SELECTION ==================== -->
+                        <StackPanel Spacing="18" IsVisible="{Binding IsStep1}" VerticalAlignment="Center">
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="Выберите атмосферу лаунчера" Classes="hero-title" FontSize="28" />
+                                <TextBlock Text="Переключается мгновенно без перезапуска. Ещё 10 тем и Live-редактор доступны в Настройках."
+                                           Classes="caption" FontSize="13" />
+                            </StackPanel>
+
+                            <ItemsControl ItemsSource="{Binding FeaturedThemes}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="3" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ThemeCardItem">
+                                        <Button Classes="theme-card"
+                                                Classes.active="{Binding IsSelected}"
+                                                Margin="0,0,12,12"
+                                                Command="{Binding #OnboardingRoot.((vm:OnboardingViewModel)DataContext).PickThemeCommand}"
+                                                CommandParameter="{Binding Theme}">
+                                            <StackPanel Spacing="8">
+                                                <Border Height="62"
+                                                        CornerRadius="10"
+                                                        Background="{Binding Palette.BgGradientPreviewBrush}"
+                                                        BorderBrush="{DynamicResource ThemeCardBorderBrush}"
+                                                        BorderThickness="1"
+                                                        ClipToBounds="True">
+                                                    <Grid>
+                                                        <Border Background="{Binding Palette.NebulaPreviewBrush}" />
+                                                        <Grid ColumnDefinitions="Auto,7,*,8,Auto" Margin="7">
+                                                            <Border Grid.Column="0" Width="13" CornerRadius="4" Background="{Binding Palette.MiniDockPreviewBrush}" />
+                                                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="4">
+                                                                <Border Height="4.5" Width="50" HorizontalAlignment="Left" CornerRadius="2" Background="{Binding Palette.MiniTextPreviewBrush}" />
+                                                                <Border CornerRadius="5" Background="{Binding Palette.CardPreviewBrush}" Padding="4">
+                                                                    <Border Height="9" CornerRadius="3" Background="{Binding Palette.PlayPreviewGradientBrush}" />
+                                                                </Border>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="4" VerticalAlignment="Center" Spacing="2">
+                                                                <Border Width="9" Height="9" CornerRadius="2.5" Background="{Binding Palette.MiniTextPreviewBrush}" Opacity="0.55" HorizontalAlignment="Center" />
+                                                                <Border Width="11" Height="16" CornerRadius="3" Background="{Binding Palette.AccentSecondaryPreviewBrush}" Opacity="0.72" HorizontalAlignment="Center" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <Border Width="18" Height="18" CornerRadius="9" Background="#34D399"
+                                                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0"
+                                                                IsVisible="{Binding IsSelected}">
+                                                            <PathIcon Width="10" Height="10" Foreground="#090C12"
+                                                                      Data="M9 16.2L4.8 12L3.4 13.4L9 19L21 7L19.6 5.6L9 16.2Z" />
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+
+                                                <Grid ColumnDefinitions="*,Auto" Margin="2,0">
+                                                    <StackPanel Spacing="1">
+                                                        <TextBlock Text="{Binding ShortTitle}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                                        <TextBlock Text="{Binding Subtitle}" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                                                        <Ellipse Width="8" Height="8" Fill="{Binding Palette.AccentPreviewBrush}" />
+                                                        <Ellipse Width="8" Height="8" Fill="{Binding Palette.AccentSecondaryPreviewBrush}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <!-- ==================== STEP 2: DIRECTORY & MEMORY ==================== -->
+                        <Grid ColumnDefinitions="*,28,220" IsVisible="{Binding IsStep2}" VerticalAlignment="Center">
+                            <StackPanel Grid.Column="0" Spacing="18">
+                                <StackPanel Spacing="5">
+                                    <TextBlock Text="Папка установки и память" Classes="hero-title" FontSize="28" />
+                                    <TextBlock Text="Все файлы игры, моды и миры хранятся аккуратно в одной папке без мусора в системе."
+                                               Classes="caption" FontSize="13" TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <Border Classes="glass-card" Padding="18">
+                                    <StackPanel Spacing="16">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="ПАПКА ИГРЫ (.MINECRAFT)" Classes="eyebrow" />
+                                            <Grid ColumnDefinitions="*,10,Auto">
+                                                <TextBox Grid.Column="0" Classes="dl-input" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="12"
+                                                         Text="{Binding GameDirectory}" />
+                                                <Button Grid.Column="2" Classes="glass-btn" Content="Выбрать…" Click="OnBrowseDirClick" />
+                                            </Grid>
+                                        </StackPanel>
+
+                                        <Separator Background="{DynamicResource ThemeDividerBrush}" Height="1" />
+
+                                        <StackPanel Spacing="6">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Text="ВЫДЕЛЕНИЕ ПАМЯТИ (JVM RAM)" Classes="eyebrow" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{Binding RamGbLabel}"
+                                                           FontFamily="{DynamicResource ThemeMonoFont}" FontSize="13" FontWeight="Bold"
+                                                           Foreground="{DynamicResource ThemeAccentSecondaryBrush}" />
+                                            </Grid>
+                                            <Slider Classes="dl-slider" Minimum="1024" Maximum="{Binding SystemRamLimitMb}"
+                                                    TickFrequency="512" IsSnapToTickEnabled="True" Value="{Binding MaxRamMb}" />
+                                            <TextBlock Text="{Binding HardwareHint}" Classes="caption" FontSize="11.5" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- Vector Geometric Hardware Illustration -->
+                            <Border Grid.Column="2" Classes="glass-card" Padding="20" VerticalAlignment="Center">
+                                <StackPanel Spacing="12" HorizontalAlignment="Center">
+                                    <Border Width="88" Height="88" CornerRadius="24"
+                                            Background="{DynamicResource ThemeAccentSoftBrush}"
+                                            BorderBrush="{DynamicResource ThemeAccentBorderBrush}"
+                                            BorderThickness="1" HorizontalAlignment="Center">
+                                        <PathIcon Width="40" Height="40" Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
+                                                  Data="M3 6.5A2.5 2.5 0 0 1 5.5 4H9.6L11.4 6H18.5A2.5 2.5 0 0 1 21 8.5V17.5A2.5 2.5 0 0 1 18.5 20H5.5A2.5 2.5 0 0 1 3 17.5V6.5Z" />
+                                    </Border>
+                                    <TextBlock Text="Единый корень" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                                    <TextBlock Text="mods/, saves/, resourcepacks/ и themes/ всегда под рукой."
+                                               Classes="caption" TextAlignment="Center" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- ==================== STEP 3: VERSION & LOADER ==================== -->
+                        <StackPanel Spacing="18" IsVisible="{Binding IsStep3}" VerticalAlignment="Center">
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="Стартовый профиль и загрузчик" Classes="hero-title" FontSize="28" />
+                                <TextBlock Text="Вы сможете добавить сколько угодно профилей и менять загрузчик в 1 клик на главном экране."
+                                           Classes="caption" FontSize="13" />
+                            </StackPanel>
+
+                            <Border Classes="glass-card" Padding="20">
+                                <StackPanel Spacing="16">
+                                    <Grid ColumnDefinitions="*,14,220">
+                                        <StackPanel Grid.Column="0" Spacing="5">
+                                            <TextBlock Text="НАЗВАНИЕ ПРОФИЛЯ" Classes="eyebrow" />
+                                            <TextBox Classes="dl-input" Text="{Binding ProfileName}" Watermark="Например: Выживание 1.21.4" />
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="2" Spacing="5">
+                                            <TextBlock Text="ВЕРСИЯ MINECRAFT" Classes="eyebrow" />
+                                            <ComboBox Classes="dl-combo" HorizontalAlignment="Stretch" Height="38"
+                                                      ItemsSource="{Binding PopularVersions}" SelectedItem="{Binding SelectedVersion}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="ЗАГРУЗЧИК" Classes="eyebrow" />
+                                        <Border Classes="segmented-track" CornerRadius="12" Padding="3">
+                                            <UniformGrid Columns="3">
+                                                <Button Classes="loader-seg" Classes.active="{Binding IsVanilla}" Content="Vanilla"
+                                                        Command="{Binding PickLoaderCommand}" CommandParameter="Vanilla" />
+                                                <Button Classes="loader-seg" Classes.active="{Binding IsFabric}" Content="Fabric"
+                                                        Command="{Binding PickLoaderCommand}" CommandParameter="Fabric" />
+                                                <Button Classes="loader-seg" Classes.active="{Binding IsForge}" Content="Forge"
+                                                        Command="{Binding PickLoaderCommand}" CommandParameter="Forge" />
+                                                <Button Classes="loader-seg" Classes.active="{Binding IsNeoForge}" Content="NeoForge"
+                                                        Command="{Binding PickLoaderCommand}" CommandParameter="NeoForge" />
+                                                <Button Classes="loader-seg" Classes.active="{Binding IsOptiFine}" Content="OptiFine"
+                                                        Command="{Binding PickLoaderCommand}" CommandParameter="OptiFine" />
+                                                <Button Classes="loader-seg" Classes.active="{Binding IsQuilt}" Content="Quilt"
+                                                        Command="{Binding PickLoaderCommand}" CommandParameter="Quilt" />
+                                            </UniformGrid>
+                                        </Border>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ==================== STEP 4: READY TO LAUNCH ==================== -->
+                        <StackPanel Spacing="18" IsVisible="{Binding IsStep4}" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="560">
+                            <Panel Width="86" Height="86" HorizontalAlignment="Center">
+                                <Border CornerRadius="22" BoxShadow="0 12 34 0 #52000000" />
+                                <controls:OrbitalLogoControl Width="86" Height="86" />
+                            </Panel>
+
+                            <StackPanel Spacing="5" HorizontalAlignment="Center">
+                                <TextBlock Text="Всё настроено!" Classes="hero-title" FontSize="30" HorizontalAlignment="Center" />
+                                <TextBlock Text="Лаунчер готов к игре. Хоткеи: Ctrl+Enter — запуск, Ctrl+K — быстрый поиск."
+                                           Classes="caption" FontSize="13" TextAlignment="Center" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <Border Classes="glass-card" Padding="18" MinWidth="460">
+                                <Grid RowDefinitions="Auto,8,Auto,8,Auto,8,Auto" ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Тема оформления" Classes="caption" />
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SelectedThemeDisplay}" FontWeight="SemiBold" Foreground="{DynamicResource ThemeAccentSecondaryBrush}" />
+
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Профиль и ядро" Classes="caption" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="12">
+                                        <Run Text="{Binding SelectedVersion}" FontWeight="Bold" />
+                                        <Run Text=" · " />
+                                        <Run Text="{Binding SelectedLoader}" />
+                                    </TextBlock>
+
+                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="Память JVM" Classes="caption" />
+                                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding RamGbLabel}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="12" />
+
+                                    <TextBlock Grid.Row="6" Grid.Column="0" Text="Папка игры" Classes="caption" />
+                                    <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding GameDirectory}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="11" MaxWidth="260" TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Panel>
+
+                    <!-- FOOTER NAVIGATION -->
+                    <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto" Margin="0,16,0,0">
+                        <Button Grid.Column="0" Classes="glass-btn" Height="42" Padding="18,0"
+                                Content="← Назад" IsVisible="{Binding CanGoBack}"
+                                Command="{Binding PreviousStepCommand}" />
+
+                        <Button Grid.Column="2" Classes="play-cta" Height="44" MinWidth="172" Padding="22,0" FontSize="14"
+                                Content="Далее →" IsVisible="{Binding !IsLastStep}"
+                                Command="{Binding NextStepCommand}" />
+
+                        <Button Grid.Column="2" Classes="play-cta" Height="46" MinWidth="196" Padding="24,0" FontSize="15"
+                                Content="Поехали →" IsVisible="{Binding IsLastStep}"
+                                Command="{Binding FinishCommand}" />
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Border>
+    </Border>
+</Window>

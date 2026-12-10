@@ -107,10 +107,17 @@ public sealed class VersionService : IVersionService
 
         if (File.Exists(localJsonPath))
         {
-            var localJson = await File.ReadAllTextAsync(localJsonPath, ct);
-            var localDto = JsonSerializer.Deserialize<VersionDetailsDto>(localJson);
-            if (localDto is not null)
-                return localDto;
+            try
+            {
+                var localJson = await File.ReadAllTextAsync(localJsonPath, ct);
+                var localDto = JsonSerializer.Deserialize<VersionDetailsDto>(localJson);
+                if (localDto is not null)
+                    return localDto;
+            }
+            catch (Exception ex) when (ex is JsonException or IOException)
+            {
+                LauncherLogger.Current?.Warn("Versions", $"Повреждённый локальный манифест {versionId}.json — загружаю заново: {ex.Message}");
+            }
         }
 
         var versions = await GetVersionsAsync(false, ct);

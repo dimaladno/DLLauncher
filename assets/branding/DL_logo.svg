@@ -1,34 +1,42 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.2" y2="1">
-      <stop offset="0%" stop-color="#0C111E"/>
-      <stop offset="65%" stop-color="#080C16"/>
-      <stop offset="100%" stop-color="#0D1D3B"/>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1A1E29"/>
+      <stop offset="55%" stop-color="#0D1119"/>
+      <stop offset="100%" stop-color="#141B29"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0.62" cy="0.98" r="0.68">
-      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.72"/>
-      <stop offset="45%" stop-color="#3B82F6" stop-opacity="0.30"/>
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8A96AC"/>
+      <stop offset="50%" stop-color="#3C465A"/>
+      <stop offset="100%" stop-color="#6C7A92"/>
+    </linearGradient>
+    <linearGradient id="dFace" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#93C5FD"/>
+      <stop offset="45%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="lFace" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A7F3D0"/>
+      <stop offset="50%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+    <radialGradient id="glowD" cx="38%" cy="54%" r="42%">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.38"/>
       <stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="dlText" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#DCE8FF"/>
-    </linearGradient>
-    <linearGradient id="spark" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#93C5FD"/>
-      <stop offset="100%" stop-color="#3B82F6"/>
-    </linearGradient>
+    <radialGradient id="glowL" cx="66%" cy="56%" r="42%">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#bg)"/>
-  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#glow)"/>
-  <rect x="9.5" y="9.5" width="237" height="237" rx="52.5" fill="none" stroke="#93C5FD" stroke-opacity="0.24" stroke-width="3"/>
-  <!-- Italicized sharp DL monogram -->
-  <g transform="skewX(-11)">
-    <!-- D -->
-    <path d="M62,88 H108 C134,88 148,104 148,128 C148,152 134,168 108,168 H62 Z M83,106 V150 H106 C119,150 126,142 126,128 C126,114 119,106 106,106 Z" fill="url(#dlText)"/>
-    <!-- L -->
-    <path d="M158,88 H180 V149 H214 V168 H158 Z" fill="url(#dlText)"/>
-  </g>
-  <!-- 4-point electric-blue spark star top-right -->
-  <path d="M196,42 L203,65 L226,72 L203,79 L196,102 L189,79 L166,72 L189,65 Z" fill="url(#spark)"/>
+  <rect x="6" y="6" width="244" height="244" rx="56" fill="url(#bgGrad)" stroke="url(#rimGrad)" stroke-width="5"/>
+  <rect x="12" y="12" width="232" height="232" rx="51" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1.5"/>
+  <circle cx="96" cy="134" r="88" fill="url(#glowD)"/>
+  <circle cx="166" cy="136" r="84" fill="url(#glowL)"/>
+  <!-- Isometric Sculpted Prism D -->
+  <path d="M56 76 L98 96 L124 122 L124 172 L98 192 L56 170 Z M74 103 L74 156 L94 166 L106 157 L106 128 L94 114 Z" fill="url(#dFace)" fill-rule="evenodd" stroke="#DBEAFE" stroke-opacity="0.65" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Isometric Sculpted Prism L -->
+  <path d="M138 66 L158 76 L158 164 L198 144 L198 168 L138 198 Z" fill="url(#lFace)" stroke="#CCFBF1" stroke-opacity="0.7" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Pinpoint Specular Sparkle -->
+  <path d="M161 54 L164 68 L178 71 L164 74 L161 88 L158 74 L144 71 L158 68 Z" fill="#FFFFFF" fill-opacity="0.92"/>
 </svg>

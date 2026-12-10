@@ -1,5 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Media;
 using DLLauncher.Models;
@@ -7,244 +13,87 @@ using DLLauncher.Services.Interfaces;
 
 namespace DLLauncher.Services;
 
+/// <summary>
+/// Self-contained JSON theme engine supporting:
+/// - 16 built-in themes embedded as standalone JSON packages (Assets/Themes/*.json)
+/// - Unlimited player-created custom themes in data/themes/ (.json, .dltheme.json, or <folder>/theme.json)
+/// - Live zero-restart switching & real-time editor preview (colors, states, fonts, radii, shadows, animations)
+/// - Strict schema validation, security sanitizing, and guaranteed fallback to Midnight on any error.
+/// </summary>
 public sealed class ThemeService : IThemeService
 {
-    // 16 modular minimalist & seasonal themes (Midnight matches the DL✦ brand icon)
-    private static readonly Dictionary<ThemeType, ThemePalette> Palettes = new()
-    {
-        // ==================== 6 CORE MINIMALIST THEMES ====================
-        [ThemeType.Midnight] = new ThemePalette(
-            ThemeType.Midnight,
-            "Midnight • Классика DL✦", "Midnight DL✦",
-            BgTop: Color.Parse("#0B0E14"),
-            BgBottom: Color.Parse("#11151F"),
-            NebulaPrimary: Color.Parse("#3B82F6"),
-            NebulaSecondary: Color.Parse("#1D4ED8"),
-            CardColor: Color.Parse("#11151F"),
-            AccentPrimary: Color.Parse("#2563EB"),
-            AccentSecondary: Color.Parse("#60A5FA"),
-            ParticlePrimary: Color.Parse("#93C5FD"),
-            ParticleSecondary: Color.Parse("#3B82F6"),
-            WallpaperUri: null
-        ),
-        [ThemeType.Nord] = new ThemePalette(
-            ThemeType.Nord,
-            "Nord • Скандинавия", "Nord Frost",
-            BgTop: Color.Parse("#1E2430"),
-            BgBottom: Color.Parse("#2E3440"),
-            NebulaPrimary: Color.Parse("#88C0D0"),
-            NebulaSecondary: Color.Parse("#5E81AC"),
-            CardColor: Color.Parse("#292F3C"),
-            AccentPrimary: Color.Parse("#5E81AC"),
-            AccentSecondary: Color.Parse("#88C0D0"),
-            ParticlePrimary: Color.Parse("#E5E9F0"),
-            ParticleSecondary: Color.Parse("#88C0D0"),
-            WallpaperUri: null
-        ),
-        [ThemeType.Dracula] = new ThemePalette(
-            ThemeType.Dracula,
-            "Dracula • Графит", "Dracula",
-            BgTop: Color.Parse("#191A24"),
-            BgBottom: Color.Parse("#21222C"),
-            NebulaPrimary: Color.Parse("#BD93F9"),
-            NebulaSecondary: Color.Parse("#FF79C6"),
-            CardColor: Color.Parse("#242633"),
-            AccentPrimary: Color.Parse("#8B5CF6"),
-            AccentSecondary: Color.Parse("#BD93F9"),
-            ParticlePrimary: Color.Parse("#F8F8F2"),
-            ParticleSecondary: Color.Parse("#BD93F9"),
-            WallpaperUri: null
-        ),
-        [ThemeType.Catppuccin] = new ThemePalette(
-            ThemeType.Catppuccin,
-            "Catppuccin • Mocha", "Catppuccin Mocha",
-            BgTop: Color.Parse("#181825"),
-            BgBottom: Color.Parse("#1E1E2E"),
-            NebulaPrimary: Color.Parse("#89B4FA"),
-            NebulaSecondary: Color.Parse("#CBA6F7"),
-            CardColor: Color.Parse("#232436"),
-            AccentPrimary: Color.Parse("#89B4FA"),
-            AccentSecondary: Color.Parse("#B4BEFE"),
-            ParticlePrimary: Color.Parse("#CDD6F4"),
-            ParticleSecondary: Color.Parse("#89B4FA"),
-            WallpaperUri: null
-        ),
-        [ThemeType.TokyoNight] = new ThemePalette(
-            ThemeType.TokyoNight,
-            "Tokyo Night • Индиго", "Tokyo Night",
-            BgTop: Color.Parse("#13141F"),
-            BgBottom: Color.Parse("#1A1B26"),
-            NebulaPrimary: Color.Parse("#7AA2F7"),
-            NebulaSecondary: Color.Parse("#BB9AF7"),
-            CardColor: Color.Parse("#1D1F2E"),
-            AccentPrimary: Color.Parse("#5B82E8"),
-            AccentSecondary: Color.Parse("#7AA2F7"),
-            ParticlePrimary: Color.Parse("#C0CAF5"),
-            ParticleSecondary: Color.Parse("#7AA2F7"),
-            WallpaperUri: null
-        ),
-        [ThemeType.Light] = new ThemePalette(
-            ThemeType.Light,
-            "Light • Дневной свет", "Clean Light",
-            BgTop: Color.Parse("#F4F6FB"),
-            BgBottom: Color.Parse("#E9EEF7"),
-            NebulaPrimary: Color.Parse("#3B82F6"),
-            NebulaSecondary: Color.Parse("#60A5FA"),
-            CardColor: Color.Parse("#FFFFFF"),
-            AccentPrimary: Color.Parse("#2563EB"),
-            AccentSecondary: Color.Parse("#3B82F6"),
-            ParticlePrimary: Color.Parse("#3B82F6"),
-            ParticleSecondary: Color.Parse("#93C5FD"),
-            WallpaperUri: null
-        ),
+    private readonly List<ThemePalette> _builtInList = [];
+    private readonly Dictionary<ThemeType, ThemePalette> _builtInByType = new();
+    private readonly Dictionary<string, ThemePalette> _builtInById = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<ThemePalette> _customList = [];
+    private readonly Dictionary<string, ThemePalette> _customById = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<CustomThemeLoadIssue> _loadIssues = [];
 
-        // ==================== 10 SEASONAL & THEMATIC THEMES ====================
-        [ThemeType.Winter] = new ThemePalette(
-            ThemeType.Winter,
-            "Winter • Лёд и снег", "Winter Frost",
-            BgTop: Color.Parse("#09111E"),
-            BgBottom: Color.Parse("#101D33"),
-            NebulaPrimary: Color.Parse("#38BDF8"),
-            NebulaSecondary: Color.Parse("#60A5FA"),
-            CardColor: Color.Parse("#111B2E"),
-            AccentPrimary: Color.Parse("#0284C7"),
-            AccentSecondary: Color.Parse("#7DD3FC"),
-            ParticlePrimary: Color.Parse("#F0F9FF"),
-            ParticleSecondary: Color.Parse("#BAE6FD"),
-            WallpaperUri: null
-        ),
-        [ThemeType.Christmas] = new ThemePalette(
-            ThemeType.Christmas,
-            "Christmas • Хвоя и тепло", "Christmas Pine",
-            BgTop: Color.Parse("#0B1612"),
-            BgBottom: Color.Parse("#13241D"),
-            NebulaPrimary: Color.Parse("#10B981"),
-            NebulaSecondary: Color.Parse("#F59E0B"),
-            CardColor: Color.Parse("#12201A"),
-            AccentPrimary: Color.Parse("#059669"),
-            AccentSecondary: Color.Parse("#FBBF24"),
-            ParticlePrimary: Color.Parse("#ECFDF5"),
-            ParticleSecondary: Color.Parse("#FDE68A"),
-            WallpaperUri: null
-        ),
-        [ThemeType.Aurora] = new ThemePalette(
-            ThemeType.Aurora,
-            "Aurora • Сияние", "Aurora Borealis",
-            BgTop: Color.Parse("#091118"),
-            BgBottom: Color.Parse("#111D2B"),
-            NebulaPrimary: Color.Parse("#2DD4BF"),
-            NebulaSecondary: Color.Parse("#818CF8"),
-            CardColor: Color.Parse("#111B26"),
-            AccentPrimary: Color.Parse("#0D9488"),
-            AccentSecondary: Color.Parse("#5EEAD4"),
-            ParticlePrimary: Color.Parse("#CCFBF1"),
-            ParticleSecondary: Color.Parse("#99F6E4"),
-            WallpaperUri: null
-        ),
-        [ThemeType.Summer] = new ThemePalette(
-            ThemeType.Summer,
-            "Summer • Закат и солнце", "Golden Summer",
-            BgTop: Color.Parse("#0E1520"),
-            BgBottom: Color.Parse("#1C1A19"),
-            NebulaPrimary: Color.Parse("#F59E0B"),
-            NebulaSecondary: Color.Parse("#0EA5E9"),
-            CardColor: Color.Parse("#161B24"),
-            AccentPrimary: Color.Parse("#D97706"),
-            AccentSecondary: Color.Parse("#FBBF24"),
-            ParticlePrimary: Color.Parse("#FEF3C7"),
-            ParticleSecondary: Color.Parse("#7DD3FC"),
-            WallpaperUri: null
-        ),
-        [ThemeType.Autumn] = new ThemePalette(
-            ThemeType.Autumn,
-            "Autumn • Янтарный лес", "Amber Autumn",
-            BgTop: Color.Parse("#140E0B"),
-            BgBottom: Color.Parse("#221611"),
-            NebulaPrimary: Color.Parse("#EA580C"),
-            NebulaSecondary: Color.Parse("#D97706"),
-            CardColor: Color.Parse("#1C1410"),
-            AccentPrimary: Color.Parse("#C2410C"),
-            AccentSecondary: Color.Parse("#FB923C"),
-            ParticlePrimary: Color.Parse("#FDBA74"),
-            ParticleSecondary: Color.Parse("#FBBF24"),
-            WallpaperUri: null
-        ),
-        [ThemeType.Golden] = new ThemePalette(
-            ThemeType.Golden,
-            "Golden • Чёрное золото", "Black & Gold",
-            BgTop: Color.Parse("#0A0A0D"),
-            BgBottom: Color.Parse("#141316"),
-            NebulaPrimary: Color.Parse("#D97706"),
-            NebulaSecondary: Color.Parse("#FBBF24"),
-            CardColor: Color.Parse("#141418"),
-            AccentPrimary: Color.Parse("#B45309"),
-            AccentSecondary: Color.Parse("#F59E0B"),
-            ParticlePrimary: Color.Parse("#FDE68A"),
-            ParticleSecondary: Color.Parse("#F59E0B"),
-            WallpaperUri: null
-        ),
-        [ThemeType.Ocean] = new ThemePalette(
-            ThemeType.Ocean,
-            "Ocean • Глубокий океан", "Deep Ocean",
-            BgTop: Color.Parse("#07111A"),
-            BgBottom: Color.Parse("#0C1E2E"),
-            NebulaPrimary: Color.Parse("#0284C7"),
-            NebulaSecondary: Color.Parse("#06B6D4"),
-            CardColor: Color.Parse("#0D1B28"),
-            AccentPrimary: Color.Parse("#0284C7"),
-            AccentSecondary: Color.Parse("#38BDF8"),
-            ParticlePrimary: Color.Parse("#E0F2FE"),
-            ParticleSecondary: Color.Parse("#22D3EE"),
-            WallpaperUri: null
-        ),
-        [ThemeType.Forest] = new ThemePalette(
-            ThemeType.Forest,
-            "Forest • Изумрудный лес", "Emerald Forest",
-            BgTop: Color.Parse("#09130F"),
-            BgBottom: Color.Parse("#102119"),
-            NebulaPrimary: Color.Parse("#10B981"),
-            NebulaSecondary: Color.Parse("#059669"),
-            CardColor: Color.Parse("#101D17"),
-            AccentPrimary: Color.Parse("#059669"),
-            AccentSecondary: Color.Parse("#34D399"),
-            ParticlePrimary: Color.Parse("#D1FAE5"),
-            ParticleSecondary: Color.Parse("#6EE7B7"),
-            WallpaperUri: null
-        ),
-        [ThemeType.Sakura] = new ThemePalette(
-            ThemeType.Sakura,
-            "Sakura • Лепестки сакуры", "Cherry Sakura",
-            BgTop: Color.Parse("#130E15"),
-            BgBottom: Color.Parse("#1E1521"),
-            NebulaPrimary: Color.Parse("#EC4899"),
-            NebulaSecondary: Color.Parse("#A855F7"),
-            CardColor: Color.Parse("#1A131D"),
-            AccentPrimary: Color.Parse("#DB2777"),
-            AccentSecondary: Color.Parse("#F472B6"),
-            ParticlePrimary: Color.Parse("#FCE7F3"),
-            ParticleSecondary: Color.Parse("#F9A8D4"),
-            WallpaperUri: null
-        ),
-        [ThemeType.CyberNight] = new ThemePalette(
-            ThemeType.CyberNight,
-            "Cyber Night • Электрик", "Cyber Night",
-            BgTop: Color.Parse("#080B14"),
-            BgBottom: Color.Parse("#101426"),
-            NebulaPrimary: Color.Parse("#6366F1"),
-            NebulaSecondary: Color.Parse("#38BDF8"),
-            CardColor: Color.Parse("#111526"),
-            AccentPrimary: Color.Parse("#4F46E5"),
-            AccentSecondary: Color.Parse("#60A5FA"),
-            ParticlePrimary: Color.Parse("#E0E7FF"),
-            ParticleSecondary: Color.Parse("#38BDF8"),
-            WallpaperUri: null
-        )
-    };
+    private ThemePalette _currentPalette;
 
     public ThemeType CurrentTheme { get; private set; } = ThemeType.Midnight;
-    public ThemePalette CurrentPalette => GetPalette(CurrentTheme);
+    public string CurrentThemeId => _currentPalette.EffectiveId;
+    public ThemePalette CurrentPalette => _currentPalette;
+    public IReadOnlyList<CustomThemeLoadIssue> LoadIssues => _loadIssues;
 
     public event EventHandler<ThemePalette>? ThemeChanged;
+
+    public ThemeService()
+    {
+        LoadBuiltInThemesFromEmbeddedJson();
+        _currentPalette = _builtInByType.TryGetValue(ThemeType.Midnight, out var mid)
+            ? mid
+            : CreateEmergencyMidnightPalette();
+    }
+
+    private void LoadBuiltInThemesFromEmbeddedJson()
+    {
+        var asm = Assembly.GetExecutingAssembly();
+        var resourceNames = asm.GetManifestResourceNames()
+            .Where(n => n.Contains(".Assets.Themes.", StringComparison.OrdinalIgnoreCase) &&
+                        n.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        foreach (var resName in resourceNames)
+        {
+            try
+            {
+                using var stream = asm.GetManifestResourceStream(resName);
+                if (stream is null) continue;
+                using var reader = new StreamReader(stream, Encoding.UTF8);
+                var json = reader.ReadToEnd();
+
+                var validation = ThemeValidator.ValidateJson(json);
+                if (!validation.IsValid || validation.SanitizedTheme is null)
+                {
+                    LauncherLogger.Current?.Warn("Theme", $"Встроенная тема {resName} пропущена: {validation.SummaryError}");
+                    continue;
+                }
+
+                var def = validation.SanitizedTheme;
+                def.IsBuiltIn = true;
+                def.SourcePath = resName;
+
+                var palette = BuildPaletteFromDefinition(def);
+                _builtInList.Add(palette);
+                _builtInById[palette.EffectiveId] = palette;
+                _builtInByType[palette.Theme] = palette;
+            }
+            catch (Exception ex)
+            {
+                LauncherLogger.Current?.Warn("Theme", $"Ошибка загрузки встроенной темы {resName}: {ex.Message}");
+            }
+        }
+
+        if (!_builtInByType.ContainsKey(ThemeType.Midnight))
+        {
+            var emergency = CreateEmergencyMidnightPalette();
+            _builtInList.Insert(0, emergency);
+            _builtInByType[ThemeType.Midnight] = emergency;
+            _builtInById[emergency.EffectiveId] = emergency;
+        }
+    }
 
     public static ThemeType NormalizeTheme(ThemeType theme) => theme switch
     {
@@ -257,39 +106,257 @@ public sealed class ThemeService : IThemeService
         ThemeType.LushCaves => ThemeType.Forest,
         ThemeType.Emerald => ThemeType.Forest,
         ThemeType.MinimalOled => ThemeType.Midnight,
-        _ => Palettes.ContainsKey(theme) ? theme : ThemeType.Midnight
+        _ => theme
     };
 
     public ThemePalette GetPalette(ThemeType theme)
     {
         var norm = NormalizeTheme(theme);
-        return Palettes.TryGetValue(norm, out var p) ? p : Palettes[ThemeType.Midnight];
+        if (_builtInByType.TryGetValue(norm, out var p))
+            return p;
+        return _builtInByType[ThemeType.Midnight];
     }
 
-    public IReadOnlyList<ThemePalette> GetAllPalettes() => [.. Palettes.Values];
+    public ThemePalette? GetPaletteById(string? themeId)
+    {
+        if (string.IsNullOrWhiteSpace(themeId)) return null;
+        if (_customById.TryGetValue(themeId, out var custom)) return custom;
+        if (_builtInById.TryGetValue(themeId, out var builtIn)) return builtIn;
+        if (Enum.TryParse<ThemeType>(themeId, ignoreCase: true, out var parsed))
+            return GetPalette(parsed);
+        return null;
+    }
+
+    public IReadOnlyList<ThemePalette> GetAllPalettes() => [.. _builtInList];
+    public IReadOnlyList<ThemePalette> GetCustomPalettes() => [.. _customList];
+
+    public IReadOnlyList<ThemePalette> GetAllAvailablePalettes()
+    {
+        var combined = new List<ThemePalette>(_builtInList.Count + _customList.Count);
+        combined.AddRange(_builtInList);
+        combined.AddRange(_customList);
+        return combined;
+    }
+
+    public void ReloadCustomThemes(string themesDirectory)
+    {
+        _customList.Clear();
+        _customById.Clear();
+        _loadIssues.Clear();
+
+        if (string.IsNullOrWhiteSpace(themesDirectory) || !Directory.Exists(themesDirectory))
+            return;
+
+        var candidateFiles = new List<string>();
+        try
+        {
+            candidateFiles.AddRange(
+                Directory.EnumerateFiles(themesDirectory, "*.json", SearchOption.TopDirectoryOnly)
+                    .OrderBy(p => p, StringComparer.OrdinalIgnoreCase));
+
+            // Also support self-contained folder packages: data/themes/<my-theme>/theme.json
+            foreach (var subDir in Directory.EnumerateDirectories(themesDirectory).OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
+            {
+                var manifest = Path.Combine(subDir, "theme.json");
+                if (File.Exists(manifest))
+                    candidateFiles.Add(manifest);
+            }
+        }
+        catch (Exception ex)
+        {
+            _loadIssues.Add(new CustomThemeLoadIssue(themesDirectory, $"Ошибка чтения папки тем: {ex.Message}"));
+            return;
+        }
+
+        foreach (var file in candidateFiles)
+        {
+            var fileName = Path.GetRelativePath(themesDirectory, file);
+            var validation = ThemeValidator.ValidateFile(file);
+            if (!validation.IsValid || validation.SanitizedTheme is null)
+            {
+                _loadIssues.Add(new CustomThemeLoadIssue(fileName, validation.SummaryError));
+                LauncherLogger.Current?.Warn("Theme", $"Невалидная пользовательская тема «{fileName}»: {validation.SummaryError}");
+                continue;
+            }
+
+            var def = validation.SanitizedTheme;
+            def.IsBuiltIn = false;
+            def.SourcePath = file;
+
+            // Avoid shadowing built-in theme IDs
+            if (_builtInById.ContainsKey(def.Id))
+                def.Id = $"custom-{def.Id}";
+
+            var palette = BuildPaletteFromDefinition(def);
+            if (_customById.ContainsKey(palette.EffectiveId))
+            {
+                _customList.RemoveAll(t => t.EffectiveId.Equals(palette.EffectiveId, StringComparison.OrdinalIgnoreCase));
+            }
+
+            _customList.Add(palette);
+            _customById[palette.EffectiveId] = palette;
+        }
+    }
 
     public void ApplyTheme(ThemeType theme, double cardOpacity, bool blurEnabled, UiDensity density)
     {
-        CurrentTheme = NormalizeTheme(theme);
-        var palette = Palettes[CurrentTheme];
+        var palette = GetPalette(theme);
+        ApplyPaletteInternal(palette, cardOpacity, blurEnabled, density, applyThemeFont: false);
+    }
 
-        if (Application.Current is { Resources: var res })
+    public bool ApplyThemeById(
+        string? customThemeId,
+        ThemeType fallbackTheme,
+        double cardOpacity,
+        bool blurEnabled,
+        UiDensity density,
+        out string? fallbackWarning)
+    {
+        fallbackWarning = null;
+
+        if (!string.IsNullOrWhiteSpace(customThemeId))
         {
-            var isLight = CurrentTheme == ThemeType.Light;
+            var match = GetPaletteById(customThemeId);
+            if (match is not null)
+            {
+                ApplyPaletteInternal(match, cardOpacity, blurEnabled, density, applyThemeFont: !match.IsBuiltIn);
+                return true;
+            }
+
+            // Guaranteed fallback to built-in theme (or Midnight) if custom theme was deleted/corrupted
+            var safeFallback = GetPalette(fallbackTheme);
+            fallbackWarning = $"Тема «{customThemeId}» не найдена или повреждена — применён фолбэк «{safeFallback.DisplayNameRu}».";
+            LauncherLogger.Current?.Warn("Theme", fallbackWarning);
+            ApplyPaletteInternal(safeFallback, cardOpacity, blurEnabled, density, applyThemeFont: false);
+            return false;
+        }
+
+        ApplyTheme(fallbackTheme, cardOpacity, blurEnabled, density);
+        return true;
+    }
+
+    public void PreviewThemeDefinition(ThemeDefinition definition, double cardOpacity, bool blurEnabled, UiDensity density)
+    {
+        var validation = ThemeValidator.ValidateDefinition(definition);
+        if (!validation.IsValid || validation.SanitizedTheme is null)
+            return;
+
+        var previewPalette = BuildPaletteFromDefinition(validation.SanitizedTheme);
+        ApplyPaletteInternal(previewPalette, cardOpacity, blurEnabled, density, applyThemeFont: true);
+    }
+
+    public async Task<ThemeValidationResult> ImportThemeFromFileAsync(string sourcePath, string themesDirectory)
+    {
+        var validation = ThemeValidator.ValidateFile(sourcePath);
+        if (!validation.IsValid || validation.SanitizedTheme is null)
+            return validation;
+
+        var def = validation.SanitizedTheme;
+        def.IsBuiltIn = false;
+
+        if (_builtInById.ContainsKey(def.Id))
+            def.Id = $"custom-{def.Id}";
+
+        return await SaveCustomThemeAsync(def, themesDirectory);
+    }
+
+    public async Task<ThemeValidationResult> SaveCustomThemeAsync(ThemeDefinition definition, string themesDirectory)
+    {
+        var validation = ThemeValidator.ValidateDefinition(definition);
+        if (!validation.IsValid || validation.SanitizedTheme is null)
+            return validation;
+
+        var def = validation.SanitizedTheme;
+        def.IsBuiltIn = false;
+        if (_builtInById.ContainsKey(def.Id))
+            def.Id = $"custom-{def.Id}";
+
+        Directory.CreateDirectory(themesDirectory);
+        var targetPath = Path.Combine(themesDirectory, $"{def.Id}.dltheme.json");
+        var tempPath = targetPath + ".tmp";
+
+        var json = JsonSerializer.Serialize(def, ThemeValidator.ExportWriteOptions);
+        await File.WriteAllTextAsync(tempPath, json, new UTF8Encoding(false));
+        File.Move(tempPath, targetPath, overwrite: true);
+
+        def.SourcePath = targetPath;
+        ReloadCustomThemes(themesDirectory);
+        return new ThemeValidationResult(true, def, [], validation.Warnings);
+    }
+
+    public async Task ExportThemeToFileAsync(ThemeDefinition definition, string destinationPath)
+    {
+        var validation = ThemeValidator.ValidateDefinition(definition);
+        var toExport = validation.SanitizedTheme ?? definition;
+        var dir = Path.GetDirectoryName(destinationPath);
+        if (!string.IsNullOrWhiteSpace(dir))
+            Directory.CreateDirectory(dir);
+
+        var json = JsonSerializer.Serialize(toExport, ThemeValidator.ExportWriteOptions);
+        await File.WriteAllTextAsync(destinationPath, json, new UTF8Encoding(false));
+    }
+
+    public bool DeleteCustomTheme(string themeId, string themesDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(themeId) || !_customById.TryGetValue(themeId, out var palette))
+            return false;
+
+        var path = palette.Definition?.SourcePath;
+        if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+        {
+            try
+            {
+                File.Delete(path);
+            }
+            catch (Exception ex)
+            {
+                LauncherLogger.Current?.Warn("Theme", $"Не удалось удалить файл темы «{path}»: {ex.Message}");
+                return false;
+            }
+        }
+
+        ReloadCustomThemes(themesDirectory);
+        return true;
+    }
+
+    private void ApplyPaletteInternal(
+        ThemePalette palette,
+        double cardOpacity,
+        bool blurEnabled,
+        UiDensity density,
+        bool applyThemeFont)
+    {
+        _currentPalette = palette;
+        CurrentTheme = NormalizeTheme(palette.Theme);
+
+        if (Application.Current is { Resources: var res } app)
+        {
+            var def = palette.Definition;
+            var isLight = palette.IsLight || CurrentTheme == ThemeType.Light;
+            app.RequestedThemeVariant = isLight
+                ? Avalonia.Styling.ThemeVariant.Light
+                : Avalonia.Styling.ThemeVariant.Dark;
+
+            var effectiveOpacity = def is { IsBuiltIn: false }
+                ? Math.Clamp(def.Effects.CardOpacity, 0.55, 0.98)
+                : Math.Clamp(cardOpacity, 0.55, 0.98);
+
             var effectiveAlpha = blurEnabled
-                ? (byte)Math.Clamp(cardOpacity * 255.0, 200, 250)
+                ? (byte)Math.Clamp(effectiveOpacity * 255.0, 198, 246)
                 : (byte)255;
 
             var cardGlass = Color.FromArgb(effectiveAlpha, palette.CardColor.R, palette.CardColor.G, palette.CardColor.B);
-            var cardElevated = Color.FromArgb(
-                blurEnabled ? (byte)Math.Min(255, effectiveAlpha + 12) : (byte)255,
-                (byte)Math.Min(255, palette.CardColor.R + 10),
-                (byte)Math.Min(255, palette.CardColor.G + 12),
-                (byte)Math.Min(255, palette.CardColor.B + 16));
+            var cardElevated = TryParseOptionalColor(def?.Colors.SurfaceElevated, out var customElev)
+                ? Color.FromArgb(blurEnabled ? (byte)Math.Min(255, effectiveAlpha + 16) : (byte)255, customElev.R, customElev.G, customElev.B)
+                : Color.FromArgb(
+                    blurEnabled ? (byte)Math.Min(255, effectiveAlpha + 16) : (byte)255,
+                    (byte)Math.Clamp(palette.CardColor.R + (isLight ? -4 : 12), 0, 255),
+                    (byte)Math.Clamp(palette.CardColor.G + (isLight ? -4 : 14), 0, 255),
+                    (byte)Math.Clamp(palette.CardColor.B + (isLight ? -2 : 19), 0, 255));
 
-            var accentSoft = Color.FromArgb(38, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B);
-            var accentBorder = Color.FromArgb(115, palette.AccentSecondary.R, palette.AccentSecondary.G, palette.AccentSecondary.B);
-            var cyanSoft = Color.FromArgb(34, palette.AccentSecondary.R, palette.AccentSecondary.G, palette.AccentSecondary.B);
+            var accentSoft = Color.FromArgb(isLight ? (byte)24 : (byte)40, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B);
+            var accentBorder = Color.FromArgb(isLight ? (byte)112 : (byte)136, palette.AccentSecondary.R, palette.AccentSecondary.G, palette.AccentSecondary.B);
+            var cyanSoft = Color.FromArgb(isLight ? (byte)24 : (byte)36, palette.AccentSecondary.R, palette.AccentSecondary.G, palette.AccentSecondary.B);
 
             res["ThemeBgTopColor"] = palette.BgTop;
             res["ThemeBgBottomColor"] = palette.BgBottom;
@@ -297,33 +364,178 @@ public sealed class ThemeService : IThemeService
             res["ThemeAccentSecondaryColor"] = palette.AccentSecondary;
 
             res["ThemeAccentPrimaryBrush"] = new SolidColorBrush(palette.AccentPrimary);
-            res["ThemeAccentSecondaryBrush"] = new SolidColorBrush(palette.AccentSecondary);
+            res["ThemeAccentSecondaryBrush"] = new SolidColorBrush(isLight ? palette.AccentPrimary : palette.AccentSecondary);
+            res["SliderThumbBackground"] = new SolidColorBrush(isLight ? palette.AccentPrimary : palette.AccentSecondary);
+            res["SliderThumbBackgroundPointerOver"] = new SolidColorBrush(palette.AccentSecondary);
+            res["SliderThumbBackgroundPressed"] = new SolidColorBrush(palette.AccentPrimary);
+            res["SliderTrackValueFill"] = new SolidColorBrush(palette.AccentPrimary);
+            res["SliderTrackValueFillPointerOver"] = new SolidColorBrush(palette.AccentSecondary);
+            res["SliderTrackValueFillPressed"] = new SolidColorBrush(palette.AccentPrimary);
+            res["ToggleSwitchFillOn"] = new SolidColorBrush(palette.AccentPrimary);
+            res["ToggleSwitchFillOnPointerOver"] = new SolidColorBrush(palette.AccentSecondary);
+            res["CheckBoxCheckBackgroundFillChecked"] = new SolidColorBrush(palette.AccentPrimary);
+            res["CheckBoxCheckBackgroundFillCheckedPointerOver"] = new SolidColorBrush(palette.AccentSecondary);
+
+            var rimAccent = BlendColor(isLight ? Color.Parse("#94A3B8") : Colors.White, palette.AccentSecondary, 0.36);
+
+            // Override Avalonia FluentTheme popup / ComboBox / Menu / ToolTip brushes so ZERO raw grey/blue leaks!
+            var popupBase = isLight
+                ? Color.Parse("#FFFFFF")
+                : BlendColor(palette.CardColor, Colors.White, 0.055);
+            var popupBg = isLight
+                ? Color.FromArgb(252, 255, 255, 255)
+                : Color.FromArgb(250, popupBase.R, popupBase.G, popupBase.B);
+            var popupBorder = isLight
+                ? Color.FromArgb(46, 15, 23, 42)
+                : Color.FromArgb(56, rimAccent.R, rimAccent.G, rimAccent.B);
+            var itemHover = isLight
+                ? Color.FromArgb(18, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B)
+                : Color.FromArgb(26, 255, 255, 255);
+            var itemSelected = Color.FromArgb(isLight ? (byte)32 : (byte)58, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B);
+            var itemSelectedHover = Color.FromArgb(isLight ? (byte)46 : (byte)78, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B);
+            var primaryTextBrush = new SolidColorBrush(TryParseOptionalColor(def?.Colors.TextPrimary, out var ptp)
+                ? ptp
+                : Color.Parse(isLight ? "#0F172A" : "#F8FAFC"));
+
+            res["ComboBoxDropDownBackground"] = new SolidColorBrush(popupBg);
+            res["ComboBoxDropDownBorderBrush"] = new SolidColorBrush(popupBorder);
+            res["ComboBoxItemBackground"] = Brushes.Transparent;
+            res["ComboBoxItemBackgroundPointerOver"] = new SolidColorBrush(itemHover);
+            res["ComboBoxItemBackgroundPressed"] = new SolidColorBrush(itemSelected);
+            res["ComboBoxItemBackgroundSelected"] = new SolidColorBrush(itemSelected);
+            res["ComboBoxItemBackgroundSelectedPointerOver"] = new SolidColorBrush(itemSelectedHover);
+            res["ComboBoxItemBackgroundSelectedPressed"] = new SolidColorBrush(itemSelectedHover);
+            res["ComboBoxItemForeground"] = primaryTextBrush;
+            res["ComboBoxItemForegroundPointerOver"] = primaryTextBrush;
+            res["ComboBoxItemForegroundSelected"] = primaryTextBrush;
+            res["ComboBoxItemForegroundSelectedPointerOver"] = primaryTextBrush;
+            res["FlyoutPresenterBackground"] = Brushes.Transparent;
+            res["FlyoutBorderThemeBrush"] = Brushes.Transparent;
+            res["ToolTipBackground"] = new SolidColorBrush(popupBg);
+            res["ToolTipBorderBrush"] = new SolidColorBrush(popupBorder);
+            res["ToolTipForeground"] = primaryTextBrush;
             res["ThemeCardGlassBrush"] = new SolidColorBrush(cardGlass);
             res["ThemeCardElevatedBrush"] = new SolidColorBrush(cardElevated);
             res["ThemeAccentSoftBrush"] = new SolidColorBrush(accentSoft);
             res["ThemeAccentBorderBrush"] = new SolidColorBrush(accentBorder);
             res["ThemeCyanSoftBrush"] = new SolidColorBrush(cyanSoft);
 
-            res["ThemeTextPrimaryBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#0F172A" : "#F1F5F9"));
-            res["ThemeTextSecondaryBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#475569" : "#94A3B8"));
+            // Double-Bezel & Specular Glass Rim Gradients (physical top-light refraction)
+            res["ThemeCardBorderBrush"] = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops =
+                [
+                    new GradientStop(Color.FromArgb(isLight ? (byte)54 : (byte)52, rimAccent.R, rimAccent.G, rimAccent.B), 0.0),
+                    new GradientStop(Color.FromArgb(isLight ? (byte)26 : (byte)22, rimAccent.R, rimAccent.G, rimAccent.B), 0.45),
+                    new GradientStop(Color.FromArgb(isLight ? (byte)18 : (byte)12, rimAccent.R, rimAccent.G, rimAccent.B), 1.0)
+                ]
+            };
+
+            res["ThemeDockBorderBrush"] = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops =
+                [
+                    new GradientStop(Color.FromArgb(64, rimAccent.R, rimAccent.G, rimAccent.B), 0.0),
+                    new GradientStop(Color.FromArgb(isLight ? (byte)28 : (byte)26, rimAccent.R, rimAccent.G, rimAccent.B), 0.50),
+                    new GradientStop(Color.FromArgb(isLight ? (byte)20 : (byte)16, rimAccent.R, rimAccent.G, rimAccent.B), 1.0)
+                ]
+            };
+
+            res["ThemeOuterBezelBrush"] = new SolidColorBrush(isLight
+                ? Color.Parse("#0B0F172A")
+                : Color.FromArgb(14, rimAccent.R, rimAccent.G, rimAccent.B));
+            res["ThemeOuterBezelBorderBrush"] = new SolidColorBrush(isLight
+                ? Color.Parse("#1A0F172A")
+                : Color.FromArgb(28, rimAccent.R, rimAccent.G, rimAccent.B));
+            res["ThemeInnerHighlightBrush"] = res["ThemeCardBorderBrush"];
+
+            var hoverColor = TryParseOptionalColor(def?.Colors.StateHover, out var cHover)
+                ? cHover
+                : Color.Parse(isLight ? "#0E0F172A" : "#14FFFFFF");
+            var activeColor = TryParseOptionalColor(def?.Colors.StateActive, out var cActive)
+                ? cActive
+                : palette.AccentPrimary;
+            var disabledColor = TryParseOptionalColor(def?.Colors.StateDisabled, out var cDisabled)
+                ? cDisabled
+                : Color.Parse(isLight ? "#6694A3B8" : "#55475569");
+            var borderColor = TryParseOptionalColor(def?.Colors.Border, out var cBorder)
+                ? cBorder
+                : Color.Parse(isLight ? "#200F172A" : "#1AFFFFFF");
+
+            res["ThemeSurfaceHoverBrush"] = new SolidColorBrush(hoverColor);
+            res["ThemeStateActiveBrush"] = new SolidColorBrush(activeColor);
+            res["ThemeSurfaceDisabledBrush"] = new SolidColorBrush(disabledColor);
+            res["ThemeDividerBrush"] = new SolidColorBrush(isLight ? Color.Parse("#160F172A") : Color.Parse("#16FFFFFF"));
+            res["ThemeBadgeBgBrush"] = new SolidColorBrush(isLight ? Color.Parse("#0E0F172A") : Color.Parse("#14FFFFFF"));
+            res["ThemeBadgeBorderBrush"] = new SolidColorBrush(isLight ? Color.Parse("#1D0F172A") : Color.Parse("#20FFFFFF"));
+            res["ThemeModalBgBrush"] = new SolidColorBrush(Color.FromArgb(248, palette.CardColor.R, palette.CardColor.G, palette.CardColor.B));
+            res["ThemeDropZoneBrush"] = new SolidColorBrush(isLight
+                ? Color.FromArgb(24, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B)
+                : Color.FromArgb(46, palette.CardColor.R, palette.CardColor.G, palette.CardColor.B));
+
+            var textPrimary = TryParseOptionalColor(def?.Colors.TextPrimary, out var cTp)
+                ? cTp
+                : Color.Parse(isLight ? "#0F172A" : "#F8FAFC");
+            var textSecondary = TryParseOptionalColor(def?.Colors.TextSecondary, out var cTs)
+                ? cTs
+                : Color.Parse(isLight ? "#475569" : "#94A3B8");
+            var textMuted = TryParseOptionalColor(def?.Colors.TextMuted, out var cTm)
+                ? cTm
+                : Color.Parse("#64748B");
+
+            res["ThemeTextPrimaryBrush"] = new SolidColorBrush(textPrimary);
+            res["ThemeTextSecondaryBrush"] = new SolidColorBrush(textSecondary);
+            res["ThemeTextMutedBrush"] = new SolidColorBrush(textMuted);
+
+            var inputTint = Color.FromArgb(
+                blurEnabled ? (byte)214 : (byte)255,
+                (byte)Math.Clamp(palette.BgTop.R + (isLight ? 10 : 6), 0, 255),
+                (byte)Math.Clamp(palette.BgTop.G + (isLight ? 10 : 8), 0, 255),
+                (byte)Math.Clamp(palette.BgTop.B + (isLight ? 8 : 12), 0, 255));
+            var subCardTint = Color.FromArgb(
+                blurEnabled ? (byte)(isLight ? 236 : 186) : (byte)255,
+                (byte)Math.Clamp(palette.BgTop.R + (isLight ? 4 : 7), 0, 255),
+                (byte)Math.Clamp(palette.BgTop.G + (isLight ? 4 : 9), 0, 255),
+                (byte)Math.Clamp(palette.BgTop.B + (isLight ? 4 : 14), 0, 255));
+
+            var dockColor = BlendColor(palette.BgTop, palette.CardColor, 0.55);
             if (blurEnabled)
             {
-                res["ThemeTopBarBrush"] = new SolidColorBrush(Color.FromArgb(228, palette.BgTop.R, palette.BgTop.G, palette.BgTop.B));
-                res["ThemeSidebarBrush"] = new SolidColorBrush(Color.FromArgb(232, palette.BgTop.R, palette.BgTop.G, palette.BgTop.B));
-                res["ThemeStatusBarBrush"] = new SolidColorBrush(Color.FromArgb(236, palette.BgTop.R, palette.BgTop.G, palette.BgTop.B));
-                res["ThemeSurfaceInputBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#F8FFFFFF" : "#D6161B26"));
-                res["ThemeSubCardBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#EFF1F5F9" : "#B8161B28"));
+                res["ThemeTopBarBrush"] = new SolidColorBrush(Color.FromArgb(isLight ? (byte)228 : (byte)204, dockColor.R, dockColor.G, dockColor.B));
+                res["ThemeSidebarBrush"] = new SolidColorBrush(Color.FromArgb(isLight ? (byte)236 : (byte)214, dockColor.R, dockColor.G, dockColor.B));
+                res["ThemeStatusBarBrush"] = new SolidColorBrush(Color.FromArgb(240, palette.BgTop.R, palette.BgTop.G, palette.BgTop.B));
+                res["ThemeSurfaceInputBrush"] = new SolidColorBrush(isLight ? Color.Parse("#F8FFFFFF") : inputTint);
+                res["ThemeSurfaceInputHoverBrush"] = new SolidColorBrush(isLight ? Color.Parse("#FFFFFFFF") : cardElevated);
+                res["ThemeSubCardBrush"] = new SolidColorBrush(isLight ? Color.Parse("#EFF1F5F9") : subCardTint);
+                res["ThemeSegmentedTrackBrush"] = new SolidColorBrush(isLight ? Color.Parse("#E4E8F0") : Color.FromArgb(196, palette.BgTop.R, palette.BgTop.G, palette.BgTop.B));
             }
             else
             {
-                res["ThemeTopBarBrush"] = new SolidColorBrush(palette.BgTop);
-                res["ThemeSidebarBrush"] = new SolidColorBrush(palette.BgTop);
+                res["ThemeTopBarBrush"] = new SolidColorBrush(dockColor);
+                res["ThemeSidebarBrush"] = new SolidColorBrush(dockColor);
                 res["ThemeStatusBarBrush"] = new SolidColorBrush(palette.BgTop);
-                res["ThemeSurfaceInputBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#FFFFFFFF" : "#FF161B26"));
-                res["ThemeSubCardBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#FFF1F5F9" : "#FF161B28"));
+                res["ThemeSurfaceInputBrush"] = new SolidColorBrush(isLight ? Color.Parse("#FFFFFFFF") : inputTint);
+                res["ThemeSurfaceInputHoverBrush"] = new SolidColorBrush(isLight ? Color.Parse("#FFF8FAFC") : cardElevated);
+                res["ThemeSubCardBrush"] = new SolidColorBrush(isLight ? Color.Parse("#FFF1F5F9") : subCardTint);
+                res["ThemeSegmentedTrackBrush"] = new SolidColorBrush(isLight ? Color.Parse("#FFE2E8F0") : palette.BgTop);
             }
-            res["ThemeSurfaceBorderBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#1E0F172A" : "#15FFFFFF"));
-            res["ThemeToastBrush"] = new SolidColorBrush(Color.Parse(isLight ? "#FAFFFFFF" : "#F511151F"));
+            res["ThemeSurfaceBorderBrush"] = new SolidColorBrush(borderColor);
+            res["ThemeToastBrush"] = new SolidColorBrush(popupBg);
+            res["ThemeFlyoutBorderBrush"] = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops =
+                [
+                    new GradientStop(Color.FromArgb(isLight ? (byte)64 : (byte)76, rimAccent.R, rimAccent.G, rimAccent.B), 0.0),
+                    new GradientStop(Color.FromArgb(isLight ? (byte)36 : (byte)38, rimAccent.R, rimAccent.G, rimAccent.B), 0.48),
+                    new GradientStop(Color.FromArgb(isLight ? (byte)28 : (byte)24, rimAccent.R, rimAccent.G, rimAccent.B), 1.0)
+                ]
+            };
 
             res["ThemeBackgroundBrush"] = new LinearGradientBrush
             {
@@ -336,14 +548,47 @@ public sealed class ThemeService : IThemeService
                 ]
             };
 
-            res["ThemePlayGradientBrush"] = new LinearGradientBrush
+            var heroCorner = BlendColor(palette.CardColor, palette.AccentPrimary, isLight ? 0.08 : 0.22);
+            res["ThemeHeroBannerBrush"] = new LinearGradientBrush
             {
-                StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 0.5, RelativeUnit.Relative),
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
                 GradientStops =
                 [
-                    new GradientStop(palette.AccentPrimary, 0.0),
-                    new GradientStop(palette.AccentSecondary, 1.0)
+                    new GradientStop(Color.FromArgb(effectiveAlpha, heroCorner.R, heroCorner.G, heroCorner.B), 0.0),
+                    new GradientStop(cardGlass, 0.56),
+                    new GradientStop(Color.FromArgb(effectiveAlpha, palette.CardColor.R, palette.CardColor.G, palette.CardColor.B), 1.0)
+                ]
+            };
+
+            // Lush Studio Backlight Wash behind 3D Character (vibrant theme-matched depth)
+            res["ThemeStageBackdropBrush"] = new RadialGradientBrush
+            {
+                Center = new RelativePoint(0.5, 0.45, RelativeUnit.Relative),
+                GradientOrigin = new RelativePoint(0.5, 0.38, RelativeUnit.Relative),
+                RadiusX = new RelativeScalar(0.54, RelativeUnit.Relative),
+                RadiusY = new RelativeScalar(0.52, RelativeUnit.Relative),
+                GradientStops =
+                [
+                    new GradientStop(Color.FromArgb(isLight ? (byte)38 : (byte)90, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B), 0.0),
+                    new GradientStop(Color.FromArgb(isLight ? (byte)16 : (byte)38, palette.AccentSecondary.R, palette.AccentSecondary.G, palette.AccentSecondary.B), 0.48),
+                    new GradientStop(Color.FromArgb(0, palette.BgTop.R, palette.BgTop.G, palette.BgTop.B), 0.96)
+                ]
+            };
+
+            // High-contrast calibrated PLAY CTA gradient
+            var playStart = DarkenColor(palette.AccentPrimary, 0.14);
+            var playMid = palette.AccentPrimary;
+            var playEnd = BlendColor(palette.AccentPrimary, palette.AccentSecondary, 0.44);
+            res["ThemePlayGradientBrush"] = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                GradientStops =
+                [
+                    new GradientStop(playStart, 0.0),
+                    new GradientStop(playMid, 0.52),
+                    new GradientStop(playEnd, 1.0)
                 ]
             };
 
@@ -353,10 +598,79 @@ public sealed class ThemeService : IThemeService
                 EndPoint = new RelativePoint(1, 0.5, RelativeUnit.Relative),
                 GradientStops =
                 [
-                    new GradientStop(Color.FromArgb(46, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B), 0.0),
-                    new GradientStop(Color.FromArgb(14, palette.AccentSecondary.R, palette.AccentSecondary.G, palette.AccentSecondary.B), 1.0)
+                    new GradientStop(Color.FromArgb(isLight ? (byte)34 : (byte)54, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B), 0.0),
+                    new GradientStop(Color.FromArgb(isLight ? (byte)12 : (byte)16, palette.AccentSecondary.R, palette.AccentSecondary.G, palette.AccentSecondary.B), 1.0)
                 ]
             };
+
+            // Dynamic Shape Radii & Calibrated Depth Shadows from ThemeDefinition
+            var cardR = def?.Shape.CardRadius ?? 16.0;
+            var ctrlR = def?.Shape.ControlRadius ?? 10.0;
+            var dockR = def?.Shape.DockRadius ?? 22.0;
+            res["ThemeCardRadius"] = new CornerRadius(cardR);
+            res["ThemeBezelOuterRadius"] = new CornerRadius(cardR + 5);
+            res["ThemeBezelInnerRadius"] = new CornerRadius(Math.Max(6, cardR));
+            res["ThemeControlRadius"] = new CornerRadius(ctrlR);
+            res["ThemeDockRadius"] = new CornerRadius(dockR);
+
+            var shadowMul = Math.Clamp(def?.Effects.ShadowIntensity ?? 1.0, 0.0, 1.5);
+            var cardShadowAlpha = (byte)Math.Clamp(Math.Round((isLight ? 30 : 54) * shadowMul), 0, 130);
+            var dockShadowAlpha = (byte)Math.Clamp(Math.Round((isLight ? 38 : 74) * shadowMul), 0, 150);
+            var flyoutShadowAlpha = (byte)Math.Clamp(Math.Round((isLight ? 44 : 112) * shadowMul), 0, 165);
+            res["ThemeCardShadow"] = new BoxShadows(new BoxShadow
+            {
+                OffsetX = 0,
+                OffsetY = 12 * Math.Max(0.4, shadowMul),
+                Blur = 32 * Math.Max(0.3, shadowMul),
+                Spread = 0,
+                Color = Color.FromArgb(cardShadowAlpha, 0, 0, 0)
+            });
+            res["ThemeDockShadow"] = new BoxShadows(new BoxShadow
+            {
+                OffsetX = 0,
+                OffsetY = 18 * Math.Max(0.4, shadowMul),
+                Blur = 46 * Math.Max(0.3, shadowMul),
+                Spread = 0,
+                Color = Color.FromArgb(dockShadowAlpha, 0, 0, 0)
+            });
+            res["ThemeFlyoutShadow"] = new BoxShadows(new BoxShadow
+            {
+                OffsetX = 0,
+                OffsetY = 12 * Math.Max(0.4, shadowMul),
+                Blur = 28 * Math.Max(0.3, shadowMul),
+                Spread = 0,
+                Color = Color.FromArgb(flyoutShadowAlpha, 0, 0, 0)
+            });
+
+            // Vibrant Theme-Colored Accent Glow Shadows for PLAY CTA & Active Dock Orb
+            var playGlowAlpha = (byte)Math.Clamp(Math.Round((isLight ? 72 : 114) * Math.Max(0.5, shadowMul)), 0, 165);
+            var playHoverGlowAlpha = (byte)Math.Clamp(Math.Round((isLight ? 102 : 154) * Math.Max(0.5, shadowMul)), 0, 210);
+            var dockOrbGlowAlpha = (byte)Math.Clamp(Math.Round((isLight ? 68 : 118) * Math.Max(0.5, shadowMul)), 0, 170);
+
+            res["ThemePlayGlowShadow"] = new BoxShadows(new BoxShadow
+            {
+                OffsetX = 0,
+                OffsetY = 10,
+                Blur = 30,
+                Spread = 0,
+                Color = Color.FromArgb(playGlowAlpha, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B)
+            });
+            res["ThemePlayGlowHoverShadow"] = new BoxShadows(new BoxShadow
+            {
+                OffsetX = 0,
+                OffsetY = 14,
+                Blur = 40,
+                Spread = 0,
+                Color = Color.FromArgb(playHoverGlowAlpha, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B)
+            });
+            res["ThemeDockOrbGlowShadow"] = new BoxShadows(new BoxShadow
+            {
+                OffsetX = 0,
+                OffsetY = 6,
+                Blur = 22,
+                Spread = 0,
+                Color = Color.FromArgb(dockOrbGlowAlpha, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B)
+            });
 
             var cardPadding = density switch
             {
@@ -373,6 +687,12 @@ public sealed class ThemeService : IThemeService
 
             res["ThemeCardPadding"] = cardPadding;
             res["ThemeSectionSpacing"] = sectionSpacing;
+
+            if (applyThemeFont && def is not null &&
+                Enum.TryParse<FontPreset>(def.Typography.FontPreset, ignoreCase: true, out var themeFont))
+            {
+                ApplyFontPreset(themeFont);
+            }
         }
 
         ThemeChanged?.Invoke(this, palette);
@@ -407,5 +727,60 @@ public sealed class ThemeService : IThemeService
         res["ThemeHeadingFont"] = FontFamily.Parse(heading);
         res["ThemeUiFont"] = FontFamily.Parse(ui);
         res["ThemeMonoFont"] = FontFamily.Parse("avares://DLLauncher/Assets/Fonts#JetBrains Mono, Consolas, monospace");
+    }
+
+    private static ThemePalette BuildPaletteFromDefinition(ThemeDefinition def)
+    {
+        if (!Enum.TryParse<ThemeType>(def.BaseAtmosphere, ignoreCase: true, out var atmo))
+            atmo = def.IsLight ? ThemeType.Light : ThemeType.Midnight;
+
+        return new ThemePalette(
+            Theme: atmo,
+            DisplayNameRu: def.Name,
+            DisplayNameEn: def.NameEn,
+            BgTop: ParseColorOrFallback(def.Colors.BgTop, "#070A11"),
+            BgBottom: ParseColorOrFallback(def.Colors.BgBottom, "#0E1525"),
+            NebulaPrimary: ParseColorOrFallback(def.Colors.NebulaPrimary, def.Colors.AccentPrimary),
+            NebulaSecondary: ParseColorOrFallback(def.Colors.NebulaSecondary, def.Colors.AccentSecondary),
+            CardColor: ParseColorOrFallback(def.Colors.Surface, "#0F1523"),
+            AccentPrimary: ParseColorOrFallback(def.Colors.AccentPrimary, "#2563EB"),
+            AccentSecondary: ParseColorOrFallback(def.Colors.AccentSecondary, "#60A5FA"),
+            ParticlePrimary: ParseColorOrFallback(def.Colors.ParticlePrimary, "#93C5FD"),
+            ParticleSecondary: ParseColorOrFallback(def.Colors.ParticleSecondary, "#5EEAD4"),
+            WallpaperUri: null,
+            Id: def.Id,
+            IsBuiltIn: def.IsBuiltIn,
+            IsLight: def.IsLight,
+            Definition: def);
+    }
+
+    private static ThemePalette CreateEmergencyMidnightPalette()
+    {
+        var def = new ThemeDefinition { IsBuiltIn = true };
+        return BuildPaletteFromDefinition(def);
+    }
+
+    private static Color ParseColorOrFallback(string? hex, string fallbackHex) =>
+        ThemeValidator.TryParseHexColor(hex, out var parsed) ? parsed : Color.Parse(fallbackHex);
+
+    private static bool TryParseOptionalColor(string? hex, out Color color) =>
+        ThemeValidator.TryParseHexColor(hex, out color);
+
+    private static Color BlendColor(Color a, Color b, double amount)
+    {
+        var t = Math.Clamp(amount, 0.0, 1.0);
+        return Color.FromRgb(
+            (byte)Math.Clamp(Math.Round(a.R + (b.R - a.R) * t), 0, 255),
+            (byte)Math.Clamp(Math.Round(a.G + (b.G - a.G) * t), 0, 255),
+            (byte)Math.Clamp(Math.Round(a.B + (b.B - a.B) * t), 0, 255));
+    }
+
+    private static Color DarkenColor(Color c, double factor)
+    {
+        var s = Math.Clamp(1.0 - factor, 0.0, 1.0);
+        return Color.FromRgb(
+            (byte)Math.Clamp(Math.Round(c.R * s), 0, 255),
+            (byte)Math.Clamp(Math.Round(c.G * s), 0, 255),
+            (byte)Math.Clamp(Math.Round(c.B * s), 0, 255));
     }
 }

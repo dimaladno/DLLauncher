@@ -16,9 +16,9 @@
     <Authors>dimaladno</Authors>
     <Company>dimaladno</Company>
     <Description>Modern cosmic Minecraft launcher with full loader, mod, and local server support.</Description>
-    <Version>2.0.0</Version>
-    <FileVersion>2.0.0.0</FileVersion>
-    <AssemblyVersion>2.0.0.0</AssemblyVersion>
+    <Version>3.2.0</Version>
+    <FileVersion>3.2.0.0</FileVersion>
+    <AssemblyVersion>3.2.0.0</AssemblyVersion>
     <ApplicationIcon>Assets\dl-logo.ico</ApplicationIcon>
 
     <!-- Single-file & Trimming Safe Defaults (activated on Release publish) -->
@@ -37,7 +37,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <AvaloniaResource Include="Assets\**" />
+    <AvaloniaResource Include="Assets\**" Exclude="Assets\Themes\**" />
+    <EmbeddedResource Include="Assets\Themes\*.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DLLauncher.Tests" />
   </ItemGroup>
 
   <ItemGroup>

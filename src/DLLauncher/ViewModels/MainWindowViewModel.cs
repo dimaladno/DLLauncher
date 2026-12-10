@@ -22,6 +22,13 @@ public enum NavSection
     Settings
 }
 
+public sealed record QuickSearchItem(
+    string Category,
+    string Title,
+    string Subtitle,
+    string ActionKind,
+    object? Payload);
+
 public sealed partial class MainWindowViewModel : ViewModelBase
 {
     private readonly ISettingsService _settings;
@@ -29,6 +36,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly IDownloadService _downloads;
     private readonly IDialogService _dialogs;
     private readonly AccountStateStore _accountStore;
+    private readonly Action? _openOnboardingWizard;
 
     private readonly Lazy<AccountsViewModel> _accountsLazy;
     private readonly Lazy<ModsViewModel> _modsLazy;
@@ -53,20 +61,82 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsServerActive))]
     [NotifyPropertyChangedFor(nameof(IsLogsActive))]
     [NotifyPropertyChangedFor(nameof(IsSettingsActive))]
+    [NotifyPropertyChangedFor(nameof(ActiveSectionTitle))]
     private NavSection _activeSection = NavSection.Play;
+
+    public string ActiveSectionTitle => ActiveSection switch
+    {
+        NavSection.Play => Loc.NavPlay,
+        NavSection.Mods => Loc.NavMods,
+        NavSection.Skins => Loc.NavSkins,
+        NavSection.Accounts => Loc.NavAccounts,
+        NavSection.Logs => Loc.NavLogs,
+        NavSection.Settings => Loc.NavSettings,
+        _ => "DL Launcher"
+    };
+
+    // Quick Command & Search Palette (Ctrl+K)
+    [ObservableProperty]
+    private bool _isCommandPaletteOpen;
+
+    [ObservableProperty]
+    private string _commandPaletteQuery = string.Empty;
+
+    [ObservableProperty]
+    private QuickSearchItem? _selectedQuickItem;
+
+    public ObservableCollection<QuickSearchItem> FilteredQuickItems { get; } = [];
+
+    partial void OnCommandPaletteQueryChanged(string value) => RebuildQuickItems();
+
+    public void MoveQuickItemSelection(int delta)
+    {
+        if (FilteredQuickItems.Count == 0)
+        {
+            SelectedQuickItem = null;
+            return;
+        }
+
+        var idx = SelectedQuickItem is null ? -1 : FilteredQuickItems.IndexOf(SelectedQuickItem);
+        if (idx < 0)
+            idx = delta >= 0 ? 0 : FilteredQuickItems.Count - 1;
+        else
+            idx = (idx + delta + FilteredQuickItems.Count) % FilteredQuickItems.Count;
+
+        SelectedQuickItem = FilteredQuickItems[idx];
+    }
 
     // Appearance state bound to ParticleBackgroundControl
     [ObservableProperty]
     private ThemeType _currentTheme = ThemeType.Midnight;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFontManrope))]
+    [NotifyPropertyChangedFor(nameof(IsFontUnbounded))]
+    [NotifyPropertyChangedFor(nameof(IsFontRubik))]
+    [NotifyPropertyChangedFor(nameof(IsFontInter))]
     private FontPreset _currentFontPreset = FontPreset.Manrope;
+
+    public bool IsFontManrope => CurrentFontPreset == FontPreset.Manrope;
+    public bool IsFontUnbounded => CurrentFontPreset == FontPreset.Unbounded;
+    public bool IsFontRubik => CurrentFontPreset == FontPreset.Rubik;
+    public bool IsFontInter => CurrentFontPreset == FontPreset.Inter;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SidebarWidth))]
     private bool _isSidebarCollapsed;
 
-    public double SidebarWidth => IsSidebarCollapsed ? 72 : 204;
+    public double SidebarWidth => IsSidebarCollapsed ? 68 : 216;
+
+    public string CurrentThemeShortName => _themeService.CurrentPalette.DisplayNameRu.Split('•')[0].Trim();
+
+    public System.Collections.Generic.IReadOnlyList<FontPreset> FontPresetOptions { get; } =
+        [FontPreset.Manrope, FontPreset.Unbounded, FontPreset.Rubik, FontPreset.Inter];
+
+    public bool HasUnreadNotifications => UnreadNotificationsCount > 0;
+
+    partial void OnCurrentThemeChanged(ThemeType value) => OnPropertyChanged(nameof(CurrentThemeShortName));
+    partial void OnUnreadNotificationsCountChanged(int value) => OnPropertyChanged(nameof(HasUnreadNotifications));
 
     [ObservableProperty]
     private string _ramUsageLabel = "ОЗУ 4 / 16 ГБ";
@@ -74,7 +144,21 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private double _ramUsagePercent = 25;
 
-    public System.Collections.Generic.IReadOnlyList<ThemePalette> AllThemes => _themeService.GetAllPalettes();
+    public System.Collections.Generic.IReadOnlyList<ThemePalette> AllThemes => _themeService.GetAllAvailablePalettes();
+    public ObservableCollection<ThemeCardItem> QuickThemeItems { get; } = [];
+
+    public bool HasNoNotifications => Notifications.Count == 0;
+
+    private void RebuildQuickThemeItems()
+    {
+        var activeId = _themeService.CurrentThemeId;
+        QuickThemeItems.Clear();
+        foreach (var pal in _themeService.GetAllAvailablePalettes())
+        {
+            var selected = pal.EffectiveId.Equals(activeId, StringComparison.OrdinalIgnoreCase);
+            QuickThemeItems.Add(new ThemeCardItem(pal, selected));
+        }
+    }
 
     [ObservableProperty]
     private byte[]? _activeAccountSkinBytes;
@@ -137,13 +221,15 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Func<SkinsViewModel> skinsFactory,
         Func<ServerViewModel> serverFactory,
         Func<LogsViewModel> logsFactory,
-        Func<SettingsViewModel> settingsFactory)
+        Func<SettingsViewModel> settingsFactory,
+        Action? openOnboardingWizard = null)
     {
         _settings = settings;
         _themeService = themeService;
         _downloads = downloads;
         _dialogs = dialogs;
         _accountStore = accountStore;
+        _openOnboardingWizard = openOnboardingWizard;
         PlayVm = playVm;
 
         _accountsLazy = new Lazy<AccountsViewModel>(accountsFactory);
@@ -158,6 +244,19 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         SyncFromConfig(_settings.Config);
 
         _settings.SettingsChanged += (_, cfg) => Dispatcher.UIThread.Post(() => SyncFromConfig(cfg));
+        _themeService.ThemeChanged += (_, pal) => Dispatcher.UIThread.Post(() =>
+        {
+            CurrentTheme = pal.Theme;
+            OnPropertyChanged(nameof(CurrentThemeShortName));
+            OnPropertyChanged(nameof(AllThemes));
+            RebuildQuickThemeItems();
+        });
+        LocalizationService.Instance.PropertyChanged += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            OnPropertyChanged(nameof(ActiveSectionTitle));
+        });
+        Notifications.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoNotifications));
+        RebuildQuickThemeItems();
         _accountStore.ActiveAccountChanged += (_, item) => Dispatcher.UIThread.Post(() =>
         {
             if (item is not null)
@@ -169,10 +268,15 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         });
         _downloads.ProgressChanged += (_, report) => Dispatcher.UIThread.Post(() => UpdateDownloadStatus(report));
 
-        PushNotification(
-            "DL Launcher готов",
-            "Добро пожаловать в DL Launcher by dimaladno. Все 7 загрузчиков подключены.",
-            WarningSeverity.Info);
+        // Record startup info quietly in notification history without slapping a toast over the 3D hero
+        Notifications.Insert(0, new LauncherNotification
+        {
+            Title = "DL Launcher готов",
+            Message = "Все 7 загрузчиков подключены и готовы к запуску.",
+            Severity = WarningSeverity.Info,
+            Timestamp = DateTime.Now,
+            IsRead = true
+        });
     }
 
     public async Task InitializeHomeAsync()
@@ -208,6 +312,23 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private void ToggleSidebar() => IsSidebarCollapsed = !IsSidebarCollapsed;
 
     [RelayCommand]
+    private async Task SelectFontPresetAsync(FontPreset preset)
+    {
+        if (CurrentFontPreset == preset) return;
+        CurrentFontPreset = preset;
+        _settings.Config.Appearance.FontPreset = preset;
+        _themeService.ApplyFontPreset(preset);
+        try
+        {
+            await _settings.SaveAsync();
+        }
+        catch (Exception ex)
+        {
+            LauncherLogger.Current?.Warn("Theme", $"Не удалось сохранить шрифт: {ex.Message}");
+        }
+    }
+
+    [RelayCommand]
     private async Task CycleFontPresetAsync()
     {
         var next = CurrentFontPreset switch
@@ -232,16 +353,151 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    public async Task QuickSelectThemeAsync(string themeName)
+    public void ToggleCommandPalette()
     {
-        if (!Enum.TryParse<ThemeType>(themeName, true, out var theme)) return;
-        _settings.Config.Appearance.Theme = theme;
-        CurrentTheme = theme;
-        _themeService.ApplyTheme(
-            theme,
-            _settings.Config.Appearance.CardOpacity,
-            _settings.Config.Appearance.BlurEnabled,
-            _settings.Config.Appearance.Density);
+        IsCommandPaletteOpen = !IsCommandPaletteOpen;
+        if (IsCommandPaletteOpen)
+        {
+            CommandPaletteQuery = string.Empty;
+            RebuildQuickItems();
+        }
+    }
+
+    [RelayCommand]
+    public void CloseCommandPalette() => IsCommandPaletteOpen = false;
+
+    [RelayCommand]
+    private async Task ExecuteQuickItemAsync(QuickSearchItem? item)
+    {
+        if (item is null) return;
+        IsCommandPaletteOpen = false;
+
+        switch (item.ActionKind)
+        {
+            case "play":
+                await NavigateAsync("Play");
+                if (!PlayVm.IsLaunching)
+                    await PlayVm.PlayOrStopCommand.ExecuteAsync(null);
+                break;
+            case "profile" when item.Payload is LaunchProfile profile:
+                await NavigateAsync("Play");
+                PlayVm.SelectProfileCommand.Execute(profile);
+                break;
+            case "theme":
+                await QuickSelectThemeAsync(item.Payload);
+                break;
+            case "nav" when item.Payload is string section:
+                await NavigateAsync(section);
+                break;
+            case "folder":
+                PlayVm.OpenMinecraftFolderCommand.Execute(null);
+                break;
+            case "theme-editor":
+                await NavigateAsync("Settings");
+                _settingsLazy.Value.SelectSettingsTabCommand.Execute("Appearance");
+                _settingsLazy.Value.OpenThemeEditorNewCommand.Execute(null);
+                break;
+            case "onboarding":
+                _openOnboardingWizard?.Invoke();
+                break;
+        }
+    }
+
+    private void RebuildQuickItems()
+    {
+        var q = CommandPaletteQuery?.Trim() ?? string.Empty;
+        var all = new System.Collections.Generic.List<QuickSearchItem>
+        {
+            new("ДЕЙСТВИЕ", "Запустить / Остановить Minecraft", $"{PlayVm.SelectedProfile.Name} · Ctrl+Enter", "play", null),
+            new("ДЕЙСТВИЕ", "Открыть Live-редактор тем", "Создать или настроить тему с предпросмотром", "theme-editor", null),
+            new("ДЕЙСТВИЕ", "Открыть папку игры", _settings.Config.Game.GameDirectory, "folder", null),
+            new("ДЕЙСТВИЕ", "Мастер первоначальной настройки", "Пройти пошаговый Setup заново", "onboarding", null),
+            new("РАЗДЕЛ", "Главная (Ctrl+1)", "Запуск игры и 3D-персонаж", "nav", "Play"),
+            new("РАЗДЕЛ", "Контент и сборки (Ctrl+2)", "Моды Modrinth/CurseForge, шейдеры, 6 сборок", "nav", "Mods"),
+            new("РАЗДЕЛ", "Гардероб скинов (Ctrl+3)", "3D-предпросмотр, импорт по нику и PNG", "nav", "Skins"),
+            new("РАЗДЕЛ", "Аккаунты (Ctrl+4)", "Offline, Microsoft, Ely.by, Authlib", "nav", "Accounts"),
+            new("РАЗДЕЛ", "Настройки (Ctrl+,)", "Память RAM, Java, 16 тем, кастомные темы", "nav", "Settings"),
+            new("РАЗДЕЛ", "Консоль и журнал (Ctrl+6)", "Живые логи запуска игры", "nav", "Logs")
+        };
+
+        foreach (var p in _settings.Config.Profiles.OrderByDescending(p => p.LastPlayedUtc))
+            all.Add(new("ПРОФИЛЬ", p.Name, $"{p.MinecraftVersion} · {p.LoaderSummary}", "profile", p));
+
+        foreach (var pal in _themeService.GetAllAvailablePalettes())
+            all.Add(new(pal.IsBuiltIn ? "ТЕМА" : "МОЯ ТЕМА", pal.DisplayNameRu, pal.IsBuiltIn ? pal.DisplayNameEn : "Пользовательская JSON-тема", "theme", pal));
+
+        FilteredQuickItems.Clear();
+        foreach (var item in all)
+        {
+            if (string.IsNullOrEmpty(q) ||
+                item.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                item.Subtitle.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                item.Category.Contains(q, StringComparison.OrdinalIgnoreCase))
+            {
+                FilteredQuickItems.Add(item);
+                if (FilteredQuickItems.Count >= 14) break;
+            }
+        }
+
+        SelectedQuickItem = FilteredQuickItems.Count > 0 ? FilteredQuickItems[0] : null;
+    }
+
+    [RelayCommand]
+    private async Task OpenAppearanceSettingsAsync()
+    {
+        await NavigateAsync("Settings");
+        _settingsLazy.Value.SelectSettingsTabCommand.Execute("Appearance");
+    }
+
+    [RelayCommand]
+    public async Task QuickSelectThemeAsync(object? themeParam)
+    {
+        if (themeParam is ThemeCardItem card)
+            themeParam = card.Palette;
+
+        if (themeParam is ThemePalette pal)
+        {
+            if (pal.IsBuiltIn)
+            {
+                _settings.Config.Appearance.CustomThemeId = null;
+                _settings.Config.Appearance.Theme = pal.Theme;
+            }
+            else
+            {
+                _settings.Config.Appearance.CustomThemeId = pal.EffectiveId;
+                _settings.Config.Appearance.Theme = pal.Theme;
+            }
+
+            CurrentTheme = pal.Theme;
+            _themeService.ApplyThemeById(
+                _settings.Config.Appearance.CustomThemeId,
+                _settings.Config.Appearance.Theme,
+                _settings.Config.Appearance.CardOpacity,
+                _settings.Config.Appearance.BlurEnabled,
+                _settings.Config.Appearance.Density,
+                out _);
+            OnPropertyChanged(nameof(CurrentThemeShortName));
+        }
+        else
+        {
+            ThemeType theme;
+            if (themeParam is ThemeType direct)
+                theme = direct;
+            else if (themeParam is string s && Enum.TryParse<ThemeType>(s, true, out var parsed))
+                theme = parsed;
+            else
+                return;
+
+            _settings.Config.Appearance.CustomThemeId = null;
+            _settings.Config.Appearance.Theme = theme;
+            CurrentTheme = theme;
+            _themeService.ApplyTheme(
+                theme,
+                _settings.Config.Appearance.CardOpacity,
+                _settings.Config.Appearance.BlurEnabled,
+                _settings.Config.Appearance.Density);
+        }
+
         try
         {
             await _settings.SaveAsync();
@@ -364,12 +620,18 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         TargetFps = cfg.Appearance.TargetFps;
 
         LocalizationService.Instance.SetLanguage(cfg.Appearance.Language);
-        _themeService.ApplyTheme(
+        _themeService.ApplyThemeById(
+            cfg.Appearance.CustomThemeId,
             cfg.Appearance.Theme,
             cfg.Appearance.CardOpacity,
             cfg.Appearance.BlurEnabled,
-            cfg.Appearance.Density);
-        _themeService.ApplyFontPreset(cfg.Appearance.FontPreset);
+            cfg.Appearance.Density,
+            out _);
+        if (string.IsNullOrWhiteSpace(cfg.Appearance.CustomThemeId))
+            _themeService.ApplyFontPreset(cfg.Appearance.FontPreset);
+        OnPropertyChanged(nameof(CurrentThemeShortName));
+        OnPropertyChanged(nameof(AllThemes));
+        RebuildQuickThemeItems();
 
         Accounts.Clear();
         foreach (var a in cfg.Accounts)
@@ -382,7 +644,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         var totalBytes = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
         var totalGb = Math.Max(4.0, Math.Round(totalBytes / (1024.0 * 1024.0 * 1024.0)));
         var allocGb = cfg.Game.MaxRamMb / 1024.0;
-        RamUsageLabel = $"ОЗУ {allocGb:0.#} / {totalGb:0} ГБ";
+        RamUsageLabel = $"{allocGb:0.#} / {totalGb:0} ГБ";
         RamUsagePercent = Math.Clamp((allocGb / totalGb) * 100.0, 5, 100);
 
         if (!IsDownloading)

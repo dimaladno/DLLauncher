@@ -7,68 +7,74 @@
              x:Class="DLLauncher.Views.AccountsView"
              x:DataType="vm:AccountsViewModel">
 
-    <Grid RowDefinitions="Auto,14,*" Margin="22,18,22,18">
+    <Grid RowDefinitions="Auto,14,*" Margin="22,6,20,16">
 
-        <!-- TOP HEADER + SEARCH + TYPE FILTERS + ADD BUTTON -->
-        <Border Grid.Row="0" Classes="glass-card" Padding="18">
+        <!-- UNIFIED HEADER + SEARCH + SEGMENTED PROVIDER FILTER -->
+        <Border Grid.Row="0" Classes="glass-card" Padding="18,16">
             <StackPanel Spacing="14">
                 <Grid ColumnDefinitions="*,14,Auto">
                     <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                        <TextBlock Text="Аккаунты Minecraft" Classes="h1" />
-                        <TextBlock Text="Управляйте профилями Offline, Microsoft, Ely.by и кастомными Authlib-серверами"
-                                   Classes="caption" />
+                        <TextBlock Text="Аккаунты" Classes="h1" FontSize="20" />
+                        <TextBlock Text="Offline, Microsoft (OAuth + Xbox), Ely.by и кастомные Authlib-серверы с локальным шифрованием токенов"
+                                   Classes="caption"
+                                   TextWrapping="Wrap" />
                     </StackPanel>
 
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                         <Button Classes="glass-btn"
-                                Height="42"
+                                Height="38"
                                 Padding="14,0"
+                                FontSize="12.5"
                                 Content="Гардероб скинов"
                                 Command="{Binding OpenSkinsSectionCommand}" />
                         <Button Classes="play-cta"
-                                Height="42"
-                                MinWidth="185"
-                                Padding="18,0"
-                                FontSize="13.5"
+                                Height="38"
+                                MinWidth="172"
+                                Padding="16,0"
+                                FontSize="13"
                                 Content="+ Добавить аккаунт"
                                 Command="{Binding AddAccountCommand}" />
                     </StackPanel>
                 </Grid>
 
-                <Grid ColumnDefinitions="*,14,Auto">
+                <Grid ColumnDefinitions="*,12,Auto">
                     <TextBox Grid.Column="0"
                              Classes="dl-input"
-                             Watermark="Поиск по нику..."
+                             Watermark="Поиск по никнейму..."
                              Text="{Binding SearchQuery}" />
 
-                    <WrapPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Classes="chip-btn" Classes.active="{Binding IsFilterAll}" Margin="0,0,6,0"
-                                Content="Все" Command="{Binding SetFilterCommand}" CommandParameter="All" />
-                        <Button Classes="chip-btn" Classes.active="{Binding IsFilterMicrosoft}" Margin="0,0,6,0"
-                                Content="Microsoft" Command="{Binding SetFilterCommand}" CommandParameter="Microsoft" />
-                        <Button Classes="chip-btn" Classes.active="{Binding IsFilterElyBy}" Margin="0,0,6,0"
-                                Content="Ely.by" Command="{Binding SetFilterCommand}" CommandParameter="ElyBy" />
-                        <Button Classes="chip-btn" Classes.active="{Binding IsFilterAuthlib}" Margin="0,0,6,0"
-                                Content="Authlib" Command="{Binding SetFilterCommand}" CommandParameter="CustomAuthlib" />
-                        <Button Classes="chip-btn" Classes.active="{Binding IsFilterOffline}"
-                                Content="Офлайн" Command="{Binding SetFilterCommand}" CommandParameter="Offline" />
-                    </WrapPanel>
+                    <Border Grid.Column="2" Classes="segmented-track" Padding="3" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Classes="seg-item" Classes.active="{Binding IsFilterAll}" Padding="10,5" FontSize="12"
+                                    Content="Все" Command="{Binding SetFilterCommand}" CommandParameter="All" />
+                            <Button Classes="seg-item" Classes.active="{Binding IsFilterMicrosoft}" Padding="10,5" FontSize="12"
+                                    Content="Microsoft" Command="{Binding SetFilterCommand}" CommandParameter="Microsoft" />
+                            <Button Classes="seg-item" Classes.active="{Binding IsFilterElyBy}" Padding="10,5" FontSize="12"
+                                    Content="Ely.by" Command="{Binding SetFilterCommand}" CommandParameter="ElyBy" />
+                            <Button Classes="seg-item" Classes.active="{Binding IsFilterAuthlib}" Padding="10,5" FontSize="12"
+                                    Content="Authlib" Command="{Binding SetFilterCommand}" CommandParameter="CustomAuthlib" />
+                            <Button Classes="seg-item" Classes.active="{Binding IsFilterOffline}" Padding="10,5" FontSize="12"
+                                    Content="Офлайн" Command="{Binding SetFilterCommand}" CommandParameter="Offline" />
+                        </StackPanel>
+                    </Border>
                 </Grid>
 
-                <!-- Global error banner (e.g., server unreachable / token expired) -->
-                <Border Background="#28FF5C7A"
-                        BorderBrush="#77FF5C7A"
+                <!-- Global error banner -->
+                <Border Background="{DynamicResource ThemeDangerSoftBrush}"
+                        BorderBrush="{DynamicResource ThemeDangerBorderBrush}"
                         BorderThickness="1"
-                        CornerRadius="12"
+                        CornerRadius="11"
                         Padding="12,9"
                         IsVisible="{Binding Store.GlobalError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                     <Grid ColumnDefinitions="*,12,Auto,6,Auto">
                         <TextBlock Grid.Column="0" Text="{Binding Store.GlobalError}"
-                                   Foreground="#FFB3C1" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                   Foreground="#FDA4AF" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" />
                         <Button Grid.Column="2" Classes="glass-btn" Padding="10,4" FontSize="11.5"
                                 Content="Повторить" Command="{Binding ReloadAccountsCommand}" />
-                        <Button Grid.Column="4" Classes="glass-btn" Padding="10,4" FontSize="11.5"
-                                Content="✕" Command="{Binding DismissGlobalErrorCommand}" />
+                        <Button Grid.Column="4" Classes="icon-btn" Width="28" Height="28"
+                                Command="{Binding DismissGlobalErrorCommand}">
+                            <PathIcon Width="9" Height="9" Data="M6.2 5L12 10.8L17.8 5L19 6.2L13.2 12L19 17.8L17.8 19L12 13.2L6.2 19L5 17.8L10.8 12L5 6.2L6.2 5Z" />
+                        </Button>
                     </Grid>
                 </Border>
             </StackPanel>
@@ -78,14 +84,12 @@
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="10">
 
-                <!-- Shimmer Skeleton Loading State -->
                 <StackPanel Spacing="10" IsVisible="{Binding Store.IsLoadingAccounts}">
-                    <controls:SkeletonBox Height="74" />
-                    <controls:SkeletonBox Height="74" />
-                    <controls:SkeletonBox Height="74" />
+                    <controls:SkeletonBox Height="76" />
+                    <controls:SkeletonBox Height="76" />
+                    <controls:SkeletonBox Height="76" />
                 </StackPanel>
 
-                <!-- Real Account Cards -->
                 <ItemsControl ItemsSource="{Binding FilteredAccounts}"
                               IsVisible="{Binding !Store.IsLoadingAccounts}">
                     <ItemsControl.ItemTemplate>

@@ -1,0 +1,45 @@
+{
+    "schemaVersion":  1,
+    "id":  "autumn",
+    "name":  "Autumn • Янтарный лес",
+    "nameEn":  "Amber Cedar",
+    "author":  "DL Studio",
+    "version":  "3.2.0",
+    "description":  "Глубокий осенний лес с медными и кедровыми оттенками",
+    "isLight":  false,
+    "baseAtmosphere":  "Autumn",
+    "colors":  {
+                   "bgTop":  "#130C09",
+                   "bgBottom":  "#23150F",
+                   "surface":  "#1D130E",
+                   "accentPrimary":  "#C2410C",
+                   "accentSecondary":  "#FB923C",
+                   "textPrimary":  "#F8FAFC",
+                   "textSecondary":  "#94A3B8",
+                   "textMuted":  "#64748B",
+                   "border":  "#1AFFFFFF",
+                   "nebulaPrimary":  "#EA580C",
+                   "nebulaSecondary":  "#D97706",
+                   "particlePrimary":  "#FDBA74",
+                   "particleSecondary":  "#FBBF24",
+                   "stateHover":  "#14FFFFFF",
+                   "stateActive":  "#C2410C",
+                   "stateDisabled":  "#55475569"
+               },
+    "typography":  {
+                       "fontPreset":  "Manrope",
+                       "scale":  1
+                   },
+    "shape":  {
+                  "cardRadius":  16,
+                  "controlRadius":  10,
+                  "dockRadius":  22
+              },
+    "effects":  {
+                    "shadowIntensity":  1,
+                    "cardOpacity":  0.85,
+                    "animationsEnabled":  true,
+                    "animationSpeed":  0.9,
+                    "iconStyle":  "filled"
+                }
+}

@@ -35,7 +35,7 @@ public sealed class DownloadService : IDownloadService, IDisposable
         {
             Timeout = TimeSpan.FromMinutes(5)
         };
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("DLLauncher/1.0.0 (by dimaladno; Avalonia)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"DLLauncher/{UpdateService.CurrentVersionString} (by dimaladno; Avalonia)");
     }
 
     public string RewriteMirrorUrl(string originalUrl)
@@ -79,7 +79,7 @@ public sealed class DownloadService : IDownloadService, IDisposable
                 maxAttempts: 3,
                 timeoutSeconds: 15,
                 ct: ct);
-            await File.WriteAllTextAsync(cacheFile, content, ct);
+            await WriteFileAtomicAsync(cacheFile, content, ct);
             return content;
         }
         catch when (File.Exists(cacheFile))
@@ -95,8 +95,22 @@ public sealed class DownloadService : IDownloadService, IDisposable
                 maxAttempts: 2,
                 timeoutSeconds: 15,
                 ct: ct);
-            await File.WriteAllTextAsync(cacheFile, content, ct);
+            await WriteFileAtomicAsync(cacheFile, content, ct);
             return content;
+        }
+    }
+
+    private static async Task WriteFileAtomicAsync(string destinationPath, string content, CancellationToken ct)
+    {
+        var tempPath = $"{destinationPath}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await File.WriteAllTextAsync(tempPath, content, ct);
+            File.Move(tempPath, destinationPath, overwrite: true);
+        }
+        catch
+        {
+            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { /* ignore */ }
         }
     }
 

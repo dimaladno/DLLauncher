@@ -5,7 +5,7 @@
         x:Class="DLLauncher.Views.SplashWindow"
         x:DataType="vm:SplashViewModel"
         Width="480"
-        Height="300"
+        Height="316"
         CanResize="False"
         SystemDecorations="None"
         TransparencyLevelHint="Transparent"
@@ -16,95 +16,116 @@
         Icon="avares://DLLauncher/Assets/dl-logo.ico"
         Title="DL Launcher">
 
-    <Border CornerRadius="20"
-            ClipToBounds="True"
-            Background="#0B0E14"
-            BorderBrush="#26FFFFFF"
+    <!-- Double-Bezel v3.0 Cinematic Splash Card -->
+    <Border CornerRadius="26"
+            Background="#16FFFFFF"
+            BorderBrush="#28FFFFFF"
             BorderThickness="1"
-            BoxShadow="0 20 50 0 #B0000000">
-        <Grid>
-            <!-- Subtle Midnight electric-blue ambient glow -->
-            <Border>
-                <Border.Background>
-                    <RadialGradientBrush Center="50%,32%" GradientOrigin="50%,32%" RadiusX="60%" RadiusY="55%">
-                        <GradientStop Color="#243B82F6" Offset="0" />
-                        <GradientStop Color="#000B0E14" Offset="1" />
-                    </RadialGradientBrush>
-                </Border.Background>
-            </Border>
+            Padding="5"
+            BoxShadow="0 28 70 0 #C4000000">
+        <Border CornerRadius="21"
+                ClipToBounds="True"
+                Background="#080B12"
+                BorderBrush="#22FFFFFF"
+                BorderThickness="1">
+            <Grid>
+                <!-- Subtle Voxel Horizon Silhouette -->
+                <Image Source="avares://DLLauncher/Assets/hero-backdrop.jpg"
+                       Stretch="UniformToFill"
+                       Opacity="0.35" />
 
-            <!-- Content -->
-            <Grid RowDefinitions="*,Auto" Margin="34,26,34,26">
-                <StackPanel Grid.Row="0"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Spacing="10">
+                <!-- Dark Obsidian + Cobalt-Emerald Glow Glaze -->
+                <Border>
+                    <Border.Background>
+                        <RadialGradientBrush Center="50%,34%" GradientOrigin="50%,34%" RadiusX="70%" RadiusY="64%">
+                            <GradientStop Color="#2C2DD4BF" Offset="0" />
+                            <GradientStop Color="#90080B12" Offset="0.58" />
+                            <GradientStop Color="#EB080B12" Offset="1" />
+                        </RadialGradientBrush>
+                    </Border.Background>
+                </Border>
 
-                    <controls:OrbitalLogoControl Width="92"
-                                                 Height="92"
-                                                 HorizontalAlignment="Center" />
-
-                    <TextBlock Text="{Binding AppTitle}"
-                               FontFamily="{DynamicResource ThemeDisplayFont}"
-                               FontSize="24"
-                               FontWeight="Bold"
-                               LetterSpacing="0.5"
-                               HorizontalAlignment="Center"
-                               Foreground="#F1F5F9" />
-
-                    <StackPanel Orientation="Horizontal"
+                <Grid RowDefinitions="*,Auto" Margin="34,26,34,24">
+                    <StackPanel Grid.Row="0"
                                 HorizontalAlignment="Center"
-                                Spacing="8">
-                        <TextBlock Text="{Binding AuthorSubtitle}"
-                                   FontSize="12"
-                                   Foreground="#64748B" />
-                        <TextBlock Text="•"
-                                   FontSize="12"
-                                   Foreground="#475569" />
-                        <TextBlock Text="{Binding VersionTag}"
-                                   FontFamily="{DynamicResource ThemeMonoFont}"
-                                   FontSize="11.5"
-                                   FontWeight="SemiBold"
-                                   Foreground="#60A5FA" />
+                                VerticalAlignment="Center"
+                                Spacing="12">
+
+                        <!-- Untouched Crystalline Isometric DL Emblem -->
+                        <Panel Width="98" Height="98" HorizontalAlignment="Center">
+                            <Border CornerRadius="24" BoxShadow="0 12 36 0 #66000000" />
+                            <controls:OrbitalLogoControl Width="98" Height="98" />
+                        </Panel>
+
+                        <TextBlock Text="DL LAUNCHER"
+                                   FontFamily="{DynamicResource ThemeDisplayFont}"
+                                   FontSize="22"
+                                   FontWeight="Bold"
+                                   LetterSpacing="1.6"
+                                   HorizontalAlignment="Center"
+                                   Foreground="#F8FAFC" />
+
+                        <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Center"
+                                    Spacing="8">
+                            <TextBlock Text="{Binding AuthorSubtitle}"
+                                       FontSize="12"
+                                       Foreground="#94A3B8" />
+                            <TextBlock Text="•"
+                                       FontSize="12"
+                                       Foreground="#475569" />
+                            <Border Background="#222DD4BF"
+                                    BorderBrush="#552DD4BF"
+                                    BorderThickness="1"
+                                    CornerRadius="999"
+                                    Padding="8,1">
+                                <TextBlock Text="v3.2"
+                                           FontFamily="{DynamicResource ThemeMonoFont}"
+                                           FontSize="10.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="#5EEAD4" />
+                            </Border>
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
 
-                <!-- Clean Linear Progress Bar -->
-                <StackPanel Grid.Row="1" Spacing="8">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Grid.Column="0"
-                                   Text="{Binding StatusMessage}"
-                                   FontSize="12"
-                                   Foreground="#94A3B8" />
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding Progress, StringFormat='{}{0:F0}%'}"
-                                   FontFamily="{DynamicResource ThemeMonoFont}"
-                                   FontSize="11.5"
-                                   FontWeight="SemiBold"
-                                   Foreground="#60A5FA" />
-                    </Grid>
+                    <!-- Razor-thin Cobalt-to-Emerald Progress Strip -->
+                    <StackPanel Grid.Row="1" Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0"
+                                       Text="{Binding StatusMessage}"
+                                       FontSize="11.5"
+                                       Foreground="#94A3B8" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding Progress, StringFormat='{}{0:F0}%'}"
+                                       FontFamily="{DynamicResource ThemeMonoFont}"
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       Foreground="#5EEAD4" />
+                        </Grid>
 
-                    <Border Height="6"
-                            CornerRadius="3"
-                            Background="#16FFFFFF"
-                            ClipToBounds="True">
-                        <ProgressBar Minimum="0"
-                                     Maximum="100"
-                                     Value="{Binding Progress}"
-                                     Height="6"
-                                     Background="Transparent"
-                                     BorderThickness="0"
-                                     CornerRadius="3">
-                            <ProgressBar.Foreground>
-                                <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
-                                    <GradientStop Color="#2563EB" Offset="0" />
-                                    <GradientStop Color="#60A5FA" Offset="1" />
-                                </LinearGradientBrush>
-                            </ProgressBar.Foreground>
-                        </ProgressBar>
-                    </Border>
-                </StackPanel>
+                        <Border Height="4"
+                                CornerRadius="2"
+                                Background="#1CFFFFFF"
+                                ClipToBounds="True">
+                            <ProgressBar Minimum="0"
+                                         Maximum="100"
+                                         Value="{Binding Progress}"
+                                         Height="4"
+                                         Background="Transparent"
+                                         BorderThickness="0"
+                                         CornerRadius="2">
+                                <ProgressBar.Foreground>
+                                    <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                                        <GradientStop Color="#2563EB" Offset="0" />
+                                        <GradientStop Color="#38BDF8" Offset="0.55" />
+                                        <GradientStop Color="#2DD4BF" Offset="1" />
+                                    </LinearGradientBrush>
+                                </ProgressBar.Foreground>
+                            </ProgressBar>
+                        </Border>
+                    </StackPanel>
+                </Grid>
             </Grid>
-        </Grid>
+        </Border>
     </Border>
 </Window>

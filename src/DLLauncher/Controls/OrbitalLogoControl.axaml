@@ -3,52 +3,8 @@
              x:Class="DLLauncher.Controls.OrbitalLogoControl"
              Width="40"
              Height="40">
-    <!-- Pure vector DL✦ Midnight Squircle Emblem matching reference brand icon -->
-    <Viewbox Stretch="Uniform">
-        <Canvas Width="256" Height="256">
-            <!-- Base dark obsidian rounded squircle with bottom-right electric-blue glow -->
-            <Border Width="240" Height="240" Canvas.Left="8" Canvas.Top="8" CornerRadius="54"
-                    BorderBrush="#3D93C5FD" BorderThickness="3" ClipToBounds="True">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="20%,100%">
-                        <GradientStop Color="#0D1322" Offset="0" />
-                        <GradientStop Color="#080C16" Offset="0.62" />
-                        <GradientStop Color="#10254D" Offset="1" />
-                    </LinearGradientBrush>
-                </Border.Background>
-                <Border CornerRadius="54">
-                    <Border.Background>
-                        <RadialGradientBrush Center="62%,98%" GradientOrigin="62%,98%" RadiusX="72%" RadiusY="68%">
-                            <GradientStop Color="#BA60A5FA" Offset="0" />
-                            <GradientStop Color="#4D3B82F6" Offset="0.48" />
-                            <GradientStop Color="#003B82F6" Offset="1" />
-                        </RadialGradientBrush>
-                    </Border.Background>
-                </Border>
-            </Border>
-
-            <!-- Italicized white DL monogram -->
-            <Path Data="M48,88 H94 C120,88 134,104 134,128 C134,152 120,168 94,168 H48 Z M69,106 V150 H92 C105,150 112,142 112,128 C112,114 105,106 92,106 Z M143,88 H165 V149 H199 V168 H143 Z">
-                <Path.RenderTransform>
-                    <SkewTransform AngleX="-11" />
-                </Path.RenderTransform>
-                <Path.Fill>
-                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-                        <GradientStop Color="#FFFFFF" Offset="0" />
-                        <GradientStop Color="#DCE8FF" Offset="1" />
-                    </LinearGradientBrush>
-                </Path.Fill>
-            </Path>
-
-            <!-- Sharp 4-point electric-blue star ✦ -->
-            <Path Data="M196,42 L203,65 L226,72 L203,79 L196,102 L189,79 L166,72 L189,65 Z">
-                <Path.Fill>
-                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                        <GradientStop Color="#BFDBFE" Offset="0" />
-                        <GradientStop Color="#3B82F6" Offset="1" />
-                    </LinearGradientBrush>
-                </Path.Fill>
-            </Path>
-        </Canvas>
-    </Viewbox>
+    <!-- New DL Launcher v3.0 Crystalline Isometric Prism Emblem -->
+    <Image Source="avares://DLLauncher/Assets/dl-logo.png"
+           Stretch="Uniform"
+           RenderOptions.BitmapInterpolationMode="HighQuality" />
 </UserControl>

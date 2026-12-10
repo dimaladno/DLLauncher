@@ -1,0 +1,45 @@
+{
+    "schemaVersion":  1,
+    "id":  "dracula",
+    "name":  "Dracula • Бархатный графит",
+    "nameEn":  "Dracula Velvet",
+    "author":  "DL Studio",
+    "version":  "3.2.0",
+    "description":  "Бархатный фиолетово-графитовый неон для ночных сессий",
+    "isLight":  false,
+    "baseAtmosphere":  "Dracula",
+    "colors":  {
+                   "bgTop":  "#13121C",
+                   "bgBottom":  "#1D1B2B",
+                   "surface":  "#1D1C2B",
+                   "accentPrimary":  "#7C3AED",
+                   "accentSecondary":  "#C4B5FD",
+                   "textPrimary":  "#F8FAFC",
+                   "textSecondary":  "#94A3B8",
+                   "textMuted":  "#64748B",
+                   "border":  "#1AFFFFFF",
+                   "nebulaPrimary":  "#A855F7",
+                   "nebulaSecondary":  "#EC4899",
+                   "particlePrimary":  "#F5F3FF",
+                   "particleSecondary":  "#C084FC",
+                   "stateHover":  "#14FFFFFF",
+                   "stateActive":  "#7C3AED",
+                   "stateDisabled":  "#55475569"
+               },
+    "typography":  {
+                       "fontPreset":  "Manrope",
+                       "scale":  1
+                   },
+    "shape":  {
+                  "cardRadius":  16,
+                  "controlRadius":  10,
+                  "dockRadius":  22
+              },
+    "effects":  {
+                    "shadowIntensity":  1.05,
+                    "cardOpacity":  0.85,
+                    "animationsEnabled":  true,
+                    "animationSpeed":  1,
+                    "iconStyle":  "filled"
+                }
+}

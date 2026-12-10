@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -16,6 +17,31 @@ public partial class SkinsView : UserControl
         AddHandler(DragDrop.DropEvent, OnDrop);
     }
 
+    private void SetActiveCam(Button activeBtn)
+    {
+        WardrobeCamFront.Classes.Set("active", ReferenceEquals(activeBtn, WardrobeCamFront));
+        WardrobeCamBack.Classes.Set("active", ReferenceEquals(activeBtn, WardrobeCamBack));
+        WardrobeCamSpin.Classes.Set("active", ReferenceEquals(activeBtn, WardrobeCamSpin));
+    }
+
+    private void OnWardrobeFrontClick(object? sender, RoutedEventArgs e)
+    {
+        WardrobeSkin3D.SetCameraAngle(-0.28, -0.06, autoRotate: false);
+        SetActiveCam(WardrobeCamFront);
+    }
+
+    private void OnWardrobeBackClick(object? sender, RoutedEventArgs e)
+    {
+        WardrobeSkin3D.SetCameraAngle(Math.PI - 0.24, -0.06, autoRotate: false);
+        SetActiveCam(WardrobeCamBack);
+    }
+
+    private void OnWardrobeSpinClick(object? sender, RoutedEventArgs e)
+    {
+        WardrobeSkin3D.SetCameraAngle(-0.34, -0.07, autoRotate: true);
+        SetActiveCam(WardrobeCamSpin);
+    }
+
     private void OnDragOver(object? sender, DragEventArgs e)
     {
         e.DragEffects = e.Data.Contains(DataFormats.Files) ? DragDropEffects.Copy : DragDropEffects.None;
@@ -26,7 +52,7 @@ public partial class SkinsView : UserControl
         if (DataContext is not SkinsViewModel vm) return;
         var files = e.Data.GetFiles();
         var png = files?.Select(f => f.TryGetLocalPath())
-            .FirstOrDefault(p => !string.IsNullOrWhiteSpace(p) && p.EndsWith(".png", System.StringComparison.OrdinalIgnoreCase));
+            .FirstOrDefault(p => !string.IsNullOrWhiteSpace(p) && p.EndsWith(".png", StringComparison.OrdinalIgnoreCase));
         if (!string.IsNullOrWhiteSpace(png))
             await vm.ImportLocalPngAsync(png);
     }

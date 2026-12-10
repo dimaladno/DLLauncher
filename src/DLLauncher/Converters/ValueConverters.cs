@@ -58,11 +58,38 @@ public static class LauncherConverters
     public static readonly IValueConverter AccountTypeToBrush =
         new FuncValueConverter<AccountType, IBrush>(type => type switch
         {
-            AccountType.Microsoft => new SolidColorBrush(Color.Parse("#4ADE80")),
-            AccountType.ElyBy => new SolidColorBrush(Color.Parse("#38E1FF")),
+            AccountType.Microsoft => new SolidColorBrush(Color.Parse("#34D399")),
+            AccountType.ElyBy => new SolidColorBrush(Color.Parse("#38BDF8")),
             AccountType.CustomAuthlib => new SolidColorBrush(Color.Parse("#FBBF24")),
             _ => new SolidColorBrush(Color.Parse("#A78BFA"))
         });
+
+    public static readonly IValueConverter HexToBrush =
+        new FuncValueConverter<string?, IBrush>(hex =>
+        {
+            if (!string.IsNullOrWhiteSpace(hex) && Color.TryParse(hex, out var c))
+                return new SolidColorBrush(c);
+            return new SolidColorBrush(Color.Parse("#3B82F6"));
+        });
+
+    public static readonly IValueConverter HexToSoftBrush =
+        new FuncValueConverter<string?, IBrush>(hex =>
+        {
+            if (!string.IsNullOrWhiteSpace(hex) && Color.TryParse(hex, out var c))
+                return new SolidColorBrush(Color.FromArgb(34, c.R, c.G, c.B));
+            return new SolidColorBrush(Color.FromArgb(34, 59, 130, 246));
+        });
+
+    public static readonly IValueConverter HexToBorderBrush =
+        new FuncValueConverter<string?, IBrush>(hex =>
+        {
+            if (!string.IsNullOrWhiteSpace(hex) && Color.TryParse(hex, out var c))
+                return new SolidColorBrush(Color.FromArgb(95, c.R, c.G, c.B));
+            return new SolidColorBrush(Color.FromArgb(95, 59, 130, 246));
+        });
+
+    public static readonly IValueConverter RamMbShortLabel =
+        new FuncValueConverter<int, string>(mb => $"{mb / 1024.0:0.#} ГБ RAM");
 
     private sealed class IntDecimalTwoWayConverter : IValueConverter
     {

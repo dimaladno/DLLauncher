@@ -1,0 +1,45 @@
+{
+    "schemaVersion":  1,
+    "id":  "christmas",
+    "name":  "Christmas • Хвоя и очаг",
+    "nameEn":  "Evergreen Hearth",
+    "author":  "DL Studio",
+    "version":  "3.2.0",
+    "description":  "Зимняя хвоя и тёплый золотой свет очага",
+    "isLight":  false,
+    "baseAtmosphere":  "Christmas",
+    "colors":  {
+                   "bgTop":  "#07120E",
+                   "bgBottom":  "#11261D",
+                   "surface":  "#0F1E17",
+                   "accentPrimary":  "#059669",
+                   "accentSecondary":  "#FBBF24",
+                   "textPrimary":  "#F8FAFC",
+                   "textSecondary":  "#94A3B8",
+                   "textMuted":  "#64748B",
+                   "border":  "#1AFFFFFF",
+                   "nebulaPrimary":  "#10B981",
+                   "nebulaSecondary":  "#F59E0B",
+                   "particlePrimary":  "#FEF3C7",
+                   "particleSecondary":  "#A7F3D0",
+                   "stateHover":  "#14FFFFFF",
+                   "stateActive":  "#059669",
+                   "stateDisabled":  "#55475569"
+               },
+    "typography":  {
+                       "fontPreset":  "Manrope",
+                       "scale":  1
+                   },
+    "shape":  {
+                  "cardRadius":  17,
+                  "controlRadius":  10,
+                  "dockRadius":  22
+              },
+    "effects":  {
+                    "shadowIntensity":  1,
+                    "cardOpacity":  0.85,
+                    "animationsEnabled":  true,
+                    "animationSpeed":  0.9,
+                    "iconStyle":  "filled"
+                }
+}

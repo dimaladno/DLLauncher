@@ -32,7 +32,7 @@ public sealed partial class SkinsViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsSlimModel))]
     private string _selectedModel = "classic";
 
-    [ObservableProperty] private bool _isWalking = true;
+    [ObservableProperty] private bool _isWalking = false;
     [ObservableProperty] private string _nicknameLookup = string.Empty;
     [ObservableProperty] private string _sourceDescription = "Загрузка...";
     [ObservableProperty] private string _statusMessage = string.Empty;
@@ -41,6 +41,7 @@ public sealed partial class SkinsViewModel : ViewModelBase
 
     public bool IsClassicModel => !string.Equals(SelectedModel, "slim", StringComparison.OrdinalIgnoreCase);
     public bool IsSlimModel => string.Equals(SelectedModel, "slim", StringComparison.OrdinalIgnoreCase);
+    public bool HasNoWardrobeSkins => WardrobeSkins.Count == 0;
 
     public SkinsViewModel(
         ISettingsService settings,
@@ -52,6 +53,7 @@ public sealed partial class SkinsViewModel : ViewModelBase
         _skinService = skinService;
         _accountStore = accountStore;
         _notify = notify;
+        WardrobeSkins.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoWardrobeSkins));
     }
 
     public override async Task OnNavigatedToAsync()

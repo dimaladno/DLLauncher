@@ -76,6 +76,7 @@ public enum AccountType
 
 public sealed class LauncherConfig
 {
+    public int ConfigVersion { get; set; } = 3;
     public GameSettings Game { get; set; } = new();
     public AppearanceSettings Appearance { get; set; } = new();
     public DownloadSettings Downloads { get; set; } = new();
@@ -102,8 +103,8 @@ public sealed class GameSettings
     {
         var baseDir = AppContext.BaseDirectory?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         if (!string.IsNullOrWhiteSpace(baseDir))
-            return baseDir;
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DLLauncher");
+            return Path.Combine(baseDir, "game");
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DLLauncher", "game");
     }
 }
 
@@ -111,6 +112,11 @@ public sealed class AppearanceSettings
 {
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public ThemeType Theme { get; set; } = ThemeType.Midnight;
+
+    /// <summary>
+    /// Optional ID of an active custom player theme stored in data/themes/ (null/empty uses built-in Theme).
+    /// </summary>
+    public string? CustomThemeId { get; set; }
 
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public UiDensity Density { get; set; } = UiDensity.Compact;
@@ -156,6 +162,11 @@ public sealed class LauncherGeneralSettings
     /// Automatically inject authlib-injector / CustomSkinLoader config on game launch so other players see skins.
     /// </summary>
     public bool EnableSkinInjection { get; set; } = true;
+
+    /// <summary>
+    /// Tracks whether the player completed the interactive first-run Setup / Onboarding wizard.
+    /// </summary>
+    public bool HasCompletedOnboarding { get; set; } = false;
 }
 
 public sealed class AccountProfile

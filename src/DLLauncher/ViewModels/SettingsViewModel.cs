@@ -12,6 +12,29 @@ using DLLauncher.Services.Interfaces;
 
 namespace DLLauncher.ViewModels;
 
+public sealed partial class ThemeCardItem : ObservableObject
+{
+    public ThemePalette Palette { get; }
+
+    [ObservableProperty]
+    private bool _isSelected;
+
+    public ThemeCardItem(ThemePalette palette, bool isSelected)
+    {
+        Palette = palette;
+        _isSelected = isSelected;
+    }
+
+    public string ThemeId => Palette.EffectiveId;
+    public ThemeType Theme => Palette.Theme;
+    public bool IsCustom => !Palette.IsBuiltIn;
+    public string AuthorLabel => Palette.Definition?.Author ?? "DL Studio";
+    public string ShortTitle => Palette.DisplayNameRu.Split('•')[0].Trim();
+    public string Subtitle => Palette.DisplayNameRu.Contains('•')
+        ? Palette.DisplayNameRu.Split('•')[1].Trim()
+        : (IsCustom ? $"by {AuthorLabel}" : Palette.DisplayNameEn);
+}
+
 public sealed partial class SettingsViewModel : ViewModelBase
 {
     private readonly ISettingsService _settings;
@@ -24,6 +47,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly AccountStateStore _accountStore;
     private readonly UpdateService _updateService;
     private readonly Action<string, string, WarningSeverity> _notify;
+    private readonly Action? _openOnboardingWizard;
 
     private bool _isBinding;
     private UpdateCheckResult? _pendingUpdate;
@@ -42,11 +66,137 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     public ObservableCollection<JavaInstallation> DetectedJavas { get; } = [];
 
-    // 2. Appearance (16 Modular Themes)
+    // Settings Category Tabs (Modrinth / Linear Segmented Navigation)
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTabGame))]
+    [NotifyPropertyChangedFor(nameof(IsTabAppearance))]
+    [NotifyPropertyChangedFor(nameof(IsTabDownloads))]
+    [NotifyPropertyChangedFor(nameof(IsTabLauncher))]
+    [NotifyPropertyChangedFor(nameof(IsTabAbout))]
+    private string _activeSettingsTab = "Game";
+
+    public bool IsTabGame => ActiveSettingsTab == "Game";
+    public bool IsTabAppearance => ActiveSettingsTab == "Appearance";
+    public bool IsTabDownloads => ActiveSettingsTab == "Downloads";
+    public bool IsTabLauncher => ActiveSettingsTab == "Launcher";
+    public bool IsTabAbout => ActiveSettingsTab == "About";
+
+    [RelayCommand]
+    private void SelectSettingsTab(string tab)
+    {
+        if (!string.IsNullOrWhiteSpace(tab))
+            ActiveSettingsTab = tab;
+    }
+
+    // 2. Appearance (16 Built-In Self-Contained Themes + Unlimited Custom Player Themes + Live Editor)
     [ObservableProperty]
     private ThemeType _selectedTheme = ThemeType.Midnight;
 
-    public IReadOnlyList<ThemePalette> AllThemes => _themeService.GetAllPalettes();
+    [ObservableProperty]
+    private string? _selectedCustomThemeId;
+
+    public IReadOnlyList<ThemePalette> AllThemes => _themeService.GetAllAvailablePalettes();
+    public ObservableCollection<ThemeCardItem> ThemeCards { get; } = [];
+    public ObservableCollection<ThemeCardItem> CustomThemeCards { get; } = [];
+    public ObservableCollection<CustomThemeLoadIssue> CustomThemeIssues { get; } = [];
+
+    public bool HasCustomThemes => CustomThemeCards.Count > 0;
+    public bool HasCustomThemeIssues => CustomThemeIssues.Count > 0;
+    public string ThemesDirectoryDisplay => _settings.ThemesDirectory;
+
+    // Live Theme Editor state (real-time preview across the entire launcher)
+    [ObservableProperty] private bool _isThemeEditorOpen;
+    [ObservableProperty] private string _editorThemeId = string.Empty;
+    [ObservableProperty] private string _editorName = "Моя тема";
+    [ObservableProperty] private string _editorAuthor = "Player";
+    [ObservableProperty] private bool _editorIsLight;
+    [ObservableProperty] private string _editorBaseAtmosphere = "Midnight";
+    [ObservableProperty] private FontPreset _editorFontPreset = FontPreset.Manrope;
+    [ObservableProperty] private string _editorBgTop = "#090D18";
+    [ObservableProperty] private string _editorBgBottom = "#131C31";
+    [ObservableProperty] private string _editorSurface = "#121A2C";
+    [ObservableProperty] private string _editorAccentPrimary = "#6366F1";
+    [ObservableProperty] private string _editorAccentSecondary = "#22D3EE";
+    [ObservableProperty] private string _editorTextPrimary = "#F8FAFC";
+    [ObservableProperty] private string _editorBorder = "#1EFFFFFF";
+    [ObservableProperty] private double _editorCardRadius = 16;
+    [ObservableProperty] private double _editorControlRadius = 10;
+    [ObservableProperty] private double _editorShadowIntensity = 1.0;
+    [ObservableProperty] private double _editorAnimationSpeed = 1.0;
+    [ObservableProperty] private string _themeFeedbackError = string.Empty;
+    [ObservableProperty] private string _themeFeedbackSuccess = string.Empty;
+
+    public IReadOnlyList<string> AtmosphereOptions { get; } =
+    [
+        "Midnight", "Winter", "Aurora", "Golden", "Forest", "Sakura",
+        "Ocean", "CyberNight", "Dracula", "Nord", "Catppuccin", "TokyoNight",
+        "Summer", "Autumn", "Christmas", "Light"
+    ];
+
+    public Avalonia.Media.IBrush EditorBgTopSwatch => TryMakeSwatch(EditorBgTop, "#090D18");
+    public Avalonia.Media.IBrush EditorBgBottomSwatch => TryMakeSwatch(EditorBgBottom, "#131C31");
+    public Avalonia.Media.IBrush EditorSurfaceSwatch => TryMakeSwatch(EditorSurface, "#121A2C");
+    public Avalonia.Media.IBrush EditorAccentPrimarySwatch => TryMakeSwatch(EditorAccentPrimary, "#6366F1");
+    public Avalonia.Media.IBrush EditorAccentSecondarySwatch => TryMakeSwatch(EditorAccentSecondary, "#22D3EE");
+    public Avalonia.Media.IBrush EditorTextPrimarySwatch => TryMakeSwatch(EditorTextPrimary, "#F8FAFC");
+
+    private static Avalonia.Media.IBrush TryMakeSwatch(string hex, string fallback) =>
+        ThemeValidator.TryParseHexColor(hex, out var col)
+            ? new Avalonia.Media.SolidColorBrush(col)
+            : new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse(fallback));
+
+    partial void OnSelectedThemeChanged(ThemeType value) => UpdateThemeCardSelections();
+    partial void OnSelectedCustomThemeIdChanged(string? value) => UpdateThemeCardSelections();
+
+    partial void OnEditorBgTopChanged(string value) { OnPropertyChanged(nameof(EditorBgTopSwatch)); TriggerLiveEditorPreview(); }
+    partial void OnEditorBgBottomChanged(string value) { OnPropertyChanged(nameof(EditorBgBottomSwatch)); TriggerLiveEditorPreview(); }
+    partial void OnEditorSurfaceChanged(string value) { OnPropertyChanged(nameof(EditorSurfaceSwatch)); TriggerLiveEditorPreview(); }
+    partial void OnEditorAccentPrimaryChanged(string value) { OnPropertyChanged(nameof(EditorAccentPrimarySwatch)); TriggerLiveEditorPreview(); }
+    partial void OnEditorAccentSecondaryChanged(string value) { OnPropertyChanged(nameof(EditorAccentSecondarySwatch)); TriggerLiveEditorPreview(); }
+    partial void OnEditorTextPrimaryChanged(string value) { OnPropertyChanged(nameof(EditorTextPrimarySwatch)); TriggerLiveEditorPreview(); }
+    partial void OnEditorBorderChanged(string value) => TriggerLiveEditorPreview();
+    partial void OnEditorIsLightChanged(bool value)
+    {
+        if (!_isBinding)
+        {
+            if (value && EditorBgTop.StartsWith("#0", StringComparison.OrdinalIgnoreCase))
+            {
+                EditorBgTop = "#F5F7FC";
+                EditorBgBottom = "#E6ECF6";
+                EditorSurface = "#FFFFFF";
+                EditorTextPrimary = "#0F172A";
+                EditorBorder = "#200F172A";
+                EditorBaseAtmosphere = "Light";
+            }
+            else if (!value && EditorBgTop.StartsWith("#F", StringComparison.OrdinalIgnoreCase))
+            {
+                EditorBgTop = "#090D18";
+                EditorBgBottom = "#131C31";
+                EditorSurface = "#121A2C";
+                EditorTextPrimary = "#F8FAFC";
+                EditorBorder = "#1EFFFFFF";
+                EditorBaseAtmosphere = "Midnight";
+            }
+        }
+        TriggerLiveEditorPreview();
+    }
+    partial void OnEditorBaseAtmosphereChanged(string value) => TriggerLiveEditorPreview();
+    partial void OnEditorFontPresetChanged(FontPreset value) => TriggerLiveEditorPreview();
+    partial void OnEditorCardRadiusChanged(double value) => TriggerLiveEditorPreview();
+    partial void OnEditorControlRadiusChanged(double value) => TriggerLiveEditorPreview();
+    partial void OnEditorShadowIntensityChanged(double value) => TriggerLiveEditorPreview();
+    partial void OnEditorAnimationSpeedChanged(double value) => TriggerLiveEditorPreview();
+
+    private void UpdateThemeCardSelections()
+    {
+        var activeCustom = SelectedCustomThemeId;
+        var norm = ThemeService.NormalizeTheme(SelectedTheme);
+        foreach (var card in ThemeCards)
+            card.IsSelected = string.IsNullOrWhiteSpace(activeCustom) && card.Theme == norm;
+        foreach (var card in CustomThemeCards)
+            card.IsSelected = !string.IsNullOrWhiteSpace(activeCustom) &&
+                              card.ThemeId.Equals(activeCustom, StringComparison.OrdinalIgnoreCase);
+    }
 
     [ObservableProperty] private UiDensity _selectedDensity = UiDensity.Compact;
     [ObservableProperty] private AppLanguage _selectedLanguage = AppLanguage.Ru;
@@ -110,7 +260,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
         IDialogService dialogs,
         AccountStateStore accountStore,
         UpdateService updateService,
-        Action<string, string, WarningSeverity> notify)
+        Action<string, string, WarningSeverity> notify,
+        Action? openOnboardingWizard = null)
     {
         _settings = settings;
         _themeService = themeService;
@@ -122,15 +273,38 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _accountStore = accountStore;
         _updateService = updateService;
         _notify = notify;
+        _openOnboardingWizard = openOnboardingWizard;
 
+        foreach (var palette in _themeService.GetAllPalettes())
+            ThemeCards.Add(new ThemeCardItem(palette, false));
+
+        RefreshCustomThemeCards();
         LoadFromConfig();
     }
 
     public override async Task OnNavigatedToAsync()
     {
+        _themeService.ReloadCustomThemes(_settings.ThemesDirectory);
+        RefreshCustomThemeCards();
         LoadFromConfig();
         RefreshCacheSize();
         await Task.WhenAll(DetectJavaAsync(), RefreshPrimarySkinPreviewAsync());
+    }
+
+    private void RefreshCustomThemeCards()
+    {
+        CustomThemeCards.Clear();
+        foreach (var palette in _themeService.GetCustomPalettes())
+            CustomThemeCards.Add(new ThemeCardItem(palette, false));
+
+        CustomThemeIssues.Clear();
+        foreach (var issue in _themeService.LoadIssues)
+            CustomThemeIssues.Add(issue);
+
+        OnPropertyChanged(nameof(HasCustomThemes));
+        OnPropertyChanged(nameof(HasCustomThemeIssues));
+        OnPropertyChanged(nameof(AllThemes));
+        UpdateThemeCardSelections();
     }
 
     private void LoadFromConfig()
@@ -151,6 +325,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
             Fullscreen = cfg.Game.Fullscreen;
 
             SelectedTheme = cfg.Appearance.Theme;
+            SelectedCustomThemeId = cfg.Appearance.CustomThemeId;
+            UpdateThemeCardSelections();
             SelectedDensity = cfg.Appearance.Density;
             SelectedLanguage = cfg.Appearance.Language;
             SelectedFontPreset = cfg.Appearance.FontPreset;
@@ -202,6 +378,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         cfg.Game.Fullscreen = Fullscreen;
 
         cfg.Appearance.Theme = SelectedTheme;
+        cfg.Appearance.CustomThemeId = SelectedCustomThemeId;
         cfg.Appearance.Density = SelectedDensity;
         cfg.Appearance.Language = SelectedLanguage;
         cfg.Appearance.FontPreset = SelectedFontPreset;
@@ -225,8 +402,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
         cfg.Launcher.EnableSkinInjection = EnableSkinInjection;
 
         // Instant visual feedback before async disk write completes
-        _themeService.ApplyTheme(SelectedTheme, CardOpacity, BlurEnabled, SelectedDensity);
-        _themeService.ApplyFontPreset(SelectedFontPreset);
+        _themeService.ApplyThemeById(SelectedCustomThemeId, SelectedTheme, CardOpacity, BlurEnabled, SelectedDensity, out _);
+        if (string.IsNullOrWhiteSpace(SelectedCustomThemeId))
+            _themeService.ApplyFontPreset(SelectedFontPreset);
 
         await _settings.SaveAsync();
     }
@@ -302,17 +480,284 @@ public sealed partial class SettingsViewModel : ViewModelBase
     [RelayCommand]
     private async Task SelectThemeAsync(object? themeArg)
     {
+        ThemeFeedbackError = string.Empty;
+        ThemeFeedbackSuccess = string.Empty;
+
+        if (themeArg is ThemeCardItem card)
+        {
+            if (card.IsCustom)
+            {
+                SelectedCustomThemeId = card.ThemeId;
+                SelectedTheme = card.Theme;
+            }
+            else
+            {
+                SelectedCustomThemeId = null;
+                SelectedTheme = card.Theme;
+            }
+            await PersistAsync();
+            return;
+        }
+
         if (themeArg is ThemeType directTheme)
         {
+            SelectedCustomThemeId = null;
             SelectedTheme = directTheme;
             await PersistAsync();
         }
-        else if (themeArg is string themeName && Enum.TryParse<ThemeType>(themeName, true, out var parsed))
+        else if (themeArg is string themeId)
         {
-            SelectedTheme = parsed;
-            await PersistAsync();
+            var found = _themeService.GetPaletteById(themeId);
+            if (found is { IsBuiltIn: false })
+            {
+                SelectedCustomThemeId = found.EffectiveId;
+                SelectedTheme = found.Theme;
+                await PersistAsync();
+            }
+            else if (Enum.TryParse<ThemeType>(themeId, true, out var parsed))
+            {
+                SelectedCustomThemeId = null;
+                SelectedTheme = parsed;
+                await PersistAsync();
+            }
         }
     }
+
+    [RelayCommand]
+    private void OpenThemeEditorNew()
+    {
+        var baseDef = _themeService.CurrentPalette.Definition?.DeepClone() ?? new ThemeDefinition();
+        PopulateEditorFromDefinition(baseDef, isNewCopy: true);
+        IsThemeEditorOpen = true;
+    }
+
+    [RelayCommand]
+    private void EditCustomTheme(ThemeCardItem? card)
+    {
+        var def = card?.Palette.Definition?.DeepClone()
+                  ?? _themeService.CurrentPalette.Definition?.DeepClone()
+                  ?? new ThemeDefinition();
+        PopulateEditorFromDefinition(def, isNewCopy: card is null || !card.IsCustom);
+        IsThemeEditorOpen = true;
+    }
+
+    private void PopulateEditorFromDefinition(ThemeDefinition def, bool isNewCopy)
+    {
+        _isBinding = true;
+        try
+        {
+            ThemeFeedbackError = string.Empty;
+            ThemeFeedbackSuccess = string.Empty;
+
+            EditorThemeId = isNewCopy ? string.Empty : def.Id;
+            EditorName = isNewCopy ? $"{def.Name.Split('•')[0].Trim()} Custom" : def.Name;
+            EditorAuthor = isNewCopy
+                ? (_settings.Config.Accounts.FirstOrDefault(a => a.IsPrimary)?.Username ?? "Player")
+                : def.Author;
+            EditorIsLight = def.IsLight;
+            EditorBaseAtmosphere = def.BaseAtmosphere;
+            EditorFontPreset = Enum.TryParse<FontPreset>(def.Typography.FontPreset, true, out var fp) ? fp : SelectedFontPreset;
+            EditorBgTop = def.Colors.BgTop;
+            EditorBgBottom = def.Colors.BgBottom;
+            EditorSurface = def.Colors.Surface;
+            EditorAccentPrimary = def.Colors.AccentPrimary;
+            EditorAccentSecondary = def.Colors.AccentSecondary;
+            EditorTextPrimary = def.Colors.TextPrimary ?? (def.IsLight ? "#0F172A" : "#F8FAFC");
+            EditorBorder = def.Colors.Border ?? (def.IsLight ? "#200F172A" : "#1AFFFFFF");
+            EditorCardRadius = def.Shape.CardRadius;
+            EditorControlRadius = def.Shape.ControlRadius;
+            EditorShadowIntensity = def.Effects.ShadowIntensity;
+            EditorAnimationSpeed = def.Effects.AnimationSpeed;
+        }
+        finally
+        {
+            _isBinding = false;
+        }
+
+        OnPropertyChanged(nameof(EditorBgTopSwatch));
+        OnPropertyChanged(nameof(EditorBgBottomSwatch));
+        OnPropertyChanged(nameof(EditorSurfaceSwatch));
+        OnPropertyChanged(nameof(EditorAccentPrimarySwatch));
+        OnPropertyChanged(nameof(EditorAccentSecondarySwatch));
+        OnPropertyChanged(nameof(EditorTextPrimarySwatch));
+    }
+
+    private ThemeDefinition BuildDraftDefinition() => new()
+    {
+        SchemaVersion = 1,
+        Id = string.IsNullOrWhiteSpace(EditorThemeId)
+            ? ThemeValidator.SanitizeSlug(EditorName)
+            : EditorThemeId,
+        Name = EditorName,
+        NameEn = EditorName,
+        Author = EditorAuthor,
+        Version = "1.0.0",
+        Description = $"Custom player theme by {EditorAuthor}",
+        IsLight = EditorIsLight,
+        BaseAtmosphere = EditorBaseAtmosphere,
+        IsBuiltIn = false,
+        Colors = new ThemeColorTokens
+        {
+            BgTop = EditorBgTop,
+            BgBottom = EditorBgBottom,
+            Surface = EditorSurface,
+            AccentPrimary = EditorAccentPrimary,
+            AccentSecondary = EditorAccentSecondary,
+            TextPrimary = EditorTextPrimary,
+            TextSecondary = EditorIsLight ? "#475569" : "#94A3B8",
+            TextMuted = "#64748B",
+            Border = EditorBorder,
+            NebulaPrimary = EditorAccentPrimary,
+            NebulaSecondary = EditorAccentSecondary,
+            ParticlePrimary = EditorAccentSecondary,
+            ParticleSecondary = EditorAccentPrimary,
+            StateHover = EditorIsLight ? "#0E0F172A" : "#14FFFFFF",
+            StateActive = EditorAccentPrimary,
+            StateDisabled = EditorIsLight ? "#6694A3B8" : "#55475569"
+        },
+        Typography = new ThemeTypographyTokens
+        {
+            FontPreset = EditorFontPreset.ToString(),
+            Scale = 1.0
+        },
+        Shape = new ThemeShapeTokens
+        {
+            CardRadius = Math.Round(EditorCardRadius),
+            ControlRadius = Math.Round(EditorControlRadius),
+            DockRadius = Math.Clamp(Math.Round(EditorCardRadius) + 6, 12, 28)
+        },
+        Effects = new ThemeEffectsTokens
+        {
+            ShadowIntensity = Math.Round(EditorShadowIntensity, 2),
+            CardOpacity = CardOpacity,
+            AnimationsEnabled = AnimationsEnabled,
+            AnimationSpeed = Math.Round(EditorAnimationSpeed, 2),
+            IconStyle = "filled"
+        }
+    };
+
+    private void TriggerLiveEditorPreview()
+    {
+        if (_isBinding || !IsThemeEditorOpen) return;
+        var draft = BuildDraftDefinition();
+        var check = ThemeValidator.ValidateDefinition(draft);
+        if (!check.IsValid)
+        {
+            ThemeFeedbackError = check.SummaryError;
+            return;
+        }
+
+        ThemeFeedbackError = string.Empty;
+        _themeService.PreviewThemeDefinition(check.SanitizedTheme!, CardOpacity, BlurEnabled, SelectedDensity);
+    }
+
+    [RelayCommand]
+    private void CancelThemeEditor()
+    {
+        IsThemeEditorOpen = false;
+        ThemeFeedbackError = string.Empty;
+        // Restore persisted theme cleanly
+        _themeService.ApplyThemeById(SelectedCustomThemeId, SelectedTheme, CardOpacity, BlurEnabled, SelectedDensity, out _);
+        if (string.IsNullOrWhiteSpace(SelectedCustomThemeId))
+            _themeService.ApplyFontPreset(SelectedFontPreset);
+    }
+
+    [RelayCommand]
+    private async Task SaveEditorThemeAsync()
+    {
+        ThemeFeedbackError = string.Empty;
+        ThemeFeedbackSuccess = string.Empty;
+
+        var draft = BuildDraftDefinition();
+        var res = await _themeService.SaveCustomThemeAsync(draft, _settings.ThemesDirectory);
+        if (!res.IsValid || res.SanitizedTheme is null)
+        {
+            ThemeFeedbackError = res.SummaryError;
+            return;
+        }
+
+        RefreshCustomThemeCards();
+        SelectedCustomThemeId = res.SanitizedTheme.Id;
+        if (Enum.TryParse<ThemeType>(res.SanitizedTheme.BaseAtmosphere, true, out var parsedAtmo))
+            SelectedTheme = parsedAtmo;
+        IsThemeEditorOpen = false;
+        ThemeFeedbackSuccess = $"Тема «{res.SanitizedTheme.Name}» сохранена в data/themes/{res.SanitizedTheme.Id}.dltheme.json";
+        await PersistAsync();
+        _notify("Тема сохранена", ThemeFeedbackSuccess, WarningSeverity.Info);
+    }
+
+    public async Task ImportThemeFromPathAsync(string filePath)
+    {
+        ThemeFeedbackError = string.Empty;
+        ThemeFeedbackSuccess = string.Empty;
+
+        var res = await _themeService.ImportThemeFromFileAsync(filePath, _settings.ThemesDirectory);
+        if (!res.IsValid || res.SanitizedTheme is null)
+        {
+            ThemeFeedbackError = $"Ошибка импорта «{System.IO.Path.GetFileName(filePath)}»:\n{res.SummaryError}";
+            _notify("Невалидная тема", res.Errors.FirstOrDefault() ?? "Не удалось импортировать файл темы.", WarningSeverity.Error);
+            return;
+        }
+
+        RefreshCustomThemeCards();
+        SelectedCustomThemeId = res.SanitizedTheme.Id;
+        if (Enum.TryParse<ThemeType>(res.SanitizedTheme.BaseAtmosphere, true, out var parsedAtmo))
+            SelectedTheme = parsedAtmo;
+        ThemeFeedbackSuccess = $"Импортирована и применена тема «{res.SanitizedTheme.Name}» (by {res.SanitizedTheme.Author})";
+        await PersistAsync();
+        _notify("Тема импортирована", ThemeFeedbackSuccess, WarningSeverity.Info);
+    }
+
+    public async Task ExportCurrentThemeToPathAsync(string destinationPath)
+    {
+        var def = IsThemeEditorOpen
+            ? BuildDraftDefinition()
+            : (_themeService.CurrentPalette.Definition?.DeepClone() ?? new ThemeDefinition());
+
+        await _themeService.ExportThemeToFileAsync(def, destinationPath);
+        ThemeFeedbackSuccess = $"Тема экспортирована в {System.IO.Path.GetFileName(destinationPath)}";
+        _notify("Экспорт темы", ThemeFeedbackSuccess, WarningSeverity.Info);
+    }
+
+    [RelayCommand]
+    private async Task DeleteCustomThemeAsync(ThemeCardItem? card)
+    {
+        if (card is null || !card.IsCustom) return;
+        var deleted = _themeService.DeleteCustomTheme(card.ThemeId, _settings.ThemesDirectory);
+        if (!deleted) return;
+
+        if (string.Equals(SelectedCustomThemeId, card.ThemeId, StringComparison.OrdinalIgnoreCase))
+        {
+            SelectedCustomThemeId = null;
+            SelectedTheme = ThemeType.Midnight;
+        }
+
+        RefreshCustomThemeCards();
+        await PersistAsync();
+        _notify("Тема удалена", $"Пользовательская тема «{card.ShortTitle}» удалена.", WarningSeverity.Info);
+    }
+
+    [RelayCommand]
+    private void ReloadCustomThemes()
+    {
+        _themeService.ReloadCustomThemes(_settings.ThemesDirectory);
+        RefreshCustomThemeCards();
+        ThemeFeedbackSuccess = $"Папка themes/ обновлена (найдено тем: {CustomThemeCards.Count})";
+    }
+
+    [RelayCommand]
+    private void OpenThemesFolder()
+    {
+        try
+        {
+            System.IO.Directory.CreateDirectory(_settings.ThemesDirectory);
+            Process.Start(new ProcessStartInfo { FileName = _settings.ThemesDirectory, UseShellExecute = true });
+        }
+        catch { /* ignore */ }
+    }
+
+    [RelayCommand]
+    private void OpenOnboardingWizard() => _openOnboardingWizard?.Invoke();
 
     [RelayCommand]
     private async Task DetectJavaAsync()

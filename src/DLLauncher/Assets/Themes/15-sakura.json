@@ -1,0 +1,45 @@
+{
+    "schemaVersion":  1,
+    "id":  "sakura",
+    "name":  "Sakura • Сумерки сакуры",
+    "nameEn":  "Sakura Dusk",
+    "author":  "DL Studio",
+    "version":  "3.2.0",
+    "description":  "Сумеречная сакура с плавно кружащимися лепестками",
+    "isLight":  false,
+    "baseAtmosphere":  "Sakura",
+    "colors":  {
+                   "bgTop":  "#140B14",
+                   "bgBottom":  "#241323",
+                   "surface":  "#1C111D",
+                   "accentPrimary":  "#DB2777",
+                   "accentSecondary":  "#F9A8D4",
+                   "textPrimary":  "#F8FAFC",
+                   "textSecondary":  "#94A3B8",
+                   "textMuted":  "#64748B",
+                   "border":  "#1AFFFFFF",
+                   "nebulaPrimary":  "#EC4899",
+                   "nebulaSecondary":  "#A855F7",
+                   "particlePrimary":  "#FCE7F3",
+                   "particleSecondary":  "#F472B6",
+                   "stateHover":  "#14FFFFFF",
+                   "stateActive":  "#DB2777",
+                   "stateDisabled":  "#55475569"
+               },
+    "typography":  {
+                       "fontPreset":  "Manrope",
+                       "scale":  1
+                   },
+    "shape":  {
+                  "cardRadius":  18,
+                  "controlRadius":  11,
+                  "dockRadius":  24
+              },
+    "effects":  {
+                    "shadowIntensity":  0.95,
+                    "cardOpacity":  0.85,
+                    "animationsEnabled":  true,
+                    "animationSpeed":  0.9,
+                    "iconStyle":  "filled"
+                }
+}

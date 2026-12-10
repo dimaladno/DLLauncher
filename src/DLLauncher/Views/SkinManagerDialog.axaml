@@ -6,159 +6,161 @@
         x:DataType="vm:SkinManagerViewModel"
         Title="Смена скина — DL Launcher"
         Icon="avares://DLLauncher/Assets/dl-logo.ico"
-        Width="680"
-        Height="490"
+        Width="700"
+        Height="510"
         CanResize="False"
         SystemDecorations="None"
         TransparencyLevelHint="Transparent"
         Background="Transparent"
         WindowStartupLocation="CenterOwner">
 
-    <Border Classes="modal-card"
-            CornerRadius="20"
-            Background="#F5121729"
-            BorderBrush="#5538E1FF"
-            BorderThickness="1.2"
-            Padding="24"
-            BoxShadow="0 20 55 0 #BB000000">
-        <Grid RowDefinitions="Auto,16,*">
+    <Border Classes="bezel-outer" Margin="12">
+        <Border Classes="modal-card" Padding="24">
+            <Grid RowDefinitions="Auto,16,*">
 
-            <!-- Header -->
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" PointerPressed="OnHeaderPointerPressed">
-                <StackPanel Spacing="2">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <TextBlock Text="Скин персонажа" FontSize="20" FontWeight="Bold" Foreground="#E8ECF7" />
-                        <Border Classes="badge" Padding="9,2" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding AccountTypeBadge}" FontSize="11" FontWeight="Bold" Foreground="#38E1FF" />
+                <!-- Header -->
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" PointerPressed="OnHeaderPointerPressed">
+                    <StackPanel Spacing="3">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="Скин персонажа" Classes="h1" FontSize="20" />
+                            <Border Classes="badge" Padding="8,2" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding AccountTypeBadge}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeAccentSecondaryBrush}" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="{Binding AccountUsername, StringFormat='Аккаунт: {0} — встроенный движок скинов DL (Vanilla + Моды)'}"
+                                   Classes="caption" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="icon-btn" Width="32" Height="32"
+                            Command="{Binding CloseDialogCommand}">
+                        <PathIcon Width="10" Height="10" Data="M6.2 5L12 10.8L17.8 5L19 6.2L13.2 12L19 17.8L17.8 19L12 13.2L6.2 19L5 17.8L10.8 12L5 6.2L6.2 5Z" />
+                    </Button>
+                </Grid>
+
+                <!-- Body -->
+                <Grid Grid.Row="2" ColumnDefinitions="238,20,*">
+
+                    <!-- Left 3D Character Stage -->
+                    <Border Grid.Column="0"
+                            Classes="glass-subcard"
+                            Background="{DynamicResource ThemeStageBackdropBrush}"
+                            Padding="12">
+                        <Grid RowDefinitions="*,Auto,Auto">
+                            <controls:Animated3DSkinControl Grid.Row="0"
+                                                            SkinBytes="{Binding PreviewPngBytes}"
+                                                            SkinModel="{Binding SelectedModel}"
+                                                            PlayerName="{Binding AccountUsername}"
+                                                            AccentColor="{DynamicResource ThemeAccentSecondaryColor}"
+                                                            ShowNameTag="False"
+                                                            IsWalking="False"
+                                                            AutoRotate="False"
+                                                            Animate="True"
+                                                            MinHeight="240" />
+
+                            <Button Grid.Row="1"
+                                    Classes="ghost-btn"
+                                    HorizontalAlignment="Stretch"
+                                    Margin="0,8,0,6"
+                                    Content="Ходьба / Стойка"
+                                    Command="{Binding ToggleOrientationCommand}" />
+
+                            <Border Grid.Row="2" Classes="segmented-track" Padding="2">
+                                <UniformGrid Columns="2">
+                                    <Button Classes="seg-item" Classes.active="{Binding IsClassicModel}" Padding="4,5" FontSize="11.5"
+                                            Content="Classic" Command="{Binding SetModelCommand}" CommandParameter="classic" />
+                                    <Button Classes="seg-item" Classes.active="{Binding IsSlimModel}" Padding="4,5" FontSize="11.5"
+                                            Content="Slim" Command="{Binding SetModelCommand}" CommandParameter="slim" />
+                                </UniformGrid>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Right Controls -->
+                    <StackPanel Grid.Column="2" Spacing="12" VerticalAlignment="Top">
+
+                        <Border Classes="glass-subcard" Padding="12">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{Binding SourceDescription, StringFormat='Источник: {0}'}"
+                                           FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                <TextBlock Text="{Binding SkinUrlDisplay}"
+                                           FontSize="11" Foreground="{DynamicResource ThemeTextSecondaryBrush}"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding AccountUuid, StringFormat='UUID: {0}'}"
+                                           Classes="mono-meta" FontSize="10.5" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Choose PNG file -->
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Загрузить свой скин (PNG 64×64 или 64×32)"
+                                       FontSize="12.5" FontWeight="Medium" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                            <Grid ColumnDefinitions="*,10,Auto">
+                                <Border Grid.Column="0"
+                                        Background="{DynamicResource ThemeSurfaceInputBrush}"
+                                        BorderBrush="{DynamicResource ThemeSurfaceBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
+                                        Padding="12,9">
+                                    <TextBlock Text="{Binding PendingFileName}"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource ThemeTextSecondaryBrush}"
+                                               TextTrimming="CharacterEllipsis" />
+                                </Border>
+                                <Button Grid.Column="2"
+                                        Classes="glass-btn"
+                                        Content="Выбрать PNG..."
+                                        Click="OnBrowseSkinPngClick" />
+                            </Grid>
+                        </StackPanel>
+
+                        <!-- Upload & Apply Primary Button -->
+                        <Button Classes="play-cta"
+                                Height="44"
+                                FontSize="14"
+                                HorizontalAlignment="Stretch"
+                                IsEnabled="{Binding HasPendingUpload}"
+                                Content="Загрузить и применить скин"
+                                Command="{Binding UploadAndApplyCommand}" />
+
+                        <!-- Secondary Actions -->
+                        <WrapPanel Orientation="Horizontal">
+                            <Button Classes="glass-btn" Margin="0,0,8,8"
+                                    Content="Обновить с сервера"
+                                    Command="{Binding RefreshFromServerCommand}" />
+                            <Button Classes="glass-btn" Margin="0,0,8,8"
+                                    IsVisible="{Binding IsElyByAccount}"
+                                    Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
+                                    Content="Каталог Ely.by"
+                                    Command="{Binding OpenElySkinsCatalogCommand}" />
+                            <Button Classes="ghost-btn" Margin="0,0,8,8"
+                                    Foreground="#FB7185"
+                                    Content="Сбросить скин"
+                                    Command="{Binding ResetToDefaultCommand}" />
+                        </WrapPanel>
+
+                        <ProgressBar Classes="dl-progress" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+
+                        <!-- Success / Info message -->
+                        <Border Background="{DynamicResource ThemeSuccessSoftBrush}"
+                                BorderBrush="{DynamicResource ThemeSuccessBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="10,8"
+                                IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="#34D399" TextWrapping="Wrap" />
+                        </Border>
+
+                        <!-- Error message -->
+                        <Border Background="{DynamicResource ThemeDangerSoftBrush}"
+                                BorderBrush="{DynamicResource ThemeDangerBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="10,8"
+                                IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Text="{Binding ErrorMessage}" FontSize="12" Foreground="#FDA4AF" TextWrapping="Wrap" />
                         </Border>
                     </StackPanel>
-                    <TextBlock Text="{Binding AccountUsername, StringFormat='Аккаунт: {0} — встроенный движок скинов DL (Vanilla + Моды)'}"
-                               FontSize="12" Foreground="#8A93B0" />
-                </StackPanel>
-                <Button Grid.Column="1" Classes="icon-btn" Width="32" Height="32"
-                        Content="✕" Command="{Binding CloseDialogCommand}" />
+                </Grid>
             </Grid>
-
-            <!-- Body: Left Live Preview Stage, Right Upload & Model Controls -->
-            <Grid Grid.Row="2" ColumnDefinitions="230,20,*">
-
-                <!-- Left Stage: Live Animated 3D Character Preview -->
-                <Border Grid.Column="0"
-                        Classes="glass-subcard"
-                        Padding="12"
-                        BorderBrush="#337B5CFF">
-                    <Grid RowDefinitions="*,Auto,Auto">
-                        <controls:Animated3DSkinControl Grid.Row="0"
-                                                        SkinBytes="{Binding PreviewPngBytes}"
-                                                        SkinModel="{Binding SelectedModel}"
-                                                        PlayerName="{Binding AccountUsername}"
-                                                        ShowNameTag="True"
-                                                        IsWalking="True"
-                                                        Animate="True"
-                                                        MinHeight="240" />
-
-                        <Button Grid.Row="1"
-                                Classes="glass-btn"
-                                HorizontalAlignment="Stretch"
-                                Margin="0,8,0,6"
-                                Content="Ходьба / Стойка (крути мышкой)"
-                                Command="{Binding ToggleOrientationCommand}" />
-
-                        <UniformGrid Grid.Row="2" Columns="2">
-                            <Button Classes="chip-btn" Classes.active="{Binding IsClassicModel}" Margin="0,0,4,0"
-                                    Content="Classic (Стив)" Command="{Binding SetModelCommand}" CommandParameter="classic" />
-                            <Button Classes="chip-btn" Classes.active="{Binding IsSlimModel}" Margin="4,0,0,0"
-                                    Content="Slim (Алекс)" Command="{Binding SetModelCommand}" CommandParameter="slim" />
-                        </UniformGrid>
-                    </Grid>
-                </Border>
-
-                <!-- Right Controls -->
-                <StackPanel Grid.Column="2" Spacing="12" VerticalAlignment="Top">
-
-                    <Border Classes="glass-subcard" Padding="12">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="{Binding SourceDescription, StringFormat='Источник: {0}'}"
-                                       FontSize="12.5" FontWeight="SemiBold" Foreground="#E8ECF7" />
-                            <TextBlock Text="{Binding SkinUrlDisplay}"
-                                       FontSize="11" Foreground="#8A93B0"
-                                       TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding AccountUuid, StringFormat='UUID: {0}'}"
-                                       FontSize="11" Foreground="#6E7896" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Choose PNG file -->
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Загрузить свой скин (PNG 64×64 или 64×32)"
-                                   FontSize="12.5" FontWeight="Medium" Foreground="#CFD6EC" />
-                        <Grid ColumnDefinitions="*,10,Auto">
-                            <Border Grid.Column="0"
-                                    Background="#80101526"
-                                    BorderBrush="#24FFFFFF"
-                                    BorderThickness="1"
-                                    CornerRadius="10"
-                                    Padding="12,9">
-                                <TextBlock Text="{Binding PendingFileName}"
-                                           FontSize="12"
-                                           Foreground="#B5BED9"
-                                           TextTrimming="CharacterEllipsis" />
-                            </Border>
-                            <Button Grid.Column="2"
-                                    Classes="glass-btn"
-                                    Content="Выбрать PNG..."
-                                    Click="OnBrowseSkinPngClick" />
-                        </Grid>
-                    </StackPanel>
-
-                    <!-- Upload & Apply Primary Button -->
-                    <Button Classes="play-cta"
-                            Height="44"
-                            FontSize="14"
-                            HorizontalAlignment="Stretch"
-                            IsEnabled="{Binding HasPendingUpload}"
-                            Content="Загрузить и применить скин"
-                            Command="{Binding UploadAndApplyCommand}" />
-
-                    <!-- Secondary Actions -->
-                    <WrapPanel Orientation="Horizontal">
-                        <Button Classes="glass-btn" Margin="0,0,8,8"
-                                Content="Обновить с сервера"
-                                Command="{Binding RefreshFromServerCommand}" />
-                        <Button Classes="glass-btn" Margin="0,0,8,8"
-                                IsVisible="{Binding IsElyByAccount}"
-                                Foreground="#38E1FF"
-                                Content="Каталог скинов Ely.by"
-                                Command="{Binding OpenElySkinsCatalogCommand}" />
-                        <Button Classes="glass-btn" Margin="0,0,8,8"
-                                Foreground="#FF8FA3"
-                                Content="Сбросить (Стив/Алекс)"
-                                Command="{Binding ResetToDefaultCommand}" />
-                    </WrapPanel>
-
-                    <ProgressBar Classes="dl-progress" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
-
-                    <!-- Success / Info message -->
-                    <Border Background="#204ADE80"
-                            BorderBrush="#554ADE80"
-                            BorderThickness="1"
-                            CornerRadius="10"
-                            Padding="10,8"
-                            IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="#A7F3D0" TextWrapping="Wrap" />
-                    </Border>
-
-                    <!-- Error message -->
-                    <Border Background="#28FF5C7A"
-                            BorderBrush="#77FF5C7A"
-                            BorderThickness="1"
-                            CornerRadius="10"
-                            Padding="10,8"
-                            IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <TextBlock Text="{Binding ErrorMessage}" FontSize="12" Foreground="#FFB3C1" TextWrapping="Wrap" />
-                    </Border>
-                </StackPanel>
-            </Grid>
-        </Grid>
+        </Border>
     </Border>
 </Window>

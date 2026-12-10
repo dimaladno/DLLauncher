@@ -10,9 +10,8 @@ using DLLauncher.Services.Interfaces;
 namespace DLLauncher.Services;
 
 /// <summary>
-/// Unified root configuration service: places game files, mods/, resourcepacks/, shaderpacks/,
-/// and launcher data right inside the SAME root directory as DLLauncher.exe (with automatic fallback
-/// to %LOCALAPPDATA%\DLLauncher only if the exe sits inside a read-only OS directory).
+/// Clean 3-item root layout: keeps DLLauncher.exe clean in RootDirectory, stores launcher config/skins/themes
+/// inside data/, and isolates all Minecraft files (versions, mods, saves, assets, options.txt) inside game/.
 /// </summary>
 public sealed class SettingsService : ISettingsService
 {
@@ -28,22 +27,33 @@ public sealed class SettingsService : ISettingsService
 
     public LauncherConfig Config { get; private set; } = new();
     public string RootDirectory { get; }
+    public string DefaultGameDirectory { get; }
     public string AppDataRoot { get; }
     public string ConfigFilePath { get; }
     public string CacheDirectory { get; }
     public string LogsDirectory { get; }
     public string ServersDirectory { get; }
+    public string ThemesDirectory { get; }
 
     public event EventHandler<LauncherConfig>? SettingsChanged;
 
-    public SettingsService()
+    public SettingsService() : this(null)
     {
-        RootDirectory = ResolveWritableLauncherRoot();
+    }
+
+    public SettingsService(string? customRootDirectory)
+    {
+        RootDirectory = !string.IsNullOrWhiteSpace(customRootDirectory)
+            ? customRootDirectory
+            : ResolveWritableLauncherRoot();
+        DefaultGameDirectory = Path.Combine(RootDirectory, "game");
         AppDataRoot = Path.Combine(RootDirectory, "data");
         ConfigFilePath = Path.Combine(AppDataRoot, "config.json");
         CacheDirectory = Path.Combine(AppDataRoot, "cache");
         LogsDirectory = Path.Combine(AppDataRoot, "logs");
-        ServersDirectory = Path.Combine(RootDirectory, "servers");
+        ServersDirectory = Path.Combine(AppDataRoot, "servers");
+        ThemesDirectory = Path.Combine(AppDataRoot, "themes");
+        Config.Game.GameDirectory = DefaultGameDirectory;
 
         EnsureDirectories();
     }
@@ -96,10 +106,33 @@ public sealed class SettingsService : ISettingsService
         Directory.CreateDirectory(AppDataRoot);
         Directory.CreateDirectory(CacheDirectory);
         Directory.CreateDirectory(LogsDirectory);
-        // Create mods, resourcepacks, and shaderpacks right in the unified root next to DLLauncher.exe!
-        Directory.CreateDirectory(Path.Combine(RootDirectory, "mods"));
-        Directory.CreateDirectory(Path.Combine(RootDirectory, "resourcepacks"));
-        Directory.CreateDirectory(Path.Combine(RootDirectory, "shaderpacks"));
+        Directory.CreateDirectory(ThemesDirectory);
+
+        // Keep RootDirectory super clean (only DLLauncher.exe + data/ + game/):
+        // all Minecraft folders live neatly inside GameDirectory (defaulting to game/)
+        var gameDir = string.IsNullOrWhiteSpace(Config.Game.GameDirectory)
+            ? DefaultGameDirectory
+            : Config.Game.GameDirectory;
+        Directory.CreateDirectory(gameDir);
+        Directory.CreateDirectory(Path.Combine(gameDir, "mods"));
+        Directory.CreateDirectory(Path.Combine(gameDir, "resourcepacks"));
+        Directory.CreateDirectory(Path.Combine(gameDir, "shaderpacks"));
+
+        var themesReadme = Path.Combine(ThemesDirectory, "README.txt");
+        if (!File.Exists(themesReadme))
+        {
+            try
+            {
+                File.WriteAllText(themesReadme,
+                    "DL Launcher — Custom Themes Folder (data/themes/)\n" +
+                    "=================================================\n" +
+                    "Поместите сюда файлы тем (.json или .dltheme.json) или папки <theme-name>/theme.json.\n" +
+                    "Также вы можете создавать, редактировать, импортировать и экспортировать темы\n" +
+                    "прямо в лаунчере: Настройки → Оформление → Мои темы / Редактор тем.\n" +
+                    "Ограничение размера файла: до 64 КБ. Невалидные файлы безопасно игнорируются.\n");
+            }
+            catch { /* non-fatal */ }
+        }
     }
 
     public async Task LoadAsync(CancellationToken ct = default)
@@ -112,7 +145,7 @@ public sealed class SettingsService : ISettingsService
             if (!File.Exists(ConfigFilePath))
             {
                 Config = new LauncherConfig();
-                Config.Game.GameDirectory = RootDirectory;
+                Config.Game.GameDirectory = DefaultGameDirectory;
                 NormalizeConfig();
                 await SaveInternalAsync(ct);
                 return;
@@ -127,8 +160,9 @@ public sealed class SettingsService : ISettingsService
         catch
         {
             Config = new LauncherConfig();
-            Config.Game.GameDirectory = RootDirectory;
+            Config.Game.GameDirectory = DefaultGameDirectory;
             NormalizeConfig();
+            EnsureDirectories();
         }
         finally
         {
@@ -161,7 +195,7 @@ public sealed class SettingsService : ISettingsService
         try
         {
             Config = new LauncherConfig();
-            Config.Game.GameDirectory = RootDirectory;
+            Config.Game.GameDirectory = DefaultGameDirectory;
             NormalizeConfig();
             await SaveInternalAsync(ct);
             ApplyAutoStartSetting();
@@ -175,13 +209,13 @@ public sealed class SettingsService : ISettingsService
     }
 
     /// <summary>
-    /// Places mods/, saves/, resourcepacks/, and shaderpacks/ directly inside the unified GameDirectory
-    /// (which defaults to RootDirectory right next to DLLauncher.exe).
+    /// Places mods/, saves/, resourcepacks/, and shaderpacks/ inside GameDirectory
+    /// (which defaults to &lt;RootDirectory&gt;\game so the launcher root stays completely clean).
     /// </summary>
     public string GetProfileDirectory(LaunchProfile profile)
     {
         var dir = string.IsNullOrWhiteSpace(Config.Game.GameDirectory)
-            ? RootDirectory
+            ? DefaultGameDirectory
             : Config.Game.GameDirectory;
 
         Directory.CreateDirectory(dir);
@@ -200,6 +234,12 @@ public sealed class SettingsService : ISettingsService
 
     private void NormalizeConfig()
     {
+        if (Config.ConfigVersion < 3)
+        {
+            // Seamless migration from v1/v2 configs: keep all existing accounts, profiles, and mods intact
+            Config.ConfigVersion = 3;
+        }
+
         if (Config.Accounts.Count == 0)
             Config.Accounts.Add(AccountProfile.CreateDefault());
 
@@ -236,7 +276,7 @@ public sealed class SettingsService : ISettingsService
         }
 
         if (string.IsNullOrWhiteSpace(Config.Game.GameDirectory))
-            Config.Game.GameDirectory = RootDirectory;
+            Config.Game.GameDirectory = DefaultGameDirectory;
 
         var envSkinUrl = EnvConfig.Get("DL_SKIN_SERVER_URL");
         if (!string.IsNullOrWhiteSpace(envSkinUrl) &&

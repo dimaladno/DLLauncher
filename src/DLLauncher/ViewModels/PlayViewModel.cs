@@ -27,6 +27,8 @@ public sealed partial class PlayViewModel : ViewModelBase
     private readonly Action _navigateToAccounts;
     private readonly Action<string>? _switchTheme;
     private readonly Action? _navigateToLogs;
+    private readonly Action? _navigateToMods;
+    private readonly Action? _navigateToSkins;
 
     private IReadOnlyList<MinecraftVersionEntry> _allVersions = [];
     private bool _initialized;
@@ -100,7 +102,12 @@ public sealed partial class PlayViewModel : ViewModelBase
     public ObservableCollection<MinecraftVersionEntry> FilteredVersions { get; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedVersionLabel))]
+    [NotifyPropertyChangedFor(nameof(SelectedVersionBadge))]
     private MinecraftVersionEntry? _selectedVersionEntry;
+
+    public string SelectedVersionLabel => SelectedVersionEntry?.Id ?? SelectedProfile.MinecraftVersion;
+    public string SelectedVersionBadge => SelectedVersionEntry?.TypeBadge ?? "Release";
 
     [ObservableProperty]
     private string _searchQuery = string.Empty;
@@ -163,19 +170,62 @@ public sealed partial class PlayViewModel : ViewModelBase
     private string _activeAccountInitials = "DL";
 
     [ObservableProperty]
-    private bool _isCharacterWalking = true;
+    private bool _isCharacterWalking = false;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InstalledModsSummary))]
+    [NotifyPropertyChangedFor(nameof(HeroSpecsLine))]
     private int _installedModsCount;
 
     [ObservableProperty]
     private bool _includeSnapshots;
 
     [ObservableProperty]
-    private string _optimizationPresetLabel = "Пресет: Сбалансированный";
+    private string _optimizationPresetLabel = "Сбалансированный";
 
     public string ProfileCapsuleSummary => $"{SelectedProfile.MinecraftVersion} • {SelectedProfile.LoaderSummary}";
     public string RamAllocatedBadge => $"{RamMb / 1024.0:0.#} ГБ RAM";
+    public string InstalledModsSummary => FormatModsCountRu(InstalledModsCount);
+    public string HeroSpecsLine => InstalledModsCount > 0
+        ? $"{SelectedProfile.MinecraftVersion}  ·  {SelectedProfile.LoaderSummary}  ·  {RamAllocatedBadge}  ·  {InstalledModsSummary}"
+        : $"{SelectedProfile.MinecraftVersion}  ·  {SelectedProfile.LoaderSummary}  ·  {RamAllocatedBadge}";
+
+    private static string FormatModsCountRu(int count)
+    {
+        var mod100 = count % 100;
+        var mod10 = count % 10;
+        if (mod100 is >= 11 and <= 14) return $"{count} модов";
+        return mod10 switch
+        {
+            1 => $"{count} мод",
+            2 or 3 or 4 => $"{count} мода",
+            _ => $"{count} модов"
+        };
+    }
+
+    private void RefreshInstalledModsCount()
+    {
+        try
+        {
+            var modsDir = System.IO.Path.Combine(_settings.GetProfileDirectory(SelectedProfile), "mods");
+            if (!System.IO.Directory.Exists(modsDir))
+            {
+                InstalledModsCount = 0;
+                return;
+            }
+            var count = 0;
+            foreach (var file in System.IO.Directory.EnumerateFiles(modsDir, "*.jar"))
+            {
+                _ = file;
+                count++;
+            }
+            InstalledModsCount = count;
+        }
+        catch
+        {
+            InstalledModsCount = 0;
+        }
+    }
 
     partial void OnIncludeSnapshotsChanged(bool value)
     {
@@ -192,6 +242,9 @@ public sealed partial class PlayViewModel : ViewModelBase
         SelectedProfile.MinecraftVersion = value.Id;
         OnPropertyChanged(nameof(HeroVersionTitle));
         OnPropertyChanged(nameof(ProfileCapsuleSummary));
+        OnPropertyChanged(nameof(HeroSpecsLine));
+        OnPropertyChanged(nameof(SelectedVersionLabel));
+        OnPropertyChanged(nameof(SelectedVersionBadge));
         _ = _settings.SaveAsync();
         _ = RefreshLoaderVersionsAsync();
         if (EnableSecondaryOptiFine)
@@ -212,6 +265,9 @@ public sealed partial class PlayViewModel : ViewModelBase
 
         OnPropertyChanged(nameof(HeroVersionTitle));
         OnPropertyChanged(nameof(ProfileCapsuleSummary));
+        OnPropertyChanged(nameof(HeroSpecsLine));
+        OnPropertyChanged(nameof(SelectedVersionLabel));
+        OnPropertyChanged(nameof(SelectedVersionBadge));
         _ = _settings.SaveAsync();
         _ = RefreshLoaderVersionsAsync();
     }
@@ -267,7 +323,9 @@ public sealed partial class PlayViewModel : ViewModelBase
         Action<string, string, WarningSeverity> notify,
         Action navigateToAccounts,
         Action<string>? switchTheme = null,
-        Action? navigateToLogs = null)
+        Action? navigateToLogs = null,
+        Action? navigateToMods = null,
+        Action? navigateToSkins = null)
     {
         _settings = settings;
         _versions = versions;
@@ -281,6 +339,8 @@ public sealed partial class PlayViewModel : ViewModelBase
         _navigateToAccounts = navigateToAccounts;
         _switchTheme = switchTheme;
         _navigateToLogs = navigateToLogs;
+        _navigateToMods = navigateToMods;
+        _navigateToSkins = navigateToSkins;
 
         _accountStore.ActiveAccountChanged += (_, item) => Dispatcher.UIThread.Post(() => SyncActiveAccountFromStore(item));
 
@@ -327,8 +387,8 @@ public sealed partial class PlayViewModel : ViewModelBase
     private void RefreshOptimizationPresetLabel()
     {
         OptimizationPresetLabel = _settings.Config.Appearance.LowGpuMode
-            ? "Пресет: Слабый ПК (240+ FPS)"
-            : "Пресет: Сбалансированный";
+            ? "Слабый ПК (240+ FPS)"
+            : "Сбалансированный";
     }
 
     private void SyncActiveAccountFromStore(AccountItemState? item)
@@ -391,7 +451,7 @@ public sealed partial class PlayViewModel : ViewModelBase
     private void SyncProfilesFromConfig()
     {
         Profiles.Clear();
-        foreach (var p in _settings.Config.Profiles)
+        foreach (var p in _settings.Config.Profiles.OrderByDescending(p => p.LastPlayedUtc))
             Profiles.Add(p);
 
         SelectedProfile = _settings.Config.Profiles.FirstOrDefault(p => p.Id == _settings.Config.SelectedProfileId)
@@ -401,7 +461,13 @@ public sealed partial class PlayViewModel : ViewModelBase
         RamMb = SelectedProfile.CustomMaxRamMb ?? _settings.Config.Game.MaxRamMb;
         SelectedLoader = SelectedProfile.PrimaryLoader;
         EnableSecondaryOptiFine = SelectedProfile.SecondaryLoader == LoaderType.OptiFine;
+        RefreshInstalledModsCount();
         OnPropertyChanged(nameof(HeroVersionTitle));
+        OnPropertyChanged(nameof(ProfileCapsuleSummary));
+        OnPropertyChanged(nameof(HeroSpecsLine));
+        OnPropertyChanged(nameof(SelectedVersionLabel));
+        OnPropertyChanged(nameof(SelectedVersionBadge));
+        OnPropertyChanged(nameof(RamAllocatedBadge));
     }
 
     partial void OnSelectedProfileChanged(LaunchProfile value)
@@ -411,7 +477,17 @@ public sealed partial class PlayViewModel : ViewModelBase
         RamMb = value.CustomMaxRamMb ?? _settings.Config.Game.MaxRamMb;
         SelectedLoader = value.PrimaryLoader;
         EnableSecondaryOptiFine = value.SecondaryLoader == LoaderType.OptiFine;
+        _suppressVersionSync = true;
+        SelectedVersionEntry = FilteredVersions.FirstOrDefault(v => v.Id == value.MinecraftVersion)
+                               ?? _allVersions.FirstOrDefault(v => v.Id == value.MinecraftVersion);
+        _suppressVersionSync = false;
+        RefreshInstalledModsCount();
         OnPropertyChanged(nameof(HeroVersionTitle));
+        OnPropertyChanged(nameof(ProfileCapsuleSummary));
+        OnPropertyChanged(nameof(HeroSpecsLine));
+        OnPropertyChanged(nameof(SelectedVersionLabel));
+        OnPropertyChanged(nameof(SelectedVersionBadge));
+        OnPropertyChanged(nameof(RamAllocatedBadge));
         _ = RefreshLoaderVersionsAsync();
         _ = _settings.SaveAsync();
     }
@@ -422,6 +498,8 @@ public sealed partial class PlayViewModel : ViewModelBase
     {
         SelectedProfile.CustomMaxRamMb = value;
         _settings.Config.Game.MaxRamMb = value;
+        OnPropertyChanged(nameof(RamAllocatedBadge));
+        OnPropertyChanged(nameof(HeroSpecsLine));
         _ = _settings.SaveAsync();
     }
 
@@ -449,6 +527,9 @@ public sealed partial class PlayViewModel : ViewModelBase
 
         OnPropertyChanged(nameof(HeroVersionTitle));
         OnPropertyChanged(nameof(ProfileCapsuleSummary));
+        OnPropertyChanged(nameof(HeroSpecsLine));
+        OnPropertyChanged(nameof(SelectedVersionLabel));
+        OnPropertyChanged(nameof(SelectedVersionBadge));
         _ = _settings.SaveAsync();
     }
 
@@ -490,6 +571,10 @@ public sealed partial class PlayViewModel : ViewModelBase
             EnableSecondaryOptiFine = false;
 
         OnPropertyChanged(nameof(HeroVersionTitle));
+        OnPropertyChanged(nameof(ProfileCapsuleSummary));
+        OnPropertyChanged(nameof(HeroSpecsLine));
+        OnPropertyChanged(nameof(SelectedVersionLabel));
+        OnPropertyChanged(nameof(SelectedVersionBadge));
         await _settings.SaveAsync();
         await RefreshLoaderVersionsAsync();
     }
@@ -508,6 +593,10 @@ public sealed partial class PlayViewModel : ViewModelBase
         SelectedVersionEntry = version;
         SelectedProfile.MinecraftVersion = version.Id;
         OnPropertyChanged(nameof(HeroVersionTitle));
+        OnPropertyChanged(nameof(ProfileCapsuleSummary));
+        OnPropertyChanged(nameof(HeroSpecsLine));
+        OnPropertyChanged(nameof(SelectedVersionLabel));
+        OnPropertyChanged(nameof(SelectedVersionBadge));
         await _settings.SaveAsync();
         await RefreshLoaderVersionsAsync();
         if (EnableSecondaryOptiFine)
@@ -518,6 +607,13 @@ public sealed partial class PlayViewModel : ViewModelBase
     private async Task RefreshVersionsAsync()
     {
         await LoadVersionsAsync(forceRefresh: true);
+    }
+
+    [RelayCommand]
+    private void SelectProfile(LaunchProfile? profile)
+    {
+        if (profile is not null)
+            SelectedProfile = profile;
     }
 
     [RelayCommand]
@@ -603,6 +699,12 @@ public sealed partial class PlayViewModel : ViewModelBase
     private void OpenLogsSection() => _navigateToLogs?.Invoke();
 
     [RelayCommand]
+    private void OpenModsSection() => _navigateToMods?.Invoke();
+
+    [RelayCommand]
+    private void OpenSkinsSection() => _navigateToSkins?.Invoke();
+
+    [RelayCommand]
     private void ToggleGameLog() => ShowGameLog = !ShowGameLog;
 
     private async Task LoadVersionsAsync(bool forceRefresh)
@@ -620,6 +722,8 @@ public sealed partial class PlayViewModel : ViewModelBase
             {
                 SelectedProfile.MinecraftVersion = SelectedVersionEntry.Id;
                 OnPropertyChanged(nameof(HeroVersionTitle));
+                OnPropertyChanged(nameof(ProfileCapsuleSummary));
+                OnPropertyChanged(nameof(HeroSpecsLine));
             }
 
             await RefreshLoaderVersionsAsync();
