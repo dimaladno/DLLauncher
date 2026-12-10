@@ -20,7 +20,12 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Build DL-Launcher-Setup.exe (win-x64)
+      - name: Run Unit Tests (Strict Warnings)
+        shell: powershell
+        run: |
+          dotnet test DLLauncher.sln -c Release -p:TreatWarningsAsErrors=true -p:NuGetAudit=false
+
+      - name: Build DL-Launcher-Setup.exe & portable DLLauncher-win-x64.exe (win-x64)
         shell: powershell
         run: |
           dotnet publish src/DLLauncher/DLLauncher.csproj `
@@ -30,6 +35,9 @@ jobs:
             -o publish_win
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+          mkdir dist -Force | Out-Null
+          Copy-Item "publish_win\DLLauncher.exe" "dist\DLLauncher-win-x64.exe" -Force
+
           $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           $gzPath = Join-Path $env:RUNNER_TEMP "DLLauncher.exe.gz"
           $inStream = [System.IO.File]::OpenRead("publish_win\DLLauncher.exe")
@@ -38,7 +46,6 @@ jobs:
           $inStream.CopyTo($gzStream)
           $gzStream.Dispose(); $outStream.Dispose(); $inStream.Dispose()
 
-          mkdir dist -Force | Out-Null
           $args = @(
             "/nologo",
             "/target:winexe",
@@ -60,7 +67,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows-setup
-          path: dist/DL-Launcher-Setup.exe
+          path: |
+            dist/DL-Launcher-Setup.exe
+            dist/DLLauncher-win-x64.exe
 
   build-linux:
     runs-on: ubuntu-latest
@@ -80,7 +89,7 @@ jobs:
       - name: Build Linux AppImage, DEB and RPM
         run: |
           VER="${GITHUB_REF_NAME#v}"
-          if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="2.0.0"; fi
+          if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="3.3.0"; fi
 
           dotnet publish src/DLLauncher/DLLauncher.csproj \
             -c Release -r linux-x64 --self-contained true \
@@ -251,7 +260,7 @@ jobs:
           iconutil -c icns icon.iconset -o "$APP_DIR/Contents/Resources/dl-logo.icns"
 
           VER="${GITHUB_REF_NAME#v}"
-          if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="2.0.0"; fi
+          if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="3.3.0"; fi
 
           cat << EOF > "$APP_DIR/Contents/Info.plist"
           <?xml version="1.0" encoding="UTF-8"?>
@@ -292,8 +301,12 @@ jobs:
           path: release-assets
           merge-multiple: true
 
-      - name: List release assets
-        run: ls -lh release-assets
+      - name: Generate SHA256SUMS.txt & list release assets
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          ls -lh
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -304,8 +317,10 @@ jobs:
           fail_on_unmatched_files: false
           files: |
             release-assets/DL-Launcher-Setup.exe
+            release-assets/DLLauncher-win-x64.exe
             release-assets/DL-Launcher-x86_64.AppImage
             release-assets/*.deb
             release-assets/*.rpm
             release-assets/DL-Launcher-macOS-arm64.dmg
             release-assets/DL-Launcher-macOS-x64.dmg
+            release-assets/SHA256SUMS.txt

@@ -41,6 +41,13 @@ public partial class MainWindow : Window
 
         var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
 
+        if (e.Key == Key.Escape && vm.IsUpdateModalOpen)
+        {
+            vm.DismissUpdateModal();
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Escape && vm.IsCommandPaletteOpen)
         {
             vm.CloseCommandPalette();
@@ -137,6 +144,12 @@ public partial class MainWindow : Window
     {
         if (DataContext is MainWindowViewModel vm)
             vm.CloseCommandPalette();
+    }
+
+    private void OnUpdateBackdropPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm && !vm.IsDownloadingUpdate)
+            vm.DismissUpdateModal();
     }
 
     private void OnPaletteCardPressed(object? sender, PointerPressedEventArgs e)

@@ -2,11 +2,11 @@
   <img src="assets/screenshots/promo-hero-banner.png" alt="DL Launcher v3.2 Showcase" width="100%" />
 </p>
 
-<h1 align="center">DL Launcher v3.2</h1>
+<h1 align="center">DL Launcher v3.3</h1>
 
 <p align="center">
   <b>Современный, лёгкий и атмосферный лаунчер Minecraft на .NET 8 + Avalonia</b><br/>
-  16 живых тем + Live-редактор кастомных тем • 3D-гардероб скинов • 7 загрузчиков • Modrinth &amp; CurseForge • 22 МБ
+  16 живых тем + Live-редактор • Автообновление в 1 клик • 3D-скины • Шаринг модпаков .dlpack • 7 загрузчиков
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-0F172A?style=flat-square" alt="Platforms" />
   <img src="https://img.shields.io/badge/.NET-8.0%20%2B%20Avalonia%2011-2563EB?style=flat-square" alt="Tech" />
   <img src="https://img.shields.io/badge/Themes-16%20Built--in%20%2B%20Custom%20JSON-EC4899?style=flat-square" alt="Themes" />
-  <img src="https://img.shields.io/badge/Tests-25%2F25%20Passing-10B981?style=flat-square" alt="Tests" />
+  <img src="https://img.shields.io/badge/Tests-36%2F36%20Passing-10B981?style=flat-square" alt="Tests" />
 </p>
 
 ---
@@ -84,6 +84,14 @@
     <td align="center"><sub>3D-гардероб скинов и плащей</sub></td>
   </tr>
 </table>
+
+### Автообновление через GitHub Releases и шаринг модпаков `.dlpack`
+* **Всплывающее окно автообновления** — лаунчер сам проверяет новые релизы на GitHub, показывает список изменений и обновляется в 1 клик (бесшовная подмена `.exe` на Windows / `.AppImage` на Linux / `.dmg` на macOS) с бейджем `↑ vX.Y.Z` в шапке.
+* **Экспорт и шаринг сборок `.dlpack` / `.mrpack`** — упаковка профиля, модов, шейдеров, ресурс-паков и конфигов в один файл `.dlpack` с SHA-256 и подсветкой в Проводнике; установка сборки у друга **двойным кликом по файлу** или перетаскиванием в окно с защитой от ZipSlip.
+
+<p align="center">
+  <img src="assets/screenshots/feature-auto-update.png" alt="Auto Update Modal" width="78%" />
+</p>
 
 ### Студия тем, кастомные темы от игроков и Setup-мастер
 * **Свои JSON-темы** — кладите `.dltheme.json` в папку `data/themes/`, перетаскивайте файл в окно лаунчера или собирайте тему прямо во встроенном **Live-редакторе** с мгновенным предпросмотром.

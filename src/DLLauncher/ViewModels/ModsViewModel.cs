@@ -383,7 +383,22 @@ public sealed partial class ModsViewModel : ViewModelBase
         {
             var (ok, _, msg) = await _modpackService.ExportProfileAsync(ActiveProfile, destinationPath, author);
             StatusMessage = msg;
-            _notify(ok ? "Экспорт .dlpack готов" : "Ошибка экспорта", msg, ok ? WarningSeverity.Info : WarningSeverity.Error);
+            _notify(ok ? "Экспорт .dlpack готов — можно делиться!" : "Ошибка экспорта", msg, ok ? WarningSeverity.Info : WarningSeverity.Error);
+
+            // Highlight exported .dlpack in Explorer so the player can drag-and-drop it straight to Telegram/Discord
+            if (ok && OperatingSystem.IsWindows() && File.Exists(destinationPath))
+            {
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = "explorer.exe",
+                        Arguments = $"/select,\"{destinationPath}\"",
+                        UseShellExecute = true
+                    });
+                }
+                catch { /* non-fatal */ }
+            }
         }
         catch (Exception ex)
         {
@@ -426,8 +441,12 @@ public sealed partial class ModsViewModel : ViewModelBase
     public async Task HandleDroppedFilesAsync(IEnumerable<string> filePaths)
     {
         var allPaths = filePaths.ToList();
-        var dlPacks = allPaths.Where(p => p.EndsWith(".dlpack", StringComparison.OrdinalIgnoreCase)).ToList();
-        var modFiles = allPaths.Where(p => !p.EndsWith(".dlpack", StringComparison.OrdinalIgnoreCase)).ToList();
+        var dlPacks = allPaths.Where(p =>
+            p.EndsWith(".dlpack", StringComparison.OrdinalIgnoreCase) ||
+            p.EndsWith(".mrpack", StringComparison.OrdinalIgnoreCase)).ToList();
+        var modFiles = allPaths.Where(p =>
+            !p.EndsWith(".dlpack", StringComparison.OrdinalIgnoreCase) &&
+            !p.EndsWith(".mrpack", StringComparison.OrdinalIgnoreCase)).ToList();
 
         foreach (var pack in dlPacks)
             await ImportDlPackFromPathAsync(pack);

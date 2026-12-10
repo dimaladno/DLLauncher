@@ -167,6 +167,11 @@ public sealed class LauncherGeneralSettings
     /// Tracks whether the player completed the interactive first-run Setup / Onboarding wizard.
     /// </summary>
     public bool HasCompletedOnboarding { get; set; } = false;
+
+    /// <summary>
+    /// Version tag skipped by the user in the auto-update dialog (e.g. "3.3.0").
+    /// </summary>
+    public string? SkippedUpdateVersion { get; set; }
 }
 
 public sealed class AccountProfile

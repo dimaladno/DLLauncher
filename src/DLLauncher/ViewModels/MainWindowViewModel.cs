@@ -36,7 +36,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly IDownloadService _downloads;
     private readonly IDialogService _dialogs;
     private readonly AccountStateStore _accountStore;
+    private readonly UpdateService? _updateService;
     private readonly Action? _openOnboardingWizard;
+    private readonly Action? _shutdownApp;
+    private UpdateCheckResult? _pendingUpdate;
+    private System.Threading.CancellationTokenSource? _updateCts;
 
     private readonly Lazy<AccountsViewModel> _accountsLazy;
     private readonly Lazy<ModsViewModel> _modsLazy;
@@ -105,6 +109,34 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
         SelectedQuickItem = FilteredQuickItems[idx];
     }
+
+    // Auto-Update Modal & Topbar Pill (GitHub Releases API)
+    [ObservableProperty]
+    private bool _isUpdateModalOpen;
+
+    [ObservableProperty]
+    private bool _hasPendingUpdate;
+
+    [ObservableProperty]
+    private string _pendingUpdateBadgeText = string.Empty;
+
+    [ObservableProperty]
+    private string _updateVersionHeading = string.Empty;
+
+    [ObservableProperty]
+    private string _updateAssetMeta = string.Empty;
+
+    [ObservableProperty]
+    private string _updateReleaseNotes = string.Empty;
+
+    [ObservableProperty]
+    private bool _isDownloadingUpdate;
+
+    [ObservableProperty]
+    private double _updateDownloadPercent;
+
+    [ObservableProperty]
+    private string _updateStatusMessage = string.Empty;
 
     // Appearance state bound to ParticleBackgroundControl
     [ObservableProperty]
@@ -222,7 +254,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Func<ServerViewModel> serverFactory,
         Func<LogsViewModel> logsFactory,
         Func<SettingsViewModel> settingsFactory,
-        Action? openOnboardingWizard = null)
+        Action? openOnboardingWizard = null,
+        UpdateService? updateService = null,
+        Action? shutdownApp = null)
     {
         _settings = settings;
         _themeService = themeService;
@@ -230,6 +264,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _dialogs = dialogs;
         _accountStore = accountStore;
         _openOnboardingWizard = openOnboardingWizard;
+        _updateService = updateService;
+        _shutdownApp = shutdownApp;
         PlayVm = playVm;
 
         _accountsLazy = new Lazy<AccountsViewModel>(accountsFactory);
@@ -365,6 +401,121 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     [RelayCommand]
     public void CloseCommandPalette() => IsCommandPaletteOpen = false;
+
+    public void PresentAvailableUpdate(UpdateCheckResult update, bool forceOpenModal = false)
+    {
+        if (!update.IsUpdateAvailable) return;
+
+        void Apply()
+        {
+            _pendingUpdate = update;
+            HasPendingUpdate = true;
+            PendingUpdateBadgeText = $"↑ v{update.LatestVersion}";
+            UpdateVersionHeading = $"v{update.CurrentVersion}  →  v{update.LatestVersion}";
+            var sizeStr = update.AssetSizeBytes > 0
+                ? $"  ·  {update.AssetSizeBytes / (1024.0 * 1024.0):F1} МБ"
+                : string.Empty;
+            UpdateAssetMeta = string.IsNullOrWhiteSpace(update.AssetFileName)
+                ? "GitHub Releases"
+                : $"{update.AssetFileName}{sizeStr}";
+            UpdateReleaseNotes = string.IsNullOrWhiteSpace(update.ReleaseNotes)
+                ? "Исправления, улучшения дизайна и новые функции DL Launcher."
+                : update.ReleaseNotes;
+            UpdateStatusMessage = string.Empty;
+            UpdateDownloadPercent = 0;
+
+            var skipped = _settings.Config.Launcher.SkippedUpdateVersion;
+            if (forceOpenModal || !string.Equals(skipped, update.LatestVersion, StringComparison.OrdinalIgnoreCase))
+            {
+                IsUpdateModalOpen = true;
+            }
+        }
+
+        if (Dispatcher.UIThread.CheckAccess()) Apply();
+        else Dispatcher.UIThread.Post(Apply);
+    }
+
+    [RelayCommand]
+    public void OpenUpdateModal()
+    {
+        if (_pendingUpdate is not null)
+            IsUpdateModalOpen = true;
+    }
+
+    [RelayCommand]
+    public void DismissUpdateModal()
+    {
+        if (IsDownloadingUpdate)
+        {
+            _updateCts?.Cancel();
+            IsDownloadingUpdate = false;
+        }
+        IsUpdateModalOpen = false;
+    }
+
+    [RelayCommand]
+    private async Task SkipThisUpdateAsync()
+    {
+        if (_pendingUpdate is not null)
+        {
+            _settings.Config.Launcher.SkippedUpdateVersion = _pendingUpdate.LatestVersion;
+            try { await _settings.SaveAsync(); } catch { /* ignore */ }
+        }
+        IsUpdateModalOpen = false;
+    }
+
+    [RelayCommand]
+    private void OpenUpdateGitHub()
+        => UpdateService.OpenUrl(_pendingUpdate?.ReleaseUrl ?? UpdateService.ReleasesPageUrl);
+
+    [RelayCommand]
+    private async Task InstallPendingUpdateAsync()
+    {
+        if (_pendingUpdate is null || _updateService is null || IsDownloadingUpdate) return;
+
+        IsDownloadingUpdate = true;
+        UpdateDownloadPercent = 0;
+        UpdateStatusMessage = $"Скачивание {_pendingUpdate.AssetFileName ?? "обновления"}…";
+        _updateCts?.Dispose();
+        _updateCts = new System.Threading.CancellationTokenSource();
+
+        try
+        {
+            var progress = new Progress<double>(pct =>
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    UpdateDownloadPercent = pct;
+                    UpdateStatusMessage = $"Загрузка v{_pendingUpdate.LatestVersion}… {pct:F0}%";
+                });
+            });
+
+            var (ok, shouldExit, msg) = await _updateService.DownloadAndApplyUpdateAsync(_pendingUpdate, progress, _updateCts.Token);
+            UpdateStatusMessage = msg;
+            PushNotification(ok ? "Обновление DL Launcher" : "Ошибка обновления", msg, ok ? WarningSeverity.Info : WarningSeverity.Warning);
+
+            if (ok && shouldExit)
+            {
+                await Task.Delay(700);
+                Dispatcher.UIThread.Post(() => _shutdownApp?.Invoke());
+            }
+        }
+        finally
+        {
+            IsDownloadingUpdate = false;
+        }
+    }
+
+    public async Task ImportDlPackFromShellArgAsync(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath) || !System.IO.File.Exists(filePath))
+            return;
+
+        await NavigateAsync("Mods");
+        await _modsLazy.Value.ImportDlPackFromPathAsync(filePath);
+        await PlayVm.OnNavigatedToAsync();
+        await NavigateAsync("Play");
+    }
 
     [RelayCommand]
     private async Task ExecuteQuickItemAsync(QuickSearchItem? item)

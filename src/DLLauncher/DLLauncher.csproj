@@ -16,9 +16,9 @@
     <Authors>dimaladno</Authors>
     <Company>dimaladno</Company>
     <Description>Modern cosmic Minecraft launcher with full loader, mod, and local server support.</Description>
-    <Version>3.2.0</Version>
-    <FileVersion>3.2.0.0</FileVersion>
-    <AssemblyVersion>3.2.0.0</AssemblyVersion>
+    <Version>3.3.0</Version>
+    <FileVersion>3.3.0.0</FileVersion>
+    <AssemblyVersion>3.3.0.0</AssemblyVersion>
     <ApplicationIcon>Assets\dl-logo.ico</ApplicationIcon>
 
     <!-- Single-file & Trimming Safe Defaults (activated on Release publish) -->

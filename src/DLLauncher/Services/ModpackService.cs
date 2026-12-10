@@ -66,7 +66,8 @@ public sealed class DlPackModEntry
 public sealed class ModpackService
 {
     private const long MaxSingleOverrideFileBytes = 25 * 1024 * 1024;   // 25 MB per non-mod file
-    private const long MaxTotalPackPayloadBytes = 250 * 1024 * 1024;   // 250 MB safety cap
+    private const long MaxTotalPackPayloadBytes = 250 * 1024 * 1024;    // 250 MB export safety cap
+    private const long MaxTotalExtractedBytes = 512 * 1024 * 1024;      // 512 MB zip-bomb guard on import
 
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
@@ -189,18 +190,52 @@ public sealed class ModpackService
         try
         {
             using var zip = ZipFile.OpenRead(dlPackPath);
-            var manifestEntry = zip.GetEntry("dlpack.json");
-            if (manifestEntry is null)
-                return (false, null, 0, "Файл не является корректным .dlpack (нет dlpack.json).");
+            DlPackManifest? manifest = null;
 
-            DlPackManifest? manifest;
-            await using (var s = manifestEntry.Open())
+            var manifestEntry = zip.GetEntry("dlpack.json");
+            if (manifestEntry is not null)
             {
+                await using var s = manifestEntry.Open();
                 manifest = await JsonSerializer.DeserializeAsync<DlPackManifest>(s, JsonOpts, ct);
+            }
+            else if (zip.GetEntry("modrinth.index.json") is { } mrEntry)
+            {
+                // Native .mrpack (Modrinth modpack) manifest support
+                await using var s = mrEntry.Open();
+                using var doc = await JsonDocument.ParseAsync(s, cancellationToken: ct);
+                var root = doc.RootElement;
+                var name = root.TryGetProperty("name", out var nEl) ? nEl.GetString() : null;
+                string mcVer = "1.21.4";
+                var loader = LoaderType.Fabric;
+                string? loaderVer = null;
+
+                if (root.TryGetProperty("dependencies", out var deps) && deps.ValueKind == JsonValueKind.Object)
+                {
+                    if (deps.TryGetProperty("minecraft", out var mv)) mcVer = mv.GetString() ?? mcVer;
+                    if (deps.TryGetProperty("fabric-loader", out var fl)) { loader = LoaderType.Fabric; loaderVer = fl.GetString(); }
+                    else if (deps.TryGetProperty("neoforge", out var nf)) { loader = LoaderType.NeoForge; loaderVer = nf.GetString(); }
+                    else if (deps.TryGetProperty("forge", out var fg)) { loader = LoaderType.Forge; loaderVer = fg.GetString(); }
+                    else if (deps.TryGetProperty("quilt-loader", out var ql)) { loader = LoaderType.Quilt; loaderVer = ql.GetString(); }
+                    else loader = LoaderType.Vanilla;
+                }
+
+                manifest = new DlPackManifest
+                {
+                    FormatVersion = 1,
+                    PackName = string.IsNullOrWhiteSpace(name) ? Path.GetFileNameWithoutExtension(dlPackPath) : name!,
+                    Author = "Modrinth",
+                    MinecraftVersion = mcVer,
+                    PrimaryLoader = loader,
+                    PrimaryLoaderVersion = loaderVer
+                };
+            }
+            else
+            {
+                return (false, null, 0, "Файл не является корректным .dlpack или .mrpack (нет манифеста).");
             }
 
             if (manifest is null || string.IsNullOrWhiteSpace(manifest.MinecraftVersion))
-                return (false, null, 0, "Повреждённый манифест dlpack.json.");
+                return (false, null, 0, "Повреждённый манифест модпака.");
 
             var baseName = string.IsNullOrWhiteSpace(manifest.PackName)
                 ? Path.GetFileNameWithoutExtension(dlPackPath)
@@ -234,13 +269,16 @@ public sealed class ModpackService
             Directory.CreateDirectory(targetRoot);
 
             var extracted = 0;
+            long extractedBytes = 0;
             foreach (var entry in zip.Entries)
             {
                 ct.ThrowIfCancellationRequested();
                 if (string.IsNullOrEmpty(entry.Name)) continue; // directory entry
                 if (!entry.FullName.StartsWith("overrides/", StringComparison.OrdinalIgnoreCase)) continue;
+                if (entry.Length < 0 || extractedBytes + entry.Length > MaxTotalExtractedBytes) continue;
 
                 var relPath = entry.FullName["overrides/".Length..].Replace('/', Path.DirectorySeparatorChar);
+                if (Path.IsPathRooted(relPath)) continue;
                 var destPath = Path.GetFullPath(Path.Combine(targetRoot, relPath));
 
                 // ZipSlip traversal protection
@@ -252,6 +290,7 @@ public sealed class ModpackService
                     Directory.CreateDirectory(parentDir);
 
                 entry.ExtractToFile(destPath, overwrite: true);
+                extractedBytes += entry.Length;
                 extracted++;
             }
 

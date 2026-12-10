@@ -251,8 +251,27 @@
                     <!-- Drag Spacer -->
                     <Border Grid.Column="1" Background="Transparent" />
 
-                    <!-- Right: Ultra-Clean Floating Theme & Bell Pill + Window Captions Pill -->
+                    <!-- Right: Update Available Pill + Floating Theme & Bell Pill + Window Captions Pill -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+
+                        <!-- Pulsing Auto-Update Pill (visible whenever a newer GitHub Release exists) -->
+                        <Button Classes="glass-btn"
+                                Height="34"
+                                CornerRadius="999"
+                                Padding="12,0"
+                                IsVisible="{Binding HasPendingUpdate}"
+                                ToolTip.Tip="Доступно обновление DL Launcher — нажмите, чтобы установить"
+                                Command="{Binding OpenUpdateModalCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <Ellipse Width="7" Height="7" Fill="#34D399" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding PendingUpdateBadgeText}"
+                                           FontFamily="{DynamicResource ThemeMonoFont}"
+                                           FontSize="11.5"
+                                           FontWeight="Bold"
+                                           Foreground="#34D399"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
 
                         <Border Classes="floating-pill" Padding="5,3">
                             <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
@@ -536,6 +555,125 @@
                                        Foreground="{DynamicResource ThemeTextMutedBrush}" HorizontalAlignment="Center" />
                         </Border>
                     </Grid>
+                </Border>
+            </Border>
+        </Grid>
+
+        <!-- ==================== AUTO-UPDATE MODAL (GitHub Releases API) ==================== -->
+        <Grid Background="#94040710"
+              IsVisible="{Binding IsUpdateModalOpen}"
+              ZIndex="90"
+              PointerPressed="OnUpdateBackdropPressed">
+            <Border Classes="bezel-outer"
+                    Width="510"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center"
+                    PointerPressed="OnPaletteCardPressed">
+                <Border Classes="modal-card" Padding="22">
+                    <StackPanel Spacing="16">
+                        <!-- Header: Untouched Crystalline DL Logo + Badge + Version Arrow -->
+                        <Grid ColumnDefinitions="Auto,14,*,Auto">
+                            <controls:OrbitalLogoControl Grid.Column="0" Width="52" Height="52" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="2" Spacing="3" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Border Background="{DynamicResource ThemeSuccessSoftBrush}"
+                                            BorderBrush="{DynamicResource ThemeSuccessBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="999"
+                                            Padding="9,2">
+                                        <TextBlock Text="ДОСТУПНО ОБНОВЛЕНИЕ"
+                                                   FontFamily="{DynamicResource ThemeMonoFont}"
+                                                   FontSize="9.5"
+                                                   FontWeight="Bold"
+                                                   Foreground="#34D399" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="{Binding UpdateVersionHeading}"
+                                           FontFamily="{DynamicResource ThemeDisplayFont}"
+                                           FontSize="20"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                <TextBlock Text="{Binding UpdateAssetMeta}"
+                                           FontFamily="{DynamicResource ThemeMonoFont}"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                            </StackPanel>
+                            <Button Grid.Column="3" Classes="caption-btn" VerticalAlignment="Top"
+                                    ToolTip.Tip="Закрыть"
+                                    Command="{Binding DismissUpdateModalCommand}">
+                                <PathIcon Width="10" Height="10" Data="M6.2 5L12 10.8L17.8 5L19 6.2L13.2 12L19 17.8L17.8 19L12 13.2L6.2 19L5 17.8L10.8 12L5 6.2L6.2 5Z" />
+                            </Button>
+                        </Grid>
+
+                        <!-- Release Notes Card -->
+                        <Border Classes="glass-subcard" Padding="14,12">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="ЧТО НОВОГО" Classes="eyebrow" />
+                                <ScrollViewer MaxHeight="168" VerticalScrollBarVisibility="Auto">
+                                    <TextBlock Text="{Binding UpdateReleaseNotes}"
+                                               FontSize="12.5"
+                                               LineHeight="19"
+                                               Foreground="{DynamicResource ThemeTextSecondaryBrush}"
+                                               TextWrapping="Wrap" />
+                                </ScrollViewer>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Live Download Progress (visible while downloading or showing status) -->
+                        <StackPanel Spacing="6"
+                                    IsVisible="{Binding UpdateStatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Text="{Binding UpdateStatusMessage}"
+                                           FontFamily="{DynamicResource ThemeMonoFont}" FontSize="11.5"
+                                           Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" Text="{Binding UpdateDownloadPercent, StringFormat='{}{0:F0}%'}"
+                                           FontFamily="{DynamicResource ThemeMonoFont}" FontSize="11" FontWeight="Bold"
+                                           Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+                                           IsVisible="{Binding IsDownloadingUpdate}" />
+                            </Grid>
+                            <ProgressBar Classes="dl-progress"
+                                         Height="6"
+                                         Minimum="0"
+                                         Maximum="100"
+                                         Value="{Binding UpdateDownloadPercent}"
+                                         IsVisible="{Binding IsDownloadingUpdate}" />
+                        </StackPanel>
+
+                        <!-- Actions: Primary 1-click Update CTA + Later + GitHub + Skip -->
+                        <StackPanel Spacing="10">
+                            <Grid ColumnDefinitions="*,10,Auto">
+                                <Button Grid.Column="0"
+                                        Classes="play-cta"
+                                        Height="46"
+                                        HorizontalAlignment="Stretch"
+                                        IsEnabled="{Binding !IsDownloadingUpdate}"
+                                        Command="{Binding InstallPendingUpdateCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                                        <PathIcon Width="14" Height="14" Foreground="#FFFFFF"
+                                                  Data="M12 3V14.2L8.4 10.6L7 12L12 17L17 12L15.6 10.6L12 14.2V3ZM5 19H19V21H5V19Z" />
+                                        <TextBlock Text="Обновить сейчас" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="2"
+                                        Classes="glass-btn"
+                                        Height="46"
+                                        Padding="18,0"
+                                        Content="Позже"
+                                        Command="{Binding DismissUpdateModalCommand}" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Button Grid.Column="0" Classes="quiet-link" FontSize="11.5"
+                                        Content="Пропустить эту версию"
+                                        IsEnabled="{Binding !IsDownloadingUpdate}"
+                                        Command="{Binding SkipThisUpdateCommand}" />
+                                <Button Grid.Column="2" Classes="quiet-link" FontSize="11.5"
+                                        Content="Открыть релиз на GitHub ↗"
+                                        Command="{Binding OpenUpdateGitHubCommand}" />
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
                 </Border>
             </Border>
         </Grid>

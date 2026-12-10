@@ -48,6 +48,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly UpdateService _updateService;
     private readonly Action<string, string, WarningSeverity> _notify;
     private readonly Action? _openOnboardingWizard;
+    private readonly Action<UpdateCheckResult>? _onUpdateFound;
 
     private bool _isBinding;
     private UpdateCheckResult? _pendingUpdate;
@@ -261,7 +262,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
         AccountStateStore accountStore,
         UpdateService updateService,
         Action<string, string, WarningSeverity> notify,
-        Action? openOnboardingWizard = null)
+        Action? openOnboardingWizard = null,
+        Action<UpdateCheckResult>? onUpdateFound = null)
     {
         _settings = settings;
         _themeService = themeService;
@@ -274,6 +276,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _updateService = updateService;
         _notify = notify;
         _openOnboardingWizard = openOnboardingWizard;
+        _onUpdateFound = onUpdateFound;
 
         foreach (var palette in _themeService.GetAllPalettes())
             ThemeCards.Add(new ThemeCardItem(palette, false));
@@ -924,6 +927,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 IsUpdateAvailable = true;
                 UpdateStatusText = $"Доступна новая версия v{res.LatestVersion} (текущая v{res.CurrentVersion})";
                 UpdateReleaseNotes = res.ReleaseNotes;
+                _onUpdateFound?.Invoke(res);
                 _notify("Доступно обновление", $"Вышла версия DL Launcher v{res.LatestVersion}!", WarningSeverity.Info);
             }
             else

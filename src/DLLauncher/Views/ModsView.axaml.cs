@@ -10,9 +10,15 @@ namespace DLLauncher.Views;
 
 public partial class ModsView : UserControl
 {
-    private static readonly FilePickerFileType DlPackFileType = new("DL Launcher Modpack (.dlpack)")
+    private static readonly FilePickerFileType DlPackExportFileType = new("DL Launcher Modpack (.dlpack)")
     {
         Patterns = ["*.dlpack"],
+        MimeTypes = ["application/zip"]
+    };
+
+    private static readonly FilePickerFileType DlPackImportFileType = new("DL Launcher / Modrinth Modpack (.dlpack, .mrpack)")
+    {
+        Patterns = ["*.dlpack", "*.mrpack"],
         MimeTypes = ["application/zip"]
     };
 
@@ -35,7 +41,7 @@ public partial class ModsView : UserControl
             Title = "Экспорт модпака в один файл .dlpack",
             SuggestedFileName = $"{safeName}.dlpack",
             DefaultExtension = "dlpack",
-            FileTypeChoices = [DlPackFileType]
+            FileTypeChoices = [DlPackExportFileType]
         });
 
         var localPath = file?.TryGetLocalPath();
@@ -51,9 +57,9 @@ public partial class ModsView : UserControl
 
         var files = await sp.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Выберите файл модпака .dlpack",
+            Title = "Выберите файл модпака .dlpack или .mrpack",
             AllowMultiple = false,
-            FileTypeFilter = [DlPackFileType]
+            FileTypeFilter = [DlPackImportFileType]
         });
 
         var localPath = files.FirstOrDefault()?.TryGetLocalPath();

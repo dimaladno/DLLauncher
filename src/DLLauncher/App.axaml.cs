@@ -179,8 +179,10 @@ public partial class App : Application
                 () => new SkinsViewModel(settingsService, skinService, accountStore, Notify),
                 () => new ServerViewModel(settingsService, new ServerService(settingsService, loaderService, javaService), versionService, Notify),
                 () => new LogsViewModel(logger, settingsService),
-                () => new SettingsViewModel(settingsService, themeService, downloadService, javaService, authService, skinService, dialogService, accountStore, updateService, Notify, ShowOnboardingWizard),
-                ShowOnboardingWizard);
+                () => new SettingsViewModel(settingsService, themeService, downloadService, javaService, authService, skinService, dialogService, accountStore, updateService, Notify, ShowOnboardingWizard, res => mainVm?.PresentAvailableUpdate(res, forceOpenModal: true)),
+                ShowOnboardingWizard,
+                updateService,
+                () => desktop.Shutdown());
 
             splashVm.Progress = 100;
             splashVm.StatusMessage = "Готово!";
@@ -270,6 +272,11 @@ public partial class App : Application
             };
 
             var forceSetupArg = desktop.Args?.Any(a => string.Equals(a, "--setup", StringComparison.OrdinalIgnoreCase)) == true;
+            var demoUpdateArg = desktop.Args?.Any(a => string.Equals(a, "--demo-update", StringComparison.OrdinalIgnoreCase)) == true;
+            var packFileArg = desktop.Args?.FirstOrDefault(a =>
+                !string.IsNullOrWhiteSpace(a) &&
+                (a.EndsWith(".dlpack", StringComparison.OrdinalIgnoreCase) || a.EndsWith(".mrpack", StringComparison.OrdinalIgnoreCase)) &&
+                File.Exists(a));
             var shouldRunOnboarding = forceSetupArg || !cfg.Launcher.HasCompletedOnboarding;
 
             desktop.MainWindow = mainWindow;
@@ -282,6 +289,25 @@ public partial class App : Application
             if (shouldRunOnboarding)
             {
                 ShowOnboardingWizard();
+            }
+
+            if (demoUpdateArg)
+            {
+                mainVm.PresentAvailableUpdate(new UpdateCheckResult(
+                    IsUpdateAvailable: true,
+                    CurrentVersion: UpdateService.CurrentVersionString,
+                    LatestVersion: "3.4.0",
+                    ReleaseNotes: "• Автообновление в 1 клик через GitHub Releases API\n• Поддержка сборок Linux (.AppImage/.deb/.rpm) и macOS (.dmg)\n• Шаринг модпаков .dlpack двойным кликом с автосозданием профиля\n• Чистая структура папки установки: DLLauncher.exe, data/, game/",
+                    ReleaseUrl: UpdateService.ReleasesPageUrl,
+                    AssetDownloadUrl: UpdateService.ReleasesPageUrl,
+                    AssetFileName: "DLLauncher-win-x64.exe",
+                    ErrorMessage: null,
+                    AssetSizeBytes: 23_800_000), forceOpenModal: true);
+            }
+
+            if (!string.IsNullOrWhiteSpace(packFileArg))
+            {
+                _ = RunSafeAsync("ShellDlPackImport", () => mainVm.ImportDlPackFromShellArgAsync(packFileArg), logger);
             }
 
             logger.Info("Startup", $"Окно открыто за {sw.ElapsedMilliseconds} мс (Lazy Load активен).");
@@ -304,20 +330,18 @@ public partial class App : Application
 
             _ = RunSafeAsync("HomeInit", () => mainVm.InitializeHomeAsync(), logger);
 
-            if (cfg.Launcher.AutoCheckUpdates)
+            if (cfg.Launcher.AutoCheckUpdates && !demoUpdateArg)
             {
                 _ = Task.Run(async () =>
                 {
                     try
                     {
-                        await Task.Delay(3200);
+                        await Task.Delay(2600);
                         var res = await updateService.CheckForUpdatesAsync();
                         if (res.IsUpdateAvailable)
                         {
-                            Notify(
-                                "Доступно обновление DL Launcher",
-                                $"Вышла версия v{res.LatestVersion} (у вас v{res.CurrentVersion}). Откройте Настройки → Проверить обновления.",
-                                Models.WarningSeverity.Info);
+                            logger.Info("Updates", $"Найдено обновление v{res.LatestVersion} (текущая v{res.CurrentVersion}).");
+                            mainVm.PresentAvailableUpdate(res, forceOpenModal: false);
                         }
                     }
                     catch (Exception ex)
