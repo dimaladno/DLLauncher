@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="aurora">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DL Launcher — Современный лаунчер Minecraft нового поколения</title>
+  <meta name="description" content="Быстрый Open Source Minecraft-лаунчер на .NET 8 + Avalonia: 16 живых тем + Live-редактор, 3D-гардероб скинов, 7 загрузчиков, Modrinth & CurseForge, автообновление в 1 клик и шаринг модпаков .dlpack." />
+
+  <!-- Open Graph / Telegram / VK / Discord Rich Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://dimaladno.github.io/DLLauncher/" />
+  <meta property="og:title" content="DL Launcher — Атмосферный Minecraft-лаунчер (22 МБ · Open Source)" />
+  <meta property="og:description" content="16 живых тем + свой редактор, 3D-скины, Modrinth/CurseForge, FPS Boost, шаринг сборок .dlpack и автообновление через GitHub." />
+  <meta property="og:image" content="https://dimaladno.github.io/DLLauncher/assets/promo-hero-banner.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="icon" href="./assets/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="./assets/dl-logo.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Ambient Volumetric Background Plumes -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="noise-layer"></div>
+  </div>
+
+  <!-- Floating Glass Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand">
+        <img src="./assets/dl-logo.png" alt="DL Launcher" class="brand-logo" width="34" height="34" />
+        <span class="brand-name">DL Launcher</span>
+        <span class="version-chip" id="navVersionChip">v3.3.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Основная навигация">
+        <a href="#themes">Темы</a>
+        <a href="#features">Возможности</a>
+        <a href="#download">Скачать</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="theme-cycle-btn" id="themeCycleBtn" title="Переключить атмосферу сайта">
+          <span class="theme-dot"></span>
+          <span id="themeCycleLabel">Aurora</span>
+        </button>
+
+        <a href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener" class="gh-btn" title="Открыть исходный код на GitHub">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.37-2.22-.26-4.55-1.14-4.55-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z" />
+          </svg>
+          <span id="ghStarsLabel">GitHub</span>
+        </a>
+
+        <a href="#download" class="btn-sm-primary">Скачать</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ==================== HERO SECTION ==================== -->
+    <section class="hero" id="themes">
+      <div class="container hero-content">
+        <div class="release-pill">
+          <span class="pulse-dot"></span>
+          <span id="heroReleaseText">Актуальный релиз v3.3.0 · Windows / Linux / macOS</span>
+        </div>
+
+        <h1 class="hero-title">
+          Minecraft-лаунчер,<br />
+          который <span class="accent-gradient-text">кайфово запускать</span>
+        </h1>
+
+        <p class="hero-sub">
+          Никакой рекламы, майнеров и тормозов. Один компактный файл <strong>22 МБ</strong> на .NET 8 + Avalonia:
+          16 живых атмосферных тем, встроенный редактор тем, 3D-гардероб скинов, Modrinth &amp; CurseForge и автообновление в 1 клик.
+        </p>
+
+        <div class="hero-cta-row">
+          <a id="primaryDownloadBtn" href="https://github.com/dimaladno/DLLauncher/releases/latest" class="btn-primary">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" />
+            </svg>
+            <span id="primaryDownloadLabel">Скачать для Windows</span>
+          </a>
+          <a href="#download" class="btn-glass">Все платформы (Linux / macOS)</a>
+        </div>
+
+        <div class="trust-strip">
+          <span>✓ 100% Open Source</span>
+          <span>✓ Без рекламы и слежки</span>
+          <span>✓ Автообновление из коробки</span>
+          <span>✓ Чистая папка: 3 элемента</span>
+        </div>
+
+        <!-- Live Interactive Theme Showcase Window -->
+        <div class="showcase-shell">
+          <div class="showcase-bezel">
+            <img
+              id="heroShowcaseImg"
+              src="./assets/theme-aurora.jpg"
+              alt="Интерфейс DL Launcher в теме Aurora"
+              class="showcase-img"
+              width="1240"
+              height="760"
+            />
+          </div>
+
+          <!-- Interactive 7-Theme Switcher Bar -->
+          <div class="theme-switcher" role="tablist" aria-label="Выбор темы оформления">
+            <button type="button" class="theme-pill active" data-theme-pick="aurora" role="tab" aria-selected="true">
+              <span class="swatch" style="--c1:#0D9488;--c2:#5EEAD4"></span>Aurora
+            </button>
+            <button type="button" class="theme-pill" data-theme-pick="sakura" role="tab" aria-selected="false">
+              <span class="swatch" style="--c1:#DB2777;--c2:#F9A8D4"></span>Sakura
+            </button>
+            <button type="button" class="theme-pill" data-theme-pick="forest" role="tab" aria-selected="false">
+              <span class="swatch" style="--c1:#059669;--c2:#34D399"></span>Forest
+            </button>
+            <button type="button" class="theme-pill" data-theme-pick="cybernight" role="tab" aria-selected="false">
+              <span class="swatch" style="--c1:#4F46E5;--c2:#818CF8"></span>Cyber Night
+            </button>
+            <button type="button" class="theme-pill" data-theme-pick="ocean" role="tab" aria-selected="false">
+              <span class="swatch" style="--c1:#0369A1;--c2:#38BDF8"></span>Ocean
+            </button>
+            <button type="button" class="theme-pill" data-theme-pick="midnight" role="tab" aria-selected="false">
+              <span class="swatch" style="--c1:#2563EB;--c2:#60A5FA"></span>Midnight
+            </button>
+            <button type="button" class="theme-pill" data-theme-pick="light" role="tab" aria-selected="false">
+              <span class="swatch" style="--c1:#E2E8F0;--c2:#2563EB"></span>Light
+            </button>
+          </div>
+          <p class="switcher-hint">Потыкай темы выше — перекрашивается весь сайт и живой скриншот лаунчера</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STATS STRIP ==================== -->
+    <section class="stats-section">
+      <div class="container stats-grid">
+        <div class="stat-card">
+          <div class="stat-val">22 МБ</div>
+          <div class="stat-lbl">Один компактный файл без .NET</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val">16 + ∞</div>
+          <div class="stat-lbl">Встроенных тем и свой редактор</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val">7</div>
+          <div class="stat-lbl">Загрузчиков + Forge + OptiFine</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statDownloads">36 / 36</div>
+          <div class="stat-lbl" id="statDownloadsLbl">Автотестов пройдено в CI</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BENTO FEATURES ==================== -->
+    <section class="features-section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">ВСЁ ПРОДУМАНО ДО МЕЛОЧЕЙ</span>
+          <h2>Сделан игроками для игроков</h2>
+          <p>Каждый экран и каждое меню вылизаны без визуального мусора — меньше кликов до входа в мир.</p>
+        </div>
+
+        <div class="bento-grid">
+          <!-- Card 1: Auto-Update -->
+          <article class="bento-card bento-wide">
+            <div class="bento-copy">
+              <span class="bento-tag">GITHUB RELEASES API</span>
+              <h3>Автообновление в 1 клик</h3>
+              <p>Как только выходит новая версия, лаунчер сам показывает красивое окно с ченджлогом, проверяет целостность файла, обновляется и перезапускается за пару секунд.</p>
+            </div>
+            <button type="button" class="bento-media" data-lightbox="./assets/feature-auto-update.jpg" data-caption="Всплывающее окно автообновления в 1 клик через GitHub Releases API">
+              <img src="./assets/feature-auto-update.jpg" alt="Окно автообновления DL Launcher" loading="lazy" />
+            </button>
+          </article>
+
+          <!-- Card 2: Version Picker & Ctrl+K -->
+          <article class="bento-card">
+            <div class="bento-copy">
+              <span class="bento-tag">БЫСТРЫЙ UX</span>
+              <h3>Поиск версий и палитра Ctrl+K</h3>
+              <p>Мгновенный поиск версий с фильтрами (Релизы, Снапшоты, Старые), горячие клавиши <code>Ctrl+Enter</code>, <code>Ctrl+1..6</code> и Spotlight-поиск <code>Ctrl+K</code>.</p>
+            </div>
+            <button type="button" class="bento-media" data-lightbox="./assets/feature-version-picker.jpg" data-caption="Поисковый Version Picker с фильтрами и индикаторами установленных версий">
+              <img src="./assets/feature-version-picker.jpg" alt="Поисковый Version Picker" loading="lazy" />
+            </button>
+          </article>
+
+          <!-- Card 3: Mods + .dlpack -->
+          <article class="bento-card">
+            <div class="bento-copy">
+              <span class="bento-tag">MODRINTH + CURSEFORGE</span>
+              <h3>Моды, FPS Boost и шаринг .dlpack</h3>
+              <p>Ставь моды, шейдеры и ресурс-паки из одного окна. Делись готовой сборкой в один файл <code>.dlpack</code> — друг просто дважды кликает по файлу и играет!</p>
+            </div>
+            <button type="button" class="bento-media" data-lightbox="./assets/feature-mods.jpg" data-caption="Хаб контента Modrinth & CurseForge с FPS Boost и экспортом .dlpack">
+              <img src="./assets/feature-mods.jpg" alt="Хаб модов и сборок" loading="lazy" />
+            </button>
+          </article>
+
+          <!-- Card 4: 3D Skins -->
+          <article class="bento-card">
+            <div class="bento-copy">
+              <span class="bento-tag">3D СТУДИЯ</span>
+              <h3>3D-гардероб скинов и плащей</h3>
+              <p>Плавный 3D-рендер с автоопределением Slim / Classic, вращением мышью, импортом по нику Mojang / Ely.by и перетаскиванием <code>.png</code> прямо в окно.</p>
+            </div>
+            <button type="button" class="bento-media" data-lightbox="./assets/feature-skins.jpg" data-caption="3D-гардероб скинов и плащей с автоопределением Slim/Classic">
+              <img src="./assets/feature-skins.jpg" alt="3D-гардероб скинов" loading="lazy" />
+            </button>
+          </article>
+
+          <!-- Card 5: Theme Studio -->
+          <article class="bento-card">
+            <div class="bento-copy">
+              <span class="bento-tag">КАСТОМНЫЕ JSON-ТЕМЫ</span>
+              <h3>Студия тем и Live-редактор</h3>
+              <p>Создавай свои темы прямо внутри лаунчера с предпросмотром в реальном времени, кидай <code>.dltheme.json</code> в папку <code>data/themes/</code> и делись ими с друзьями.</p>
+            </div>
+            <button type="button" class="bento-media" data-lightbox="./assets/feature-theme-studio.jpg" data-caption="Студия тем, импорт/экспорт и встроенный Live-редактор">
+              <img src="./assets/feature-theme-studio.jpg" alt="Студия тем и редактор" loading="lazy" />
+            </button>
+          </article>
+
+          <!-- Card 6: Clean Setup -->
+          <article class="bento-card bento-wide">
+            <div class="bento-copy">
+              <span class="bento-tag">ЧИСТАЯ УСТАНОВКА</span>
+              <h3>Красивый Setup и ноль свалки в папке</h3>
+              <p>В папке установки всего <strong>3 элемента</strong>: <code>DLLauncher.exe</code>, <code>data/</code> и <code>game/</code>. Установщик умеет сам переносить миры и моды из <code>.minecraft</code> / TLauncher / Prism.</p>
+            </div>
+            <button type="button" class="bento-media" data-lightbox="./assets/feature-windows-setup.jpg" data-caption="Флагманский Windows-установщик DL-Launcher-Setup.exe с живым выбором темы">
+              <img src="./assets/feature-windows-setup.jpg" alt="Windows-установщик DL Launcher Setup" loading="lazy" />
+            </button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DOWNLOAD SECTION ==================== -->
+    <section class="download-section" id="download">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">КРОССПЛАТФОРМЕННЫЙ РЕЛИЗ</span>
+          <h2>Скачать DL Launcher <span id="dlSectionVersion">v3.3.0</span></h2>
+          <p>Свежие сборки собираются автоматически в GitHub Actions и проверяются SHA-256.</p>
+        </div>
+
+        <div class="os-grid">
+          <!-- Windows -->
+          <div class="os-card" data-os-card="windows">
+            <div class="os-head">
+              <span class="os-badge">Windows 10 / 11 (x64)</span>
+              <span class="os-rec" id="winRecTag">Рекомендуем</span>
+            </div>
+            <h3>Windows</h3>
+            <p>Быстрый графический установщик с чистой папкой (3 элемента), ярлыками и ассоциацией <code>.dlpack</code>.</p>
+            <div class="os-btns">
+              <a id="dlWinSetup" href="https://github.com/dimaladno/DLLauncher/releases/latest/download/DL-Launcher-Setup.exe" class="btn-primary btn-full">
+                Скачать Setup (.exe)
+              </a>
+              <a id="dlWinPortable" href="https://github.com/dimaladno/DLLauncher/releases/latest/download/DLLauncher-win-x64.exe" class="btn-glass btn-full">
+                Портативный DLLauncher.exe
+              </a>
+            </div>
+          </div>
+
+          <!-- Linux -->
+          <div class="os-card" data-os-card="linux">
+            <div class="os-head">
+              <span class="os-badge">Ubuntu · Debian · Fedora · Arch</span>
+            </div>
+            <h3>Linux</h3>
+            <p>Универсальный <code>.AppImage</code> для любого дистрибутива (включая SteamOS) + пакеты <code>.deb</code> и <code>.rpm</code>.</p>
+            <div class="os-btns">
+              <a id="dlLinuxAppImage" href="https://github.com/dimaladno/DLLauncher/releases/latest/download/DL-Launcher-x86_64.AppImage" class="btn-primary btn-full">
+                Скачать .AppImage
+              </a>
+              <div class="os-dual">
+                <a id="dlLinuxDeb" href="https://github.com/dimaladno/DLLauncher/releases/latest" class="btn-glass">.deb</a>
+                <a id="dlLinuxRpm" href="https://github.com/dimaladno/DLLauncher/releases/latest" class="btn-glass">.rpm</a>
+              </div>
+            </div>
+            <div class="cmd-box">
+              <code id="linuxCmd">chmod +x DL-Launcher-x86_64.AppImage &amp;&amp; ./DL-Launcher-x86_64.AppImage</code>
+              <button type="button" class="copy-btn" data-copy-target="linuxCmd" title="Скопировать">Копировать</button>
+            </div>
+          </div>
+
+          <!-- macOS -->
+          <div class="os-card" data-os-card="macos">
+            <div class="os-head">
+              <span class="os-badge">macOS 12+ (Apple Silicon &amp; Intel)</span>
+            </div>
+            <h3>macOS</h3>
+            <p>Готовые образы <code>.dmg</code> с приложением <code>DL Launcher.app</code> и кристальной иконкой.</p>
+            <div class="os-btns">
+              <a id="dlMacArm" href="https://github.com/dimaladno/DLLauncher/releases/latest/download/DL-Launcher-macOS-arm64.dmg" class="btn-primary btn-full">
+                Apple Silicon (M1–M4)
+              </a>
+              <a id="dlMacX64" href="https://github.com/dimaladno/DLLauncher/releases/latest/download/DL-Launcher-macOS-x64.dmg" class="btn-glass btn-full">
+                Intel Mac (x64 .dmg)
+              </a>
+            </div>
+            <div class="cmd-box">
+              <code id="macCmd">xattr -cr "/Applications/DL Launcher.app"</code>
+              <button type="button" class="copy-btn" data-copy-target="macCmd" title="Скопировать">Копировать</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Changelog & Checksums Bar -->
+        <div class="release-notes-bar">
+          <div class="rn-head">
+            <div>
+              <span class="eyebrow">ПОСЛЕДНИЙ РЕЛИЗ НА GITHUB</span>
+              <h3 id="rnTitle">DL Launcher v3.3.0</h3>
+            </div>
+            <div class="rn-links">
+              <a id="shaLink" href="https://github.com/dimaladno/DLLauncher/releases/latest/download/SHA256SUMS.txt" class="btn-glass btn-xs">SHA256SUMS.txt</a>
+              <a id="releasePageLink" href="https://github.com/dimaladno/DLLauncher/releases/latest" target="_blank" rel="noopener" class="btn-glass btn-xs">Все релизы ↗</a>
+            </div>
+          </div>
+          <pre id="rnBody" class="rn-body">Загрузка описания последнего релиза с GitHub…</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== FAQ SECTION ==================== -->
+    <section class="faq-section" id="faq">
+      <div class="container faq-wrap">
+        <div class="section-head">
+          <span class="eyebrow">ЧАСТЫЕ ВОПРОСЫ</span>
+          <h2>Безопасность и быстрый старт</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>Почему Windows SmartScreen может показать предупреждение при первом запуске?</summary>
+            <p>DL Launcher — бесплатный Open Source проект без платного EV-сертификата подписи кода (который стоит сотни долларов в год). Весь исходный код открыт на GitHub, сборки компилируются публично в GitHub Actions, а контрольные суммы публикуются в <code>SHA256SUMS.txt</code>. Нажмите «Подробнее» → «Выполнить в любом случае».</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Как перенести мои миры и моды из TLauncher / Prism / официального лаунчера?</summary>
+            <p>Установщик <code>DL-Launcher-Setup.exe</code> автоматически находит <code>.minecraft</code>, TLauncher и Prism Launcher и предлагает скопировать миры <code>saves/</code>, <code>mods/</code>, <code>resourcepacks/</code> и <code>shaderpacks/</code> в чистую папку <code>game/</code> без удаления исходников.</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Как поделиться своей сборкой модов с другом через .dlpack?</summary>
+            <p>Открой вкладку <strong>Контент → Экспорт .dlpack</strong>. Лаунчер соберёт профиль, моды, конфиги и шейдеры в один файл <code>.dlpack</code> и сразу подсветит его в Проводнике. Отправь файл другу в Telegram/Discord — ему достаточно дважды кликнуть по файлу, и сборка сама установится!</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Как сделать свою кастомную тему оформления?</summary>
+            <p>Зайди в <strong>Настройки → Оформление → «+ Создать / Редактор»</strong>. Можно менять все цвета, шрифт, скругления и прозрачность с живым предпросмотром, а затем экспортировать тему в <code>.dltheme.json</code> и кинуть друзьям.</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Нужно ли скачивать Java отдельно?</summary>
+            <p>Нет! DL Launcher сам подбирает и скачивает нужную Java 8 / 17 / 21 / 25 под выбранную версию Minecraft.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="./assets/dl-logo.png" alt="DL" width="28" height="28" />
+        <div>
+          <strong>DL Launcher</strong>
+          <span>Сделано с душой — dimaladno</span>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/dimaladno/DLLauncher/releases" target="_blank" rel="noopener">Релизы</a>
+        <a href="https://github.com/dimaladno/DLLauncher/issues" target="_blank" rel="noopener">Сообщить о баге</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Fullscreen Image Lightbox -->
+  <div class="lightbox" id="lightbox" hidden>
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Закрыть">✕</button>
+    <figure class="lightbox-figure">
+      <img id="lightboxImg" src="" alt="" />
+      <figcaption id="lightboxCaption"></figcaption>
+    </figure>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

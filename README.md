@@ -10,6 +10,9 @@
 </p>
 
 <p align="center">
+  <a href="https://dimaladno.github.io/DLLauncher/">
+    <img src="https://img.shields.io/badge/Website-dimaladno.github.io%2FDLLauncher-14B8A6?style=flat-square" alt="Website" />
+  </a>
   <a href="https://github.com/dimaladno/DLLauncher/releases/latest">
     <img src="https://img.shields.io/github/v/release/dimaladno/DLLauncher?style=flat-square&color=14B8A6&label=Release" alt="Latest Release" />
   </a>
