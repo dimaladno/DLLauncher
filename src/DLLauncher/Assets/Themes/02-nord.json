@@ -1,45 +1,46 @@
 {
     "schemaVersion":  1,
     "id":  "nord",
-    "name":  "Nord • Полярный сланец",
-    "nameEn":  "Nord Polar",
+    "name":  "Nord Frost",
+    "nameEn":  "Nord Frost",
     "author":  "DL Studio",
-    "version":  "3.2.0",
-    "description":  "Спокойная скандинавская палитра с морозным сланцем",
+    "version":  "4.0.0",
+    "description":  "Глубокий арктический сланец с ледяным голубым акцентом",
     "isLight":  false,
     "baseAtmosphere":  "Nord",
     "colors":  {
-                   "bgTop":  "#191E28",
-                   "bgBottom":  "#242C3A",
-                   "surface":  "#222836",
-                   "accentPrimary":  "#5E81AC",
+                   "bgTop":  "#070A0F",
+                   "bgBottom":  "#0D131C",
+                   "surface":  "#0F1520",
+                   "surfaceElevated":  "#161F2E",
+                   "accentPrimary":  "#60A5FA",
                    "accentSecondary":  "#88C0D0",
-                   "textPrimary":  "#F8FAFC",
+                   "textPrimary":  "#F1F5F9",
                    "textSecondary":  "#94A3B8",
                    "textMuted":  "#64748B",
-                   "border":  "#1AFFFFFF",
-                   "nebulaPrimary":  "#88C0D0",
-                   "nebulaSecondary":  "#5E81AC",
-                   "particlePrimary":  "#E5E9F0",
+                   "border":  "#16FFFFFF",
+                   "nebulaPrimary":  "#3B82F6",
+                   "nebulaSecondary":  "#88C0D0",
+                   "particlePrimary":  "#BAE6FD",
                    "particleSecondary":  "#88C0D0",
-                   "stateHover":  "#14FFFFFF",
-                   "stateActive":  "#5E81AC",
+                   "stateHover":  "#12FFFFFF",
+                   "stateActive":  "#60A5FA",
                    "stateDisabled":  "#55475569"
                },
     "typography":  {
-                       "fontPreset":  "Inter",
+                       "fontPreset":  "Manrope",
                        "scale":  1
                    },
     "shape":  {
-                  "cardRadius":  15,
-                  "controlRadius":  10,
-                  "dockRadius":  20
+                  "cardRadius":  14,
+                  "controlRadius":  9,
+                  "dockRadius":  18
               },
     "effects":  {
-                    "shadowIntensity":  0.85,
-                    "cardOpacity":  0.85,
+                    "shadowIntensity":  1,
+                    "cardOpacity":  0.94,
                     "animationsEnabled":  true,
-                    "animationSpeed":  0.9,
+                    "animationSpeed":  1,
                     "iconStyle":  "filled"
                 }
 }

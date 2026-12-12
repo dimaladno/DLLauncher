@@ -243,16 +243,27 @@ public sealed class AccountProfile
         ? "—"
         : Uuid.Length > 12 ? $"{Uuid[..8]}…{Uuid[^4..]}" : Uuid;
 
-    public static AccountProfile CreateDefault() => new()
+    public static string GenerateRandomNickname()
     {
-        Id = "account-dl-default",
-        Username = "DL",
-        Type = AccountType.Offline,
-        Uuid = GenerateOfflineUuid("DL"),
-        IsPrimary = true,
-        SkinModel = "classic",
-        LastUsedUtc = DateTime.UtcNow
-    };
+        var number = System.Security.Cryptography.RandomNumberGenerator.GetInt32(100_000_000, 1_000_000_000);
+        return $"DL_{number}";
+    }
+
+    public static AccountProfile CreateDefault()
+    {
+        var username = GenerateRandomNickname();
+        var uuid = GenerateOfflineUuid(username);
+        return new()
+        {
+            Id = $"offline-{uuid}",
+            Username = username,
+            Type = AccountType.Offline,
+            Uuid = uuid,
+            IsPrimary = true,
+            SkinModel = "classic",
+            LastUsedUtc = DateTime.UtcNow
+        };
+    }
 
     public static string GenerateOfflineUuid(string username)
     {
@@ -294,7 +305,7 @@ public sealed class LaunchProfile
     public static LaunchProfile CreateDefault() => new()
     {
         Id = "default-vanilla",
-        Name = "DL Space 1.21.4",
+        Name = "DL Space",
         MinecraftVersion = "1.21.4",
         PrimaryLoader = LoaderType.Vanilla,
         ProfileDirectoryName = "default"

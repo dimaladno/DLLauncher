@@ -1,45 +1,46 @@
 {
     "schemaVersion":  1,
     "id":  "forest",
-    "name":  "Forest • Изумрудный лес",
-    "nameEn":  "Emerald Glade",
+    "name":  "Emerald Void",
+    "nameEn":  "Emerald Void",
     "author":  "DL Studio",
-    "version":  "3.2.0",
-    "description":  "Хвойное святилище с мягкими светлячками и нефритовыми акцентами",
+    "version":  "4.0.0",
+    "description":  "Ночной хвойный обсидиан с чистым нефритовым изумрудом",
     "isLight":  false,
     "baseAtmosphere":  "Forest",
     "colors":  {
-                   "bgTop":  "#07110C",
-                   "bgBottom":  "#0F2318",
-                   "surface":  "#0D1C14",
-                   "accentPrimary":  "#059669",
+                   "bgTop":  "#040906",
+                   "bgBottom":  "#09140E",
+                   "surface":  "#0B1610",
+                   "surfaceElevated":  "#112218",
+                   "accentPrimary":  "#10B981",
                    "accentSecondary":  "#34D399",
-                   "textPrimary":  "#F8FAFC",
-                   "textSecondary":  "#94A3B8",
-                   "textMuted":  "#64748B",
-                   "border":  "#1AFFFFFF",
-                   "nebulaPrimary":  "#10B981",
-                   "nebulaSecondary":  "#059669",
-                   "particlePrimary":  "#D1FAE5",
-                   "particleSecondary":  "#6EE7B7",
-                   "stateHover":  "#14FFFFFF",
-                   "stateActive":  "#059669",
-                   "stateDisabled":  "#55475569"
+                   "textPrimary":  "#ECFDF5",
+                   "textSecondary":  "#94B8A4",
+                   "textMuted":  "#5A7A68",
+                   "border":  "#17FFFFFF",
+                   "nebulaPrimary":  "#059669",
+                   "nebulaSecondary":  "#34D399",
+                   "particlePrimary":  "#6EE7B7",
+                   "particleSecondary":  "#A7F3D0",
+                   "stateHover":  "#13FFFFFF",
+                   "stateActive":  "#10B981",
+                   "stateDisabled":  "#554A6355"
                },
     "typography":  {
                        "fontPreset":  "Manrope",
                        "scale":  1
                    },
     "shape":  {
-                  "cardRadius":  16,
-                  "controlRadius":  10,
-                  "dockRadius":  22
+                  "cardRadius":  14,
+                  "controlRadius":  9,
+                  "dockRadius":  18
               },
     "effects":  {
                     "shadowIntensity":  1,
-                    "cardOpacity":  0.85,
+                    "cardOpacity":  0.94,
                     "animationsEnabled":  true,
-                    "animationSpeed":  0.9,
+                    "animationSpeed":  1,
                     "iconStyle":  "filled"
                 }
 }

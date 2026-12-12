@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
@@ -23,6 +24,7 @@ public sealed partial class SkinsViewModel : ViewModelBase
     private readonly Action<string, string, WarningSeverity> _notify;
 
     public ObservableCollection<WardrobeSkinItem> WardrobeSkins { get; } = [];
+    public IReadOnlyList<string> PopularNicknames { get; } = ["Dream", "Technoblade", "Notch", "MumboJumbo", "Grian", "jeb_", "Herobrine", "Dinnerbone"];
 
     [ObservableProperty] private AccountProfile _activeAccount = AccountProfile.CreateDefault();
     [ObservableProperty] private byte[]? _previewPngBytes;
@@ -97,6 +99,14 @@ public sealed partial class SkinsViewModel : ViewModelBase
         SelectedModel = string.Equals(model, "slim", StringComparison.OrdinalIgnoreCase) ? "slim" : "classic";
         ActiveAccount.SkinModel = SelectedModel;
         _ = _settings.SaveAsync();
+    }
+
+    [RelayCommand]
+    private async Task QuickFetchNicknameAsync(string? nick)
+    {
+        if (string.IsNullOrWhiteSpace(nick) || IsBusy) return;
+        NicknameLookup = nick;
+        await FetchSkinByNicknameAsync();
     }
 
     [RelayCommand]

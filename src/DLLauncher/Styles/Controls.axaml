@@ -273,7 +273,7 @@
                         Background="{DynamicResource ThemePlayGradientBrush}"
                         BorderBrush="#42FFFFFF"
                         BorderThickness="1"
-                        CornerRadius="14"
+                        CornerRadius="11"
                         Padding="{TemplateBinding Padding}"
                         RenderTransform="scale(1)"
                         BoxShadow="{DynamicResource ThemePlayGlowShadow}">
@@ -1257,6 +1257,501 @@
 
     <Style Selector="Window.low-end Border.flyout-panel">
         <Setter Property="BoxShadow" Value="0 4 12 0 #38000000" />
+    </Style>
+
+
+    <!-- ==================== v4.0 OBSIDIAN STUDIO ARCHITECTURAL STYLES ==================== -->
+
+    <!-- Crisp Matte Obsidian Panel (Craftarium / Krush Surface) -->
+    <Style Selector="Border.studio-panel">
+        <Setter Property="Background" Value="{DynamicResource ThemePanelBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeHairlineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="BoxShadow" Value="0 10 28 0 #30000000" />
+    </Style>
+
+    <!-- Framed Hero Stage Banner Shell (Craftarium Style) -->
+    <Style Selector="Border.studio-hero">
+        <Setter Property="Background" Value="{DynamicResource ThemePanelBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeCardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="BoxShadow" Value="0 16 42 0 #42000000" />
+    </Style>
+
+    <!-- Krush-Style Horizontal Module / Mod / Setting Row -->
+    <Style Selector="Border.krush-row">
+        <Setter Property="Background" Value="{DynamicResource ThemePanelBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeHairlineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="11" />
+        <Setter Property="Padding" Value="14,11" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.14" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.14" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Border.krush-row:pointerover">
+        <Setter Property="Background" Value="{DynamicResource ThemeCardElevatedBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBorderBrush}" />
+    </Style>
+
+    <!-- Sidebar Integrated Search Trigger (Studio / Linear Style) -->
+    <Style Selector="Button.search-trigger">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextMutedBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="PART_Search"
+                        Background="{DynamicResource ThemeSurfaceInputBrush}"
+                        BorderBrush="{DynamicResource ThemeHairlineBrush}"
+                        BorderThickness="1"
+                        CornerRadius="9"
+                        Padding="{TemplateBinding Padding}">
+                    <Border.Transitions>
+                        <Transitions>
+                            <BrushTransition Property="Background" Duration="0:0:0.14" />
+                            <BrushTransition Property="BorderBrush" Duration="0:0:0.14" />
+                        </Transitions>
+                    </Border.Transitions>
+                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="Center"
+                                      Content="{TemplateBinding Content}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.search-trigger:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimaryBrush}" />
+    </Style>
+
+    <Style Selector="Button.search-trigger:pointerover /template/ Border#PART_Search">
+        <Setter Property="Background" Value="{DynamicResource ThemeSurfaceInputHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBorderBrush}" />
+    </Style>
+
+    <!-- Integrated Left Sidebar Nav Button (Krush x Studio Rail with Left Glow Bar) -->
+    <Style Selector="Button.sidebar-nav">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextSecondaryBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Height" Value="38" />
+        <Setter Property="Padding" Value="11,0,10,0" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <Border x:Name="PART_Bg"
+                            CornerRadius="9"
+                            Background="Transparent"
+                            BorderBrush="Transparent"
+                            BorderThickness="1"
+                            Padding="{TemplateBinding Padding}">
+                        <Border.Transitions>
+                            <Transitions>
+                                <BrushTransition Property="Background" Duration="0:0:0.14" />
+                                <BrushTransition Property="BorderBrush" Duration="0:0:0.14" />
+                            </Transitions>
+                        </Border.Transitions>
+                        <ContentPresenter VerticalAlignment="Center"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          Content="{TemplateBinding Content}" />
+                    </Border>
+                    <Border x:Name="PART_Indicator"
+                            Width="3"
+                            Height="18"
+                            CornerRadius="2"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            Margin="0,0,0,0"
+                            Background="{DynamicResource ThemeAccentSecondaryBrush}"
+                            IsVisible="False" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.sidebar-nav:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimaryBrush}" />
+    </Style>
+
+    <Style Selector="Button.sidebar-nav:pointerover /template/ Border#PART_Bg">
+        <Setter Property="Background" Value="{DynamicResource ThemeSurfaceHoverBrush}" />
+    </Style>
+
+    <Style Selector="Button.sidebar-nav.active">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimaryBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.sidebar-nav.active /template/ Border#PART_Bg">
+        <Setter Property="Background" Value="{DynamicResource ThemeNavActiveGradientBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBorderBrush}" />
+    </Style>
+
+    <Style Selector="Button.sidebar-nav.active /template/ Border#PART_Indicator">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+
+    <!-- Studio Sidebar Profile Quick-Switch Item -->
+    <Style Selector="Button.sidebar-profile">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextSecondaryBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="10,0,8,0" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="PART_Prof"
+                        CornerRadius="8"
+                        Background="Transparent"
+                        BorderBrush="Transparent"
+                        BorderThickness="1"
+                        Padding="{TemplateBinding Padding}">
+                    <Border.Transitions>
+                        <Transitions>
+                            <BrushTransition Property="Background" Duration="0:0:0.13" />
+                            <BrushTransition Property="BorderBrush" Duration="0:0:0.13" />
+                        </Transitions>
+                    </Border.Transitions>
+                    <ContentPresenter VerticalAlignment="Center"
+                                      HorizontalAlignment="Stretch"
+                                      Content="{TemplateBinding Content}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.sidebar-profile:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimaryBrush}" />
+    </Style>
+
+    <Style Selector="Button.sidebar-profile:pointerover /template/ Border#PART_Prof">
+        <Setter Property="Background" Value="{DynamicResource ThemeSurfaceHoverBrush}" />
+    </Style>
+
+    <Style Selector="Button.sidebar-profile.active">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimaryBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.sidebar-profile.active /template/ Border#PART_Prof">
+        <Setter Property="Background" Value="{DynamicResource ThemeAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBorderBrush}" />
+    </Style>
+
+    <!-- Craftarium-Style Bottom Horizontal Featured Pack Card -->
+    <Style Selector="Button.quick-pack-card">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimaryBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="PART_Pack"
+                        Background="{DynamicResource ThemePanelBgBrush}"
+                        BorderBrush="{DynamicResource ThemeHairlineBrush}"
+                        BorderThickness="1"
+                        CornerRadius="13"
+                        ClipToBounds="True"
+                        RenderTransform="translateY(0px)"
+                        BoxShadow="0 6 18 0 #28000000">
+                    <Border.Transitions>
+                        <Transitions>
+                            <BrushTransition Property="Background" Duration="0:0:0.15" />
+                            <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+                            <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" Easing="CubicEaseOut" />
+                            <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.16" />
+                        </Transitions>
+                    </Border.Transitions>
+                    <ContentPresenter Content="{TemplateBinding Content}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.quick-pack-card:pointerover /template/ Border#PART_Pack">
+        <Setter Property="Background" Value="{DynamicResource ThemeCardElevatedBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBorderBrush}" />
+        <Setter Property="RenderTransform" Value="translateY(-2px)" />
+        <Setter Property="BoxShadow" Value="0 12 28 0 #44000000" />
+    </Style>
+
+    <Style Selector="Button.quick-pack-card:pressed /template/ Border#PART_Pack">
+        <Setter Property="RenderTransform" Value="translateY(0px)" />
+    </Style>
+
+    <!-- Krush-Style Sidebar Right-Aligned Counter Badge -->
+    <Style Selector="Border.nav-count-badge">
+        <Setter Property="Background" Value="{DynamicResource ThemeBadgeBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeHairlineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="6,1.5" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Low-end overrides for new v4.0 classes -->
+    <Style Selector="Window.low-end Border.studio-panel">
+        <Setter Property="BoxShadow" Value="0 2 6 0 #20000000" />
+    </Style>
+    <Style Selector="Window.low-end Border.studio-hero">
+        <Setter Property="BoxShadow" Value="0 2 8 0 #24000000" />
+    </Style>
+    <Style Selector="Window.low-end Button.quick-pack-card:pointerover /template/ Border#PART_Pack">
+        <Setter Property="RenderTransform" Value="translateY(0px)" />
+        <Setter Property="BoxShadow" Value="0 3 8 0 #28000000" />
+    </Style>
+
+
+    <!-- ==================== X100 MINIMALIST RAIL & FLOATING LAUNCH DOCK ==================== -->
+    <Style Selector="Button.rail-nav">
+        <Setter Property="Width" Value="68" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextMutedBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <Border x:Name="PART_Pill"
+                            Width="42"
+                            Height="42"
+                            CornerRadius="13"
+                            Background="Transparent"
+                            BorderBrush="Transparent"
+                            BorderThickness="1"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            RenderTransform="scale(1)">
+                        <Border.Transitions>
+                            <Transitions>
+                                <BrushTransition Property="Background" Duration="0:0:0.15" />
+                                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+                                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" Easing="CubicEaseOut" />
+                            </Transitions>
+                        </Border.Transitions>
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Content="{TemplateBinding Content}" />
+                    </Border>
+                    <Border x:Name="PART_RailBar"
+                            Width="3"
+                            Height="20"
+                            CornerRadius="2"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            Margin="0,0,0,0"
+                            Background="{DynamicResource ThemeAccentSecondaryBrush}"
+                            IsVisible="False" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.rail-nav:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimaryBrush}" />
+    </Style>
+
+    <Style Selector="Button.rail-nav:pointerover /template/ Border#PART_Pill">
+        <Setter Property="Background" Value="{DynamicResource ThemeSurfaceHoverBrush}" />
+    </Style>
+
+    <Style Selector="Button.rail-nav:pressed /template/ Border#PART_Pill">
+        <Setter Property="RenderTransform" Value="scale(0.93)" />
+    </Style>
+
+    <Style Selector="Button.rail-nav.active">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeAccentSecondaryBrush}" />
+    </Style>
+
+    <Style Selector="Button.rail-nav.active /template/ Border#PART_Pill">
+        <Setter Property="Background" Value="{DynamicResource ThemeAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBorderBrush}" />
+    </Style>
+
+    <Style Selector="Button.rail-nav.active /template/ Border#PART_RailBar">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+
+    <!-- Bottom Rail Utility Icon -->
+    <Style Selector="Button.rail-util">
+        <Setter Property="Width" Value="38" />
+        <Setter Property="Height" Value="38" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextMutedBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="PART_Util"
+                        CornerRadius="11"
+                        Background="Transparent"
+                        BorderBrush="Transparent"
+                        BorderThickness="1">
+                    <Border.Transitions>
+                        <Transitions>
+                            <BrushTransition Property="Background" Duration="0:0:0.14" />
+                            <BrushTransition Property="BorderBrush" Duration="0:0:0.14" />
+                        </Transitions>
+                    </Border.Transitions>
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Content="{TemplateBinding Content}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.rail-util:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimaryBrush}" />
+    </Style>
+
+    <Style Selector="Button.rail-util:pointerover /template/ Border#PART_Util">
+        <Setter Property="Background" Value="{DynamicResource ThemeSurfaceHoverBrush}" />
+    </Style>
+
+    <Style Selector="Button.rail-util.active">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeAccentSecondaryBrush}" />
+    </Style>
+
+    <Style Selector="Button.rail-util.active /template/ Border#PART_Util">
+        <Setter Property="Background" Value="{DynamicResource ThemeAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBorderBrush}" />
+    </Style>
+
+    <!-- Floating Frosted-Glass Launch Dock -->
+    <Style Selector="Border.launch-dock">
+        <Setter Property="Background" Value="{DynamicResource ThemePanelBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeDockBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="20" />
+        <Setter Property="BoxShadow" Value="0 22 56 0 #88000000" />
+    </Style>
+
+    <!-- Clean Borderless Segment Button Inside Floating Launch Dock -->
+    <Style Selector="Button.dock-segment">
+        <Setter Property="Height" Value="46" />
+        <Setter Property="Padding" Value="15,0" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimaryBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="PART_Seg"
+                        Background="Transparent"
+                        BorderBrush="Transparent"
+                        BorderThickness="1"
+                        CornerRadius="13"
+                        Padding="{TemplateBinding Padding}">
+                    <Border.Transitions>
+                        <Transitions>
+                            <BrushTransition Property="Background" Duration="0:0:0.14" />
+                            <BrushTransition Property="BorderBrush" Duration="0:0:0.14" />
+                        </Transitions>
+                    </Border.Transitions>
+                    <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" Content="{TemplateBinding Content}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.dock-segment:pointerover /template/ Border#PART_Seg">
+        <Setter Property="Background" Value="{DynamicResource ThemeSurfaceHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeHairlineBrush}" />
+    </Style>
+
+    <!-- Minimal Ghost Icon Button Inside Dock or Character Stage -->
+    <Style Selector="Button.dock-icon-btn">
+        <Setter Property="Width" Value="42" />
+        <Setter Property="Height" Value="42" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextSecondaryBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="PART_IB"
+                        Background="Transparent"
+                        BorderBrush="Transparent"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        RenderTransform="scale(1)">
+                    <Border.Transitions>
+                        <Transitions>
+                            <BrushTransition Property="Background" Duration="0:0:0.14" />
+                            <BrushTransition Property="BorderBrush" Duration="0:0:0.14" />
+                            <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" Easing="CubicEaseOut" />
+                        </Transitions>
+                    </Border.Transitions>
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Content="{TemplateBinding Content}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.dock-icon-btn:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimaryBrush}" />
+    </Style>
+
+    <Style Selector="Button.dock-icon-btn:pointerover /template/ Border#PART_IB">
+        <Setter Property="Background" Value="{DynamicResource ThemeSurfaceHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeHairlineBrush}" />
+    </Style>
+
+    <Style Selector="Button.dock-icon-btn:pressed /template/ Border#PART_IB">
+        <Setter Property="RenderTransform" Value="scale(0.93)" />
+    </Style>
+
+    <Style Selector="Button.dock-icon-btn.active">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeAccentSecondaryBrush}" />
+    </Style>
+
+    <Style Selector="Button.dock-icon-btn.active /template/ Border#PART_IB">
+        <Setter Property="Background" Value="{DynamicResource ThemeAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBorderBrush}" />
+    </Style>
+
+    <!-- Whisper-Quiet Borderless Profile Selector Over Hero -->
+    <Style Selector="Button.hero-profile-btn">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextSecondaryBrush}" />
+        <Setter Property="Padding" Value="0,4,10,4" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="PART_HP"
+                        Background="Transparent"
+                        CornerRadius="10"
+                        Padding="{TemplateBinding Padding}">
+                    <Border.Transitions>
+                        <Transitions>
+                            <BrushTransition Property="Background" Duration="0:0:0.15" />
+                        </Transitions>
+                    </Border.Transitions>
+                    <ContentPresenter VerticalAlignment="Center" Content="{TemplateBinding Content}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.hero-profile-btn:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimaryBrush}" />
+    </Style>
+
+    <Style Selector="Button.hero-profile-btn:pointerover /template/ Border#PART_HP">
+        <Setter Property="Background" Value="#14FFFFFF" />
+    </Style>
+
+    <Style Selector="Window.low-end Border.launch-dock">
+        <Setter Property="BoxShadow" Value="0 4 14 0 #44000000" />
     </Style>
 
 </Styles>

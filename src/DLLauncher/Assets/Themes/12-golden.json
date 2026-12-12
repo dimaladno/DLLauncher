@@ -1,45 +1,46 @@
 {
     "schemaVersion":  1,
     "id":  "golden",
-    "name":  "Golden • Чёрное золото",
+    "name":  "Obsidian Gold",
     "nameEn":  "Obsidian Gold",
     "author":  "DL Studio",
-    "version":  "3.2.0",
-    "description":  "Люксовый чёрный бархат и тёплое шампанское золото",
+    "version":  "4.0.0",
+    "description":  "Матовый чёрный обсидиан с королевским янтарным золотом",
     "isLight":  false,
     "baseAtmosphere":  "Golden",
     "colors":  {
-                   "bgTop":  "#09090B",
-                   "bgBottom":  "#161310",
-                   "surface":  "#141312",
-                   "accentPrimary":  "#B45309",
-                   "accentSecondary":  "#FBBF24",
-                   "textPrimary":  "#F8FAFC",
-                   "textSecondary":  "#94A3B8",
-                   "textMuted":  "#64748B",
-                   "border":  "#1AFFFFFF",
+                   "bgTop":  "#050507",
+                   "bgBottom":  "#0E0B07",
+                   "surface":  "#100F13",
+                   "surfaceElevated":  "#19171C",
+                   "accentPrimary":  "#F59E0B",
+                   "accentSecondary":  "#FCD34D",
+                   "textPrimary":  "#FAF8F5",
+                   "textSecondary":  "#A8A29E",
+                   "textMuted":  "#78716C",
+                   "border":  "#18FFFFFF",
                    "nebulaPrimary":  "#D97706",
                    "nebulaSecondary":  "#F59E0B",
-                   "particlePrimary":  "#FEF3C7",
+                   "particlePrimary":  "#FDE68A",
                    "particleSecondary":  "#F59E0B",
                    "stateHover":  "#14FFFFFF",
-                   "stateActive":  "#B45309",
-                   "stateDisabled":  "#55475569"
+                   "stateActive":  "#F59E0B",
+                   "stateDisabled":  "#5557534E"
                },
     "typography":  {
                        "fontPreset":  "Manrope",
                        "scale":  1
                    },
     "shape":  {
-                  "cardRadius":  16,
-                  "controlRadius":  10,
-                  "dockRadius":  22
+                  "cardRadius":  14,
+                  "controlRadius":  9,
+                  "dockRadius":  18
               },
     "effects":  {
-                    "shadowIntensity":  1.1,
-                    "cardOpacity":  0.85,
+                    "shadowIntensity":  1,
+                    "cardOpacity":  0.94,
                     "animationsEnabled":  true,
-                    "animationSpeed":  0.85,
+                    "animationSpeed":  1,
                     "iconStyle":  "filled"
                 }
 }

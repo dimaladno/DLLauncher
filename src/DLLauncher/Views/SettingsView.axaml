@@ -9,14 +9,11 @@
              x:DataType="vm:SettingsViewModel"
              DragDrop.AllowDrop="True">
 
-    <Grid RowDefinitions="Auto,14,*" Margin="22,6,20,16">
+    <Grid RowDefinitions="Auto,14,*" Margin="28,56,28,22">
 
         <!-- STICKY SEGMENTED SETTINGS NAVIGATION HEADER (Modrinth / Linear Style) -->
-        <Border Grid.Row="0" Classes="glass-card" Padding="18,14">
-            <Grid ColumnDefinitions="Auto,16,*">
-                <TextBlock Grid.Column="0" Text="{Binding Loc.SettingsTitle}" Classes="h1" FontSize="20" VerticalAlignment="Center" />
-
-                <Border Grid.Column="2" Classes="segmented-track" HorizontalAlignment="Right" Padding="3">
+        <Border Grid.Row="0" Classes="studio-panel" Padding="18,14">
+            <Grid><Border Classes="segmented-track" HorizontalAlignment="Left" Padding="3">
                     <StackPanel Orientation="Horizontal" Spacing="2">
                         <Button Classes="seg-item" Classes.active="{Binding IsTabGame}" Padding="13,6" FontSize="12.5"
                                 Content="Игра и Java" Command="{Binding SelectSettingsTabCommand}" CommandParameter="Game" />
@@ -38,10 +35,9 @@
             <StackPanel HorizontalAlignment="Stretch" Spacing="14" Margin="0,0,8,12">
 
                 <!-- ==================== TAB 1: GAME & JAVA ==================== -->
-                <Border Classes="glass-card" Padding="22,20" IsVisible="{Binding IsTabGame}">
+                <Border Classes="studio-panel" Padding="22,20" IsVisible="{Binding IsTabGame}">
                     <StackPanel Spacing="18">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="ПАРАМЕТРЫ ЗАПУСКА И JVM" Classes="eyebrow" />
                             <TextBlock Text="{Binding Loc.SettingsGame}" Classes="h2" FontSize="17" />
                             <TextBlock Text="{Binding Loc.SettingsGameSub}" Classes="caption" />
                         </StackPanel>
@@ -143,7 +139,7 @@
                 <StackPanel Spacing="14" IsVisible="{Binding IsTabAppearance}">
 
                     <!-- Custom Themes Toolbar + Drag-and-Drop Import + Live Editor -->
-                    <Border Classes="glass-card" Padding="22,18">
+                    <Border Classes="studio-panel" Padding="22,18">
                         <StackPanel Spacing="14">
                             <Grid ColumnDefinitions="*,12,Auto">
                                 <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
@@ -444,7 +440,7 @@
                     </Border>
 
                     <!-- Visual 16-Theme Studio Gallery (Built-in Self-Contained JSON Themes) -->
-                    <Border Classes="glass-card" Padding="22,20">
+                    <Border Classes="studio-panel" Padding="22,20">
                         <StackPanel Spacing="14">
                             <StackPanel Spacing="2">
                                 <TextBlock Text="ПАЛИТРА ИНТЕРФЕЙСА" Classes="eyebrow" />
@@ -554,7 +550,7 @@
                     </Border>
 
                     <!-- Typography, Performance & Glassmorphism Controls -->
-                    <Border Classes="glass-card" Padding="22,20">
+                    <Border Classes="studio-panel" Padding="22,20">
                         <StackPanel Spacing="16">
                             <Grid ColumnDefinitions="*,14,*,14,*,14,*">
                                 <StackPanel Grid.Column="0" Spacing="5">
@@ -635,7 +631,7 @@
                 </StackPanel>
 
                 <!-- ==================== TAB 3: DOWNLOADS & CACHE ==================== -->
-                <Border Classes="glass-card" Padding="22,20" IsVisible="{Binding IsTabDownloads}">
+                <Border Classes="studio-panel" Padding="22,20" IsVisible="{Binding IsTabDownloads}">
                     <StackPanel Spacing="18">
                         <StackPanel Spacing="2">
                             <TextBlock Text="СЕТЬ И ХРАНИЛИЩЕ" Classes="eyebrow" />
@@ -679,7 +675,7 @@
                 </Border>
 
                 <!-- ==================== TAB 4: LAUNCHER & UPDATES ==================== -->
-                <Border Classes="glass-card" Padding="22,20" IsVisible="{Binding IsTabLauncher}">
+                <Border Classes="studio-panel" Padding="22,20" IsVisible="{Binding IsTabLauncher}">
                     <StackPanel Spacing="16">
                         <StackPanel Spacing="2">
                             <TextBlock Text="СИСТЕМА И ОБНОВЛЕНИЯ" Classes="eyebrow" />
@@ -777,7 +773,7 @@
                                 <controls:OrbitalLogoControl Width="92" Height="92" />
                             </Panel>
                             <StackPanel Grid.Column="2" Spacing="6">
-                                <TextBlock Text="DL LAUNCHER v3.2 • SPATIAL STUDIO" Classes="eyebrow" />
+                                <TextBlock Text="DL LAUNCHER" Classes="eyebrow" />
                                 <TextBlock Text="{Binding AppVersion}" Classes="h1" FontSize="20" />
                                 <TextBlock Text="{Binding AuthorCredit}" FontSize="13.5" Foreground="{DynamicResource ThemeAccentSecondaryBrush}" FontWeight="SemiBold" />
                                 <TextBlock Text="Чистая кроссплатформенная архитектура на C# (.NET 8) + Avalonia UI + CommunityToolkit.Mvvm. Спроектировано с фокусом на скорость, атмосферу и современную эстетику."

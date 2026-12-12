@@ -22,6 +22,24 @@ public enum NavSection
     Settings
 }
 
+public sealed partial class SidebarProfileItem : ObservableObject
+{
+    public LaunchProfile Profile { get; }
+
+    [ObservableProperty]
+    private bool _isSelected;
+
+    public SidebarProfileItem(LaunchProfile profile, bool isSelected)
+    {
+        Profile = profile;
+        _isSelected = isSelected;
+    }
+
+    public string Name => Profile.Name;
+    public string MinecraftVersion => Profile.MinecraftVersion;
+    public LoaderType PrimaryLoader => Profile.PrimaryLoader;
+}
+
 public sealed record QuickSearchItem(
     string Category,
     string Title,
@@ -74,6 +92,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         NavSection.Mods => Loc.NavMods,
         NavSection.Skins => Loc.NavSkins,
         NavSection.Accounts => Loc.NavAccounts,
+        NavSection.Server => Loc.NavServer,
         NavSection.Logs => Loc.NavLogs,
         NavSection.Settings => Loc.NavSettings,
         _ => "DL Launcher"
@@ -156,9 +175,18 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SidebarWidth))]
+    [NotifyPropertyChangedFor(nameof(IsSidebarExpanded))]
     private bool _isSidebarCollapsed;
 
-    public double SidebarWidth => IsSidebarCollapsed ? 68 : 216;
+    public bool IsSidebarExpanded => !IsSidebarCollapsed;
+    public double SidebarWidth => IsSidebarCollapsed ? 72 : 236;
+    public string VersionTag => $"v{UpdateService.CurrentVersionString}";
+    public ObservableCollection<SidebarProfileItem> SidebarProfileItems { get; } = [];
+    public string ModsCountBadge => PlayVm.InstalledModsCount.ToString();
+    public string AccountsCountBadge => Accounts.Count.ToString();
+    public string ActiveProfileChipText => $"{PlayVm.SelectedProfile.Name}  ·  {PlayVm.SelectedProfile.MinecraftVersion}  ·  {PlayVm.SelectedProfile.LoaderSummary}";
+    public string ClientStatusLabel => PlayVm.IsGameRunning ? "В игре" : (PlayVm.IsLaunching ? "Запуск…" : (IsDownloading ? "Загрузка…" : "Готов к запуску"));
+    public bool IsClientBusyOrRunning => PlayVm.IsGameRunning || PlayVm.IsLaunching || IsDownloading;
 
     public string CurrentThemeShortName => _themeService.CurrentPalette.DisplayNameRu.Split('•')[0].Trim();
 
@@ -180,6 +208,14 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     public ObservableCollection<ThemeCardItem> QuickThemeItems { get; } = [];
 
     public bool HasNoNotifications => Notifications.Count == 0;
+
+    private void RebuildSidebarProfiles()
+    {
+        var activeId = PlayVm.SelectedProfile?.Id;
+        SidebarProfileItems.Clear();
+        foreach (var p in PlayVm.Profiles)
+            SidebarProfileItems.Add(new SidebarProfileItem(p, string.Equals(p.Id, activeId, StringComparison.OrdinalIgnoreCase)));
+    }
 
     private void RebuildQuickThemeItems()
     {
@@ -291,8 +327,26 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         {
             OnPropertyChanged(nameof(ActiveSectionTitle));
         });
+        PlayVm.PropertyChanged += (_, args) => Dispatcher.UIThread.Post(() =>
+        {
+            if (args.PropertyName is nameof(PlayViewModel.InstalledModsCount))
+                OnPropertyChanged(nameof(ModsCountBadge));
+            if (args.PropertyName is nameof(PlayViewModel.SelectedProfile) or nameof(PlayViewModel.HeroSpecsLine) or nameof(PlayViewModel.SelectedVersionLabel) or nameof(PlayViewModel.LoaderShortLabel))
+            {
+                OnPropertyChanged(nameof(ActiveProfileChipText));
+                RebuildSidebarProfiles();
+            }
+            if (args.PropertyName is nameof(PlayViewModel.IsGameRunning) or nameof(PlayViewModel.IsLaunching))
+            {
+                OnPropertyChanged(nameof(ClientStatusLabel));
+                OnPropertyChanged(nameof(IsClientBusyOrRunning));
+            }
+        });
+        Accounts.CollectionChanged += (_, _) => OnPropertyChanged(nameof(AccountsCountBadge));
         Notifications.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoNotifications));
         RebuildQuickThemeItems();
+        RebuildSidebarProfiles();
+        PlayVm.Profiles.CollectionChanged += (_, _) => Dispatcher.UIThread.Post(RebuildSidebarProfiles);
         _accountStore.ActiveAccountChanged += (_, item) => Dispatcher.UIThread.Post(() =>
         {
             if (item is not null)
@@ -346,6 +400,35 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     [RelayCommand]
     private void ToggleSidebar() => IsSidebarCollapsed = !IsSidebarCollapsed;
+
+    [RelayCommand]
+    private async Task SelectSidebarProfileAsync(object? param)
+    {
+        var profile = param is SidebarProfileItem item ? item.Profile : param as LaunchProfile;
+        if (profile is null) return;
+        PlayVm.SelectProfileCommand.Execute(profile);
+        RebuildSidebarProfiles();
+        if (ActiveSection != NavSection.Play)
+            await NavigateAsync("Play");
+        OnPropertyChanged(nameof(ActiveProfileChipText));
+    }
+
+    [RelayCommand]
+    private async Task CreateSidebarProfileAsync()
+    {
+        await PlayVm.CreateNewProfileCommand.ExecuteAsync(null);
+        if (ActiveSection != NavSection.Play)
+            await NavigateAsync("Play");
+        OnPropertyChanged(nameof(ActiveProfileChipText));
+    }
+
+    public async Task OpenModpackInHubAsync(CuratedModpackPreset preset)
+    {
+        await NavigateAsync("Mods");
+        _modsLazy.Value.SwitchTabCommand.Execute("packs");
+        await _modsLazy.Value.InstallCuratedModpackCommand.ExecuteAsync(preset);
+        await PlayVm.OnNavigatedToAsync();
+    }
 
     [RelayCommand]
     private async Task SelectFontPresetAsync(FontPreset preset)
@@ -783,6 +866,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         OnPropertyChanged(nameof(CurrentThemeShortName));
         OnPropertyChanged(nameof(AllThemes));
         RebuildQuickThemeItems();
+        RebuildSidebarProfiles();
+        PlayVm.Profiles.CollectionChanged += (_, _) => Dispatcher.UIThread.Post(RebuildSidebarProfiles);
 
         Accounts.Clear();
         foreach (var a in cfg.Accounts)
@@ -805,6 +890,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private void UpdateDownloadStatus(DownloadProgressReport report)
     {
         IsDownloading = report.IsActive;
+        OnPropertyChanged(nameof(ClientStatusLabel));
+        OnPropertyChanged(nameof(IsClientBusyOrRunning));
         if (report.IsActive)
         {
             StatusText = report.StageName;

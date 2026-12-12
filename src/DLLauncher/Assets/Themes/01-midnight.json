@@ -1,29 +1,30 @@
 {
     "schemaVersion":  1,
     "id":  "midnight",
-    "name":  "Midnight • Обсидиан DL",
-    "nameEn":  "Midnight Obsidian",
+    "name":  "Obsidian Prism",
+    "nameEn":  "Obsidian Prism",
     "author":  "DL Studio",
-    "version":  "3.2.0",
-    "description":  "Глубокий космический обсидиан с сапфировыми акцентами",
+    "version":  "4.0.0",
+    "description":  "Глубокий обсидиан с сапфировым и циановым свечением в тон логотипа DL",
     "isLight":  false,
     "baseAtmosphere":  "Midnight",
     "colors":  {
-                   "bgTop":  "#070A11",
-                   "bgBottom":  "#0E1525",
-                   "surface":  "#0F1523",
-                   "accentPrimary":  "#2563EB",
-                   "accentSecondary":  "#60A5FA",
+                   "bgTop":  "#05060A",
+                   "bgBottom":  "#0A0D16",
+                   "surface":  "#0C0F18",
+                   "surfaceElevated":  "#131826",
+                   "accentPrimary":  "#3B82F6",
+                   "accentSecondary":  "#22D3EE",
                    "textPrimary":  "#F8FAFC",
                    "textSecondary":  "#94A3B8",
                    "textMuted":  "#64748B",
-                   "border":  "#1AFFFFFF",
-                   "nebulaPrimary":  "#3B82F6",
-                   "nebulaSecondary":  "#14B8A6",
+                   "border":  "#16FFFFFF",
+                   "nebulaPrimary":  "#2563EB",
+                   "nebulaSecondary":  "#06B6D4",
                    "particlePrimary":  "#93C5FD",
-                   "particleSecondary":  "#5EEAD4",
-                   "stateHover":  "#14FFFFFF",
-                   "stateActive":  "#2563EB",
+                   "particleSecondary":  "#67E8F9",
+                   "stateHover":  "#12FFFFFF",
+                   "stateActive":  "#3B82F6",
                    "stateDisabled":  "#55475569"
                },
     "typography":  {
@@ -31,13 +32,13 @@
                        "scale":  1
                    },
     "shape":  {
-                  "cardRadius":  16,
-                  "controlRadius":  10,
-                  "dockRadius":  22
+                  "cardRadius":  14,
+                  "controlRadius":  9,
+                  "dockRadius":  18
               },
     "effects":  {
                     "shadowIntensity":  1,
-                    "cardOpacity":  0.85,
+                    "cardOpacity":  0.94,
                     "animationsEnabled":  true,
                     "animationSpeed":  1,
                     "iconStyle":  "filled"

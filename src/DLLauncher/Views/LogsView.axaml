@@ -4,10 +4,10 @@
              x:Class="DLLauncher.Views.LogsView"
              x:DataType="vm:LogsViewModel">
 
-    <Grid RowDefinitions="Auto,12,*" Margin="22,6,20,16">
+    <Grid RowDefinitions="Auto,12,*" Margin="28,56,28,22">
 
         <!-- Header & Filters -->
-        <Border Grid.Row="0" Classes="glass-card" Padding="18,15">
+        <Border Grid.Row="0" Classes="studio-panel" Padding="18,15">
             <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="*,14,Auto">
                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
@@ -48,7 +48,7 @@
         </Border>
 
         <!-- Console Output Viewer -->
-        <Border Grid.Row="2" Classes="glass-card" Padding="14">
+        <Border Grid.Row="2" Classes="studio-panel" Padding="14">
             <ScrollViewer x:Name="LogScroller" VerticalScrollBarVisibility="Auto">
                 <TextBox x:Name="LogTextBox"
                          IsReadOnly="True"

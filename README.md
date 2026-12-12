@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/screenshots/promo-hero-banner.png" alt="DL Launcher v3.2 Showcase" width="100%" />
+  <img src="assets/screenshots/promo-hero-banner.png" alt="DL Launcher v4.0 Showcase" width="100%" />
 </p>
 
-<h1 align="center">DL Launcher v3.3</h1>
+<h1 align="center">DL Launcher v4.0</h1>
 
 <p align="center">
   <b>Современный, лёгкий и атмосферный лаунчер Minecraft на .NET 8 + Avalonia</b><br/>
@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-0F172A?style=flat-square" alt="Platforms" />
   <img src="https://img.shields.io/badge/.NET-8.0%20%2B%20Avalonia%2011-2563EB?style=flat-square" alt="Tech" />
   <img src="https://img.shields.io/badge/Themes-16%20Built--in%20%2B%20Custom%20JSON-EC4899?style=flat-square" alt="Themes" />
-  <img src="https://img.shields.io/badge/Tests-36%2F36%20Passing-10B981?style=flat-square" alt="Tests" />
+  <img src="https://img.shields.io/badge/Tests-38%2F38%20Passing-10B981?style=flat-square" alt="Tests" />
 </p>
 
 ---
@@ -29,7 +29,7 @@
 Каждая тема в **DL Launcher** — это не просто смена цвета кнопок, а свой живой мир: объёмный свет, анимированные ленты северного сияния (`Aurora`), неоновая перспективная сетка (`Cyber Night`), падающие лепестки сакуры с боке (`Sakura`), лесные лучи и светлячки (`Forest`), подводные каустики и пузырьки (`Ocean`), звёздное небо с метеорами (`Midnight`) и чистый дневной `Light`.
 
 <p align="center">
-  <img src="assets/screenshots/promo-themes-grid.png" alt="DL Launcher 16 Themes" width="100%" />
+  <img src="assets/screenshots/theme-golden.png" alt="DL Launcher 16 Themes" width="100%" />
 </p>
 
 <details>
@@ -37,15 +37,15 @@
 <br/>
 <table>
   <tr>
-    <td><img src="assets/screenshots/theme-ocean.png" alt="Ocean Theme" /></td>
+    <td><img src="assets/screenshots/theme-cybernight.png" alt="Ocean Theme" /></td>
     <td><img src="assets/screenshots/theme-midnight.png" alt="Midnight Theme" /></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Ocean</b> — подводные лучи и пузырьки</sub></td>
-    <td align="center"><sub><b>Midnight</b> — звёздное небо и метеоры</sub></td>
+    <td align="center"><sub><b>Cyber Crimson</b> — карбоновый обсидиан и гипер-рубин</sub></td>
+    <td align="center"><sub><b>Obsidian Prism</b> — матовый обсидиан в тон логотипа DL</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="assets/screenshots/theme-light.png" alt="Light Theme" width="75%" /><br/><sub><b>Light</b> — чистый алебастр и светлый студийный пьедестал</sub></td>
+    <td colspan="2" align="center"><img src="assets/screenshots/theme-light.png" alt="Light Theme" width="75%" /><br/><sub><b>Alabaster Studio</b> — чистый дневной алебастр и 3D-кварцевый блок</sub></td>
   </tr>
 </table>
 </details>
@@ -62,12 +62,12 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="assets/screenshots/feature-version-picker.png" alt="Version Picker" /></td>
-    <td width="50%"><img src="assets/screenshots/feature-command-palette.png" alt="Command Palette Ctrl+K" /></td>
+    <td width="50%"><img src="assets/screenshots/theme-sakura.png" alt="Version Picker" /></td>
+    <td width="50%"><img src="assets/screenshots/theme-aurora.png" alt="Command Palette Ctrl+K" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>Поисковый Version Picker с фильтрами</sub></td>
-    <td align="center"><sub>Палитра быстрого поиска и команд (Ctrl+K)</sub></td>
+    <td align="center"><sub>Тема Sakura Noir — 3D-персонаж на воксельном блоке</sub></td>
+    <td align="center"><sub>Тема Borealis — плавающий док запуска</sub></td>
   </tr>
 </table>
 
@@ -104,11 +104,11 @@
 <table>
   <tr>
     <td width="50%"><img src="assets/screenshots/feature-theme-studio.png" alt="Theme Studio" /></td>
-    <td width="50%"><img src="assets/screenshots/feature-onboarding.png" alt="Onboarding Setup" /></td>
+    <td width="50%"><img src="assets/screenshots/feature-accounts.png" alt="Onboarding Setup" /></td>
   </tr>
   <tr>
     <td align="center"><sub>Студия тем, импорт/экспорт и Live-редактор</sub></td>
-    <td align="center"><sub>4-шаговый мастер первоначальной настройки (Setup)</sub></td>
+    <td align="center"><sub>Аккаунты с уникальными никами DL_XXXXXXXXX и Ely.by / Microsoft</sub></td>
   </tr>
 </table>
 

@@ -7,40 +7,15 @@
              x:Class="DLLauncher.Views.AccountsView"
              x:DataType="vm:AccountsViewModel">
 
-    <Grid RowDefinitions="Auto,14,*" Margin="22,6,20,16">
+    <Grid RowDefinitions="Auto,14,*" Margin="28,56,28,22">
 
         <!-- UNIFIED HEADER + SEARCH + SEGMENTED PROVIDER FILTER -->
-        <Border Grid.Row="0" Classes="glass-card" Padding="18,16">
+        <Border Grid.Row="0" Classes="studio-panel" Padding="18,16">
             <StackPanel Spacing="14">
-                <Grid ColumnDefinitions="*,14,Auto">
-                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                        <TextBlock Text="Аккаунты" Classes="h1" FontSize="20" />
-                        <TextBlock Text="Offline, Microsoft (OAuth + Xbox), Ely.by и кастомные Authlib-серверы с локальным шифрованием токенов"
-                                   Classes="caption"
-                                   TextWrapping="Wrap" />
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button Classes="glass-btn"
-                                Height="38"
-                                Padding="14,0"
-                                FontSize="12.5"
-                                Content="Гардероб скинов"
-                                Command="{Binding OpenSkinsSectionCommand}" />
-                        <Button Classes="play-cta"
-                                Height="38"
-                                MinWidth="172"
-                                Padding="16,0"
-                                FontSize="13"
-                                Content="+ Добавить аккаунт"
-                                Command="{Binding AddAccountCommand}" />
-                    </StackPanel>
-                </Grid>
-
-                <Grid ColumnDefinitions="*,12,Auto">
+                <Grid ColumnDefinitions="*,12,Auto,12,Auto">
                     <TextBox Grid.Column="0"
                              Classes="dl-input"
-                             Watermark="Поиск по никнейму..."
+                             Watermark="Поиск по никнейму…"
                              Text="{Binding SearchQuery}" />
 
                     <Border Grid.Column="2" Classes="segmented-track" Padding="3" VerticalAlignment="Center">
@@ -57,6 +32,22 @@
                                     Content="Офлайн" Command="{Binding SetFilterCommand}" CommandParameter="Offline" />
                         </StackPanel>
                     </Border>
+
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Classes="glass-btn"
+                                Height="36"
+                                Padding="13,0"
+                                FontSize="12"
+                                Content="Скины"
+                                Command="{Binding OpenSkinsSectionCommand}" />
+                        <Button Classes="play-cta"
+                                Height="36"
+                                MinWidth="158"
+                                Padding="15,0"
+                                FontSize="12.5"
+                                Content="+ Добавить"
+                                Command="{Binding AddAccountCommand}" />
+                    </StackPanel>
                 </Grid>
 
                 <!-- Global error banner -->

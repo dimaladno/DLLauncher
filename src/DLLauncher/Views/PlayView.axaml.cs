@@ -12,6 +12,7 @@ namespace DLLauncher.Views;
 public partial class PlayView : UserControl
 {
     private bool _suppressVersionFlyoutClose;
+    private bool _isAutoSpinning;
 
     public PlayView()
     {
@@ -30,6 +31,11 @@ public partial class PlayView : UserControl
     private void OnProfileFlyoutCloseClick(object? sender, RoutedEventArgs e)
     {
         Dispatcher.UIThread.Post(() => ProfileMenuBtn.Flyout?.Hide(), DispatcherPriority.Background);
+    }
+
+    private void OnLoaderFlyoutCloseClick(object? sender, RoutedEventArgs e)
+    {
+        Dispatcher.UIThread.Post(() => LoaderPickerBtn.Flyout?.Hide(), DispatcherPriority.Background);
     }
 
     private void OnOptionsFlyoutCloseClick(object? sender, RoutedEventArgs e)
@@ -99,35 +105,16 @@ public partial class PlayView : UserControl
         if (_suppressVersionFlyoutClose || VersionPickerBtn.Flyout?.IsOpen != true)
             return;
 
-        // Also close cleanly if the user clicks the already-selected version item
         if (e.Source is Visual v && v.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not null)
         {
             Dispatcher.UIThread.Post(() => VersionPickerBtn.Flyout?.Hide(), DispatcherPriority.Background);
         }
     }
 
-    private void SetActiveCameraButton(Button activeBtn)
+    private void OnToggleSpinClick(object? sender, RoutedEventArgs e)
     {
-        CamFrontBtn.Classes.Set("active", ReferenceEquals(activeBtn, CamFrontBtn));
-        CamBackBtn.Classes.Set("active", ReferenceEquals(activeBtn, CamBackBtn));
-        CamSpinBtn.Classes.Set("active", ReferenceEquals(activeBtn, CamSpinBtn));
-    }
-
-    private void OnSkinViewFrontClick(object? sender, RoutedEventArgs e)
-    {
-        HeroSkin3D.SetCameraAngle(-0.28, -0.06, autoRotate: false);
-        SetActiveCameraButton(CamFrontBtn);
-    }
-
-    private void OnSkinViewBackClick(object? sender, RoutedEventArgs e)
-    {
-        HeroSkin3D.SetCameraAngle(Math.PI - 0.24, -0.06, autoRotate: false);
-        SetActiveCameraButton(CamBackBtn);
-    }
-
-    private void OnSkinViewSpinClick(object? sender, RoutedEventArgs e)
-    {
-        HeroSkin3D.SetCameraAngle(-0.34, -0.07, autoRotate: true);
-        SetActiveCameraButton(CamSpinBtn);
+        _isAutoSpinning = !_isAutoSpinning;
+        HeroSkin3D.SetCameraAngle(-0.38, -0.14, autoRotate: _isAutoSpinning);
+        CamSpinBtn.Classes.Set("active", _isAutoSpinning);
     }
 }

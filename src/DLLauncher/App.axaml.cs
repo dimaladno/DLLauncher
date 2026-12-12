@@ -165,7 +165,9 @@ public partial class App : Application
                 themeName => _ = mainVm?.QuickSelectThemeCommand.ExecuteAsync(themeName),
                 () => _ = mainVm?.NavigateCommand.ExecuteAsync("Logs"),
                 () => _ = mainVm?.NavigateCommand.ExecuteAsync("Mods"),
-                () => _ = mainVm?.NavigateCommand.ExecuteAsync("Skins"));
+                () => _ = mainVm?.NavigateCommand.ExecuteAsync("Skins"),
+                modService,
+                preset => _ = mainVm?.OpenModpackInHubAsync(preset));
 
             mainVm = new MainWindowViewModel(
                 settingsService,
@@ -273,6 +275,15 @@ public partial class App : Application
 
             var forceSetupArg = desktop.Args?.Any(a => string.Equals(a, "--setup", StringComparison.OrdinalIgnoreCase)) == true;
             var demoUpdateArg = desktop.Args?.Any(a => string.Equals(a, "--demo-update", StringComparison.OrdinalIgnoreCase)) == true;
+            string? initialSectionArg = null;
+            if (desktop.Args is { Length: > 1 })
+            {
+                for (var i = 0; i < desktop.Args.Length - 1; i++)
+                {
+                    if (string.Equals(desktop.Args[i], "--section", StringComparison.OrdinalIgnoreCase))
+                        initialSectionArg = desktop.Args[i + 1];
+                }
+            }
             var packFileArg = desktop.Args?.FirstOrDefault(a =>
                 !string.IsNullOrWhiteSpace(a) &&
                 (a.EndsWith(".dlpack", StringComparison.OrdinalIgnoreCase) || a.EndsWith(".mrpack", StringComparison.OrdinalIgnoreCase)) &&
@@ -296,13 +307,18 @@ public partial class App : Application
                 mainVm.PresentAvailableUpdate(new UpdateCheckResult(
                     IsUpdateAvailable: true,
                     CurrentVersion: UpdateService.CurrentVersionString,
-                    LatestVersion: "3.4.0",
+                    LatestVersion: "4.1.0",
                     ReleaseNotes: "• Автообновление в 1 клик через GitHub Releases API\n• Поддержка сборок Linux (.AppImage/.deb/.rpm) и macOS (.dmg)\n• Шаринг модпаков .dlpack двойным кликом с автосозданием профиля\n• Чистая структура папки установки: DLLauncher.exe, data/, game/",
                     ReleaseUrl: UpdateService.ReleasesPageUrl,
                     AssetDownloadUrl: UpdateService.ReleasesPageUrl,
                     AssetFileName: "DLLauncher-win-x64.exe",
                     ErrorMessage: null,
                     AssetSizeBytes: 23_800_000), forceOpenModal: true);
+            }
+
+            if (!string.IsNullOrWhiteSpace(initialSectionArg))
+            {
+                _ = RunSafeAsync("InitialSection", () => mainVm.NavigateCommand.ExecuteAsync(initialSectionArg), logger);
             }
 
             if (!string.IsNullOrWhiteSpace(packFileArg))
@@ -332,18 +348,26 @@ public partial class App : Application
 
             if (cfg.Launcher.AutoCheckUpdates && !demoUpdateArg)
             {
+                var updatePollCts = new System.Threading.CancellationTokenSource();
+                desktop.Exit += (_, _) => { try { updatePollCts.Cancel(); updatePollCts.Dispose(); } catch { } };
                 _ = Task.Run(async () =>
                 {
                     try
                     {
-                        await Task.Delay(2600);
-                        var res = await updateService.CheckForUpdatesAsync();
-                        if (res.IsUpdateAvailable)
+                        await Task.Delay(2200, updatePollCts.Token);
+                        while (!updatePollCts.IsCancellationRequested)
                         {
-                            logger.Info("Updates", $"Найдено обновление v{res.LatestVersion} (текущая v{res.CurrentVersion}).");
-                            mainVm.PresentAvailableUpdate(res, forceOpenModal: false);
+                            var res = await updateService.CheckForUpdatesAsync(updatePollCts.Token);
+                            if (res.IsUpdateAvailable)
+                            {
+                                logger.Info("Updates", $"Найдено обновление v{res.LatestVersion} (текущая v{res.CurrentVersion}).");
+                                mainVm.PresentAvailableUpdate(res, forceOpenModal: false);
+                                break;
+                            }
+                            await Task.Delay(TimeSpan.FromMinutes(45), updatePollCts.Token);
                         }
                     }
+                    catch (OperationCanceledException) { /* clean shutdown */ }
                     catch (Exception ex)
                     {
                         logger.Warn("Updates", $"Автопроверка обновлений пропущена: {ex.Message}");

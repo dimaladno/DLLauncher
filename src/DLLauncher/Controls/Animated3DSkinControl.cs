@@ -131,14 +131,17 @@ public sealed class Animated3DSkinControl : Control
     private int _capeTexW;
     private int _capeTexH;
 
+    private WriteableBitmap[]? _pedestalBitmaps;
+    private bool _pedestalBuiltForLight;
+
     private double _time;
     private DateTime _lastTick = DateTime.UtcNow;
 
-    // 360-degree camera state + wheel zoom + smooth drag inertia (front 3/4 hero pose)
-    private double _yaw = -0.34;
-    private double _pitch = -0.07;
-    private double _targetYaw = -0.34;
-    private double _targetPitch = -0.07;
+    // 360-degree camera state + wheel zoom + smooth drag inertia (crisp isometric 3/4 showcase pose)
+    private double _yaw = -0.38;
+    private double _pitch = -0.14;
+    private double _targetYaw = -0.38;
+    private double _targetPitch = -0.14;
     private bool _hasCameraTarget;
     private double _zoom = 1.0;
     private double _yawVel;
@@ -233,6 +236,172 @@ public sealed class Animated3DSkinControl : Control
         }
         _capeTexW = 0;
         _capeTexH = 0;
+    }
+
+    private void DisposePedestalBitmaps()
+    {
+        if (_pedestalBitmaps is not null)
+        {
+            foreach (var bmp in _pedestalBitmaps)
+                bmp.Dispose();
+            _pedestalBitmaps = null;
+        }
+    }
+
+    private void ReloadPedestalBitmap(bool invalidate = true)
+    {
+        DisposePedestalBitmaps();
+        try
+        {
+            var isLight = Application.Current?.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light;
+            _pedestalBuiltForLight = isLight;
+            var rgba = GenerateProceduralPedestalRgba(AccentColor, isLight);
+            _pedestalBitmaps = BakeShadedTextures(rgba, 48, 16, AccentColor);
+        }
+        catch
+        {
+            DisposePedestalBitmaps();
+        }
+        if (invalidate)
+            InvalidateVisual();
+    }
+
+    private static byte[] GenerateProceduralPedestalRgba(Color accent, bool isLight)
+    {
+        // 48x16 pixel-art Minecraft stone atlas:
+        // [0..15]  Top carved polished deepslate/obsidian slab with contact shadow under boots
+        // [16..31] Side carved stone masonry + hairline glowing prism vein
+        // [32..47] Recessed underside obsidian-prism core
+        const int w = 48, h = 16;
+        var rgba = new byte[w * h * 4];
+
+        void SetPx(int x, int y, double r, double g, double b)
+        {
+            if (x < 0 || x >= w || y < 0 || y >= h) return;
+            int idx = (y * w + x) * 4;
+            rgba[idx] = (byte)Math.Clamp(Math.Round(r), 0, 255);
+            rgba[idx + 1] = (byte)Math.Clamp(Math.Round(g), 0, 255);
+            rgba[idx + 2] = (byte)Math.Clamp(Math.Round(b), 0, 255);
+            rgba[idx + 3] = 255;
+        }
+
+        static double HashNoise(int x, int y, int seed)
+        {
+            uint n = (uint)(x * 374761393 + y * 668265263 + seed * 1442695041);
+            n = (n ^ (n >> 13)) * 1274126177;
+            return ((n ^ (n >> 16)) & 0xFF) / 255.0;
+        }
+
+        double baseR = isLight ? 214 : 20;
+        double baseG = isLight ? 222 : 24;
+        double baseB = isLight ? 235 : 34;
+
+        // 1. TOP FACE (0..15, 0..15)
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                double n = (HashNoise(x, y, 7) - 0.5) * (isLight ? 14 : 11);
+                double r = baseR + n;
+                double g = baseG + n;
+                double b = baseB + n * 1.15;
+
+                bool outerRim = x == 0 || x == 15 || y == 0 || y == 15;
+                bool innerGroove = (x == 2 || x == 13) && y >= 2 && y <= 13
+                                || (y == 2 || y == 13) && x >= 2 && x <= 13;
+                bool cornerGem = (x == 1 || x == 14) && (y == 1 || y == 14);
+
+                if (outerRim)
+                {
+                    bool litEdge = x == 0 || y == 0;
+                    double delta = litEdge ? (isLight ? 18 : 14) : (isLight ? -16 : -7);
+                    r += delta; g += delta; b += delta + 2;
+                }
+                else if (innerGroove)
+                {
+                    double delta = isLight ? -18 : -8;
+                    r += delta; g += delta; b += delta;
+                }
+
+                // Subtle ambient occlusion shadow directly beneath the character's boots
+                double dx = (x - 7.5) / 5.2;
+                double dy = (y - 7.5) / 3.8;
+                double distSq = dx * dx + dy * dy;
+                if (distSq < 1.0)
+                {
+                    double ao = (1.0 - distSq) * (isLight ? 0.24 : 0.44);
+                    r *= (1.0 - ao);
+                    g *= (1.0 - ao);
+                    b *= (1.0 - ao);
+                }
+
+                if (cornerGem)
+                {
+                    r = r * 0.45 + accent.R * 0.55;
+                    g = g * 0.45 + accent.G * 0.55;
+                    b = b * 0.45 + accent.B * 0.55;
+                }
+
+                SetPx(x, y, r, g, b);
+            }
+        }
+
+        // 2. SIDE FACE (16..31, 0..15)
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                double n = (HashNoise(x, y, 23) - 0.5) * (isLight ? 12 : 10);
+                double r = baseR - (isLight ? 10 : 4) + n;
+                double g = baseG - (isLight ? 10 : 4) + n;
+                double b = baseB - (isLight ? 8 : 3) + n;
+
+                if (y <= 1)
+                {
+                    // Crisp upper stone lip
+                    double lip = isLight ? 16 : 13;
+                    r += lip; g += lip; b += lip + 2;
+                }
+                else if (y == 2 || y == 14 || y == 15)
+                {
+                    // Carved shadow groove
+                    double d = isLight ? -18 : -8;
+                    r += d; g += d; b += d;
+                }
+                else if (y == 12)
+                {
+                    // Razor-thin glowing inlaid prism seam (stronger near center, fading toward corners)
+                    double glow = (x >= 2 && x <= 13) ? 0.62 : 0.22;
+                    r = r * (1.0 - glow) + accent.R * glow;
+                    g = g * (1.0 - glow) + accent.G * glow;
+                    b = b * (1.0 - glow) + accent.B * glow;
+                }
+                else if (x == 0 || x == 15 || (y == 7 && (x % 4 == 0)) || (y > 2 && y < 12 && (x == 5 || x == 10)))
+                {
+                    // Subtle Minecraft chiseled stone masonry joints
+                    double j = isLight ? -10 : -5;
+                    r += j; g += j; b += j;
+                }
+
+                SetPx(16 + x, y, r, g, b);
+            }
+        }
+
+        // 3. LOWER PRISM UNDERSIDE CORE (32..47, 0..15)
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                double n = (HashNoise(x, y, 91) - 0.5) * 8;
+                double glow = (y >= 4 && y <= 11) ? 0.42 : 0.16;
+                double r = (isLight ? 170 : 12) * (1.0 - glow) + accent.R * glow + n;
+                double g = (isLight ? 182 : 15) * (1.0 - glow) + accent.G * glow + n;
+                double b = (isLight ? 200 : 24) * (1.0 - glow) + accent.B * glow + n;
+                SetPx(32 + x, y, r, g, b);
+            }
+        }
+
+        return rgba;
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -731,7 +900,7 @@ public sealed class Animated3DSkinControl : Control
         double Depth,
         int ShadeIndex,
         bool FlipX,
-        bool IsCape);
+        int TextureSource);
 
     public override void Render(DrawingContext context)
     {
@@ -740,10 +909,10 @@ public sealed class Animated3DSkinControl : Control
 
         var cx = bounds.Width * 0.5;
         var nameSpace = ShowNameTag && !string.IsNullOrWhiteSpace(PlayerName) ? 32.0 : 8.0;
-        var availH = Math.Max(60, bounds.Height - nameSpace - 24);
-        var scale = Math.Min((bounds.Width - 24) / 22.0, availH / 34.0) * _zoom;
-        var baseCenterY = nameSpace + availH * 0.50;
-        var footY = baseCenterY + 16.3 * scale;
+        var availH = Math.Max(60, bounds.Height - nameSpace - 28);
+        var scale = Math.Min((bounds.Width - 28) / 24.0, availH / 38.5) * _zoom;
+        var baseCenterY = nameSpace + availH * 0.44;
+        var blockBottomY = baseCenterY + 20.2 * scale;
 
         float t = (float)_time;
         const float walkSpeed = 3.8f;
@@ -752,26 +921,29 @@ public sealed class Animated3DSkinControl : Control
             ? -MathF.Abs(MathF.Cos(t * walkSpeed)) * 0.34f
             : MathF.Sin(t * 1.45f) * 0.08f;
 
-        // 1. Theme-Adaptive Machined Studio Pedestal (Alabaster Silver on Light, Obsidian on Dark)
         var neonCol = AccentColor;
         var isLight = Application.Current?.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light;
-        var studioHalo = new RadialGradientBrush
+        if (_pedestalBitmaps is null || _pedestalBuiltForLight != isLight)
+            ReloadPedestalBitmap(invalidate: false);
+
+        // 1. Whisper-soft feathered volumetric backlight behind the character (zero hard circle edge)
+        var backBloom = new RadialGradientBrush
         {
-            Center = new RelativePoint(0.5, 0.44, RelativeUnit.Relative),
-            GradientOrigin = new RelativePoint(0.5, 0.44, RelativeUnit.Relative),
-            RadiusX = new RelativeScalar(0.52, RelativeUnit.Relative),
-            RadiusY = new RelativeScalar(0.46, RelativeUnit.Relative),
+            Center = new RelativePoint(0.5, 0.46, RelativeUnit.Relative),
+            GradientOrigin = new RelativePoint(0.5, 0.46, RelativeUnit.Relative),
+            RadiusX = new RelativeScalar(0.5, RelativeUnit.Relative),
+            RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
             GradientStops =
             [
-                new GradientStop(Color.FromArgb(isLight ? (byte)20 : (byte)26, neonCol.R, neonCol.G, neonCol.B), 0.0),
-                new GradientStop(Color.FromArgb(isLight ? (byte)7 : (byte)9, neonCol.R, neonCol.G, neonCol.B), 0.54),
+                new GradientStop(Color.FromArgb(isLight ? (byte)16 : (byte)28, neonCol.R, neonCol.G, neonCol.B), 0.0),
+                new GradientStop(Color.FromArgb(isLight ? (byte)5 : (byte)10, neonCol.R, neonCol.G, neonCol.B), 0.45),
                 new GradientStop(Color.FromArgb(0, neonCol.R, neonCol.G, neonCol.B), 1.0)
             ]
         };
-        context.DrawEllipse(studioHalo, null, new Point(cx, baseCenterY - 2.0 * scale), 12.2 * scale, 15.2 * scale);
+        context.DrawEllipse(backBloom, null, new Point(cx, baseCenterY - 1.0 * scale), 15.5 * scale, 18.5 * scale);
 
-        // Soft diffused floor light pool / ambient shadow under pedestal
-        var podiumOuter = new RadialGradientBrush
+        // 2. Soft floating ambient drop shadow beneath the 3D obsidian voxel plinth (no rings, no ovals)
+        var floatShadow = new RadialGradientBrush
         {
             Center = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
             GradientOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
@@ -779,102 +951,17 @@ public sealed class Animated3DSkinControl : Control
             RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
             GradientStops = isLight
                 ? [
-                    new GradientStop(Color.FromArgb(46, 15, 23, 42), 0.0),
-                    new GradientStop(Color.FromArgb(16, 15, 23, 42), 0.56),
+                    new GradientStop(Color.FromArgb(44, 15, 23, 42), 0.0),
+                    new GradientStop(Color.FromArgb(14, 15, 23, 42), 0.52),
                     new GradientStop(Color.FromArgb(0, 15, 23, 42), 1.0)
                   ]
                 : [
-                    new GradientStop(Color.FromArgb(104, neonCol.R, neonCol.G, neonCol.B), 0.0),
-                    new GradientStop(Color.FromArgb(42, neonCol.R, neonCol.G, neonCol.B), 0.54),
-                    new GradientStop(Color.FromArgb(0, neonCol.R, neonCol.G, neonCol.B), 1.0)
+                    new GradientStop(Color.FromArgb(92, 0, 0, 0), 0.0),
+                    new GradientStop(Color.FromArgb(32, 0, 0, 0), 0.52),
+                    new GradientStop(Color.FromArgb(0, 0, 0, 0), 1.0)
                   ]
         };
-        context.DrawEllipse(podiumOuter, null, new Point(cx, footY + 2.4), 13.0 * scale, 3.6 * scale);
-
-        // Physical 3D bevel base lip beneath the disc
-        var baseLipFill = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(1, 0.5, RelativeUnit.Relative),
-            GradientStops = isLight
-                ? [
-                    new GradientStop(Color.FromArgb(200, 182, 194, 214), 0.0),
-                    new GradientStop(Color.FromArgb(225, 212, 222, 236), 0.5),
-                    new GradientStop(Color.FromArgb(200, 182, 194, 214), 1.0)
-                  ]
-                : [
-                    new GradientStop(Color.FromArgb(165, 8, 11, 20), 0.0),
-                    new GradientStop(Color.FromArgb(215, 16, 22, 36), 0.5),
-                    new GradientStop(Color.FromArgb(165, 8, 11, 20), 1.0)
-                  ]
-        };
-        context.DrawEllipse(baseLipFill, null, new Point(cx, footY + 2.6), 9.4 * scale, 2.38 * scale);
-
-        // Top machined studio disc with vertical specular accent rim gradient
-        var rimBrush = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0.5, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(0.5, 1, RelativeUnit.Relative),
-            GradientStops = isLight
-                ? [
-                    new GradientStop(Color.FromArgb(230, 255, 255, 255), 0.0),
-                    new GradientStop(Color.FromArgb(120, neonCol.R, neonCol.G, neonCol.B), 0.5),
-                    new GradientStop(Color.FromArgb(135, 148, 163, 184), 1.0)
-                  ]
-                : [
-                    new GradientStop(Color.FromArgb(205, neonCol.R, neonCol.G, neonCol.B), 0.0),
-                    new GradientStop(Color.FromArgb(128, 255, 255, 255), 0.35),
-                    new GradientStop(Color.FromArgb(95, neonCol.R, neonCol.G, neonCol.B), 1.0)
-                  ]
-        };
-        var ringPen = new Pen(rimBrush, 1.5);
-        var discFill = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0.35, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(0.65, 1, RelativeUnit.Relative),
-            GradientStops = isLight
-                ? [
-                    new GradientStop(Color.FromArgb(245, 255, 255, 255), 0.0),
-                    new GradientStop(Color.FromArgb(238, 236, 242, 250), 0.65),
-                    new GradientStop(Color.FromArgb(235, 220, 229, 242), 1.0)
-                  ]
-                : [
-                    new GradientStop(Color.FromArgb(196, 24, 32, 48), 0.0),
-                    new GradientStop(Color.FromArgb(214, 13, 18, 30), 0.65),
-                    new GradientStop(Color.FromArgb(224, 9, 13, 22), 1.0)
-                  ]
-        };
-        context.DrawEllipse(discFill, ringPen, new Point(cx, footY), 9.3 * scale, 2.32 * scale);
-
-        // Precision engraved concentric micro-rings on the pedestal surface
-        var innerPen = new Pen(new SolidColorBrush(isLight ? Color.FromArgb(46, 15, 23, 42) : Color.FromArgb(30, 255, 255, 255)), 0.9);
-        context.DrawEllipse(null, innerPen, new Point(cx, footY - 0.2), 7.4 * scale, 1.78 * scale);
-
-        var accentRingPen = new Pen(new SolidColorBrush(Color.FromArgb(isLight ? (byte)56 : (byte)76, neonCol.R, neonCol.G, neonCol.B)), 1.0);
-        context.DrawEllipse(null, accentRingPen, new Point(cx, footY - 0.1), 5.2 * scale, 1.24 * scale);
-
-        // Soft cast shadow directly beneath character (shifts gently with breathing)
-        double shadowSpread = 6.9 * scale * (1.0 - Math.Abs(stepBob) * 0.12);
-        var shadowBrush = new RadialGradientBrush
-        {
-            Center = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
-            GradientOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
-            RadiusX = new RelativeScalar(0.5, RelativeUnit.Relative),
-            RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
-            GradientStops = isLight
-                ? [
-                    new GradientStop(Color.FromArgb(95, 15, 23, 42), 0.0),
-                    new GradientStop(Color.FromArgb(38, 15, 23, 42), 0.60),
-                    new GradientStop(Color.FromArgb(0, 15, 23, 42), 1.0)
-                  ]
-                : [
-                    new GradientStop(Color.Parse("#D8040710"), 0.0),
-                    new GradientStop(Color.Parse("#70040710"), 0.60),
-                    new GradientStop(Color.Parse("#00040710"), 1.0)
-                  ]
-        };
-        context.DrawEllipse(shadowBrush, null, new Point(cx + 0.4 * scale, footY - 0.25), shadowSpread, 1.75 * scale);
-
+        context.DrawEllipse(floatShadow, null, new Point(cx, blockBottomY + 1.8 * scale), 11.4 * scale, 2.8 * scale);
         if (_shadedBitmaps is null || _shadedBitmaps.Length == 0) return;
 
         var isModern64 = _texHeight >= 64;
@@ -969,11 +1056,25 @@ public sealed class Animated3DSkinControl : Control
             EmitWavingCape(drawCalls, t, IsWalking && Animate, neckY, camMat, cx, baseCenterY, scale);
         }
 
+        // 8. True 3D Rotating Pixel-Art Minecraft Obsidian/Deepslate Prism Plinth directly under boots
+        if (_pedestalBitmaps is { Length: > 0 })
+        {
+            float depthBias = _pitch <= 0.16 ? -2.8f : 0.0f;
+            float plinthFloat = MathF.Sin(t * 1.45f) * 0.06f;
+            EmitPedestalBox(drawCalls, 13.6f, 2.5f, 13.6f, 0, 16, Matrix4x4.CreateTranslation(0, 17.3f + plinthFloat, 0), camMat, cx, baseCenterY, scale, depthBias);
+            EmitPedestalBox(drawCalls, 11.2f, 0.72f, 11.2f, 32, 32, Matrix4x4.CreateTranslation(0, 18.92f + plinthFloat, 0), camMat, cx, baseCenterY, scale, depthBias - 0.5f);
+        }
+
         drawCalls.Sort((a, b) => a.Depth.CompareTo(b.Depth));
 
         foreach (var q in drawCalls)
         {
-            var bmp = q.IsCape ? _capeBitmaps![q.ShadeIndex] : _shadedBitmaps[q.ShadeIndex];
+            var bmp = q.TextureSource switch
+            {
+                1 => _capeBitmaps![q.ShadeIndex],
+                2 => _pedestalBitmaps![q.ShadeIndex],
+                _ => _shadedBitmaps[q.ShadeIndex]
+            };
             DrawTexturedParallelogram(context, bmp, q);
         }
 
@@ -1075,7 +1176,7 @@ public sealed class Animated3DSkinControl : Control
             int shadeIdx = ComputeShadeIndex(nUnit);
             var avgZ = (v00.Z + v10.Z + v01.Z + v11.Z) * 0.25;
             Point Proj(Vector3 v) => new(cx + v.X * scale, cy + v.Y * scale);
-            output.Add(new QuadDrawCall(Proj(v00), Proj(v10), Proj(v01), srcRect, avgZ, shadeIdx, false, true));
+            output.Add(new QuadDrawCall(Proj(v00), Proj(v10), Proj(v01), srcRect, avgZ, shadeIdx, false, 1));
         }
 
         // Back (outer visible embroidered face), Front (inner lining facing player's back), and thin edges
@@ -1130,7 +1231,7 @@ public sealed class Animated3DSkinControl : Control
             var avgZ = (v00.Z + v10.Z + v01.Z + v11.Z) * 0.25 + (isOverlay ? 0.42 : 0.0);
 
             Point Proj(Vector3 v) => new(cx + v.X * scale, cy + v.Y * scale);
-            output.Add(new QuadDrawCall(Proj(v00), Proj(v10), Proj(v01), srcRect, avgZ, shadeIdx, mirrorU, false));
+            output.Add(new QuadDrawCall(Proj(v00), Proj(v10), Proj(v01), srcRect, avgZ, shadeIdx, mirrorU, 0));
         }
 
         AddFace(flt, frt, flb, frb, new Rect(uvX + td, uvY + td, tw, th));
@@ -1139,6 +1240,53 @@ public sealed class Animated3DSkinControl : Control
         AddFace(frt, brt, frb, brb, new Rect(uvX + td + tw, uvY + td, td, th));
         AddFace(blt, brt, flt, frt, new Rect(uvX + td, uvY, tw, td));
         AddFace(flb, frb, blb, brb, new Rect(uvX + td + tw, uvY, tw, td));
+    }
+
+    private static void EmitPedestalBox(
+        List<QuadDrawCall> output,
+        float w, float h, float d,
+        int topUvX, int sideUvX,
+        Matrix4x4 localTransform,
+        Matrix4x4 cameraTransform,
+        double cx, double cy, double scale,
+        double depthBias)
+    {
+        float hw = w * 0.5f, hh = h * 0.5f, hd = d * 0.5f;
+        var worldMat = localTransform * cameraTransform;
+        Vector3 T(float x, float y, float z) => Vector3.Transform(new Vector3(x, y, z), worldMat);
+
+        var flt = T(-hw, -hh, hd);
+        var frt = T(hw, -hh, hd);
+        var flb = T(-hw, hh, hd);
+        var frb = T(hw, hh, hd);
+
+        var blt = T(-hw, -hh, -hd);
+        var brt = T(hw, -hh, -hd);
+        var blb = T(-hw, hh, -hd);
+        var brb = T(hw, hh, -hd);
+
+        void AddFace(Vector3 v00, Vector3 v10, Vector3 v01, Vector3 v11, Rect srcRect)
+        {
+            var normal = Vector3.Cross(v10 - v00, v01 - v00);
+            if (normal.Z <= 0) return;
+
+            var nUnit = Vector3.Normalize(normal);
+            int shadeIdx = ComputeShadeIndex(nUnit);
+            var avgZ = (v00.Z + v10.Z + v01.Z + v11.Z) * 0.25 + depthBias;
+            Point Proj(Vector3 v) => new(cx + v.X * scale, cy + v.Y * scale);
+            output.Add(new QuadDrawCall(Proj(v00), Proj(v10), Proj(v01), srcRect, avgZ, shadeIdx, false, 2));
+        }
+
+        var topRect = new Rect(topUvX, 0, 16, 16);
+        var sideRect = new Rect(sideUvX, 0, 16, 16);
+        var bottomRect = new Rect(32, 0, 16, 16);
+
+        AddFace(flt, frt, flb, frb, sideRect);
+        AddFace(brt, blt, brb, blb, sideRect);
+        AddFace(blt, flt, blb, flb, sideRect);
+        AddFace(frt, brt, frb, brb, sideRect);
+        AddFace(blt, brt, flt, frt, topRect);
+        AddFace(flb, frb, blb, brb, bottomRect);
     }
 
     private static int ComputeShadeIndex(Vector3 nUnit)

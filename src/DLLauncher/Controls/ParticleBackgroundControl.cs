@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform;
 using Avalonia.Threading;
 using DLLauncher.Models;
 using DLLauncher.Services;
@@ -77,20 +75,6 @@ public sealed class ParticleBackgroundControl : Control
     // Reusable procedural StreamGeometries (zero allocations per frame)
     private static readonly StreamGeometry SakuraPetalGeometry = CreateSakuraPetalGeometry();
     private static readonly StreamGeometry AutumnLeafGeometry = CreateAutumnLeafGeometry();
-    private static readonly Lazy<Bitmap?> HeroBackdropBitmap = new(LoadHeroBackdropBitmap);
-
-    private static Bitmap? LoadHeroBackdropBitmap()
-    {
-        try
-        {
-            using var stream = AssetLoader.Open(new Uri("avares://DLLauncher/Assets/hero-backdrop.jpg"));
-            return new Bitmap(stream);
-        }
-        catch
-        {
-            return null;
-        }
-    }
 
     private readonly Random _rng = new(4207);
     private readonly DispatcherTimer _timer;
@@ -379,69 +363,35 @@ public sealed class ParticleBackgroundControl : Control
         var normTheme = ThemeService.NormalizeTheme(_currentPalette.Theme);
         var isLight = _currentPalette.IsLight || normTheme == ThemeType.Light;
 
-        // 1.5 Cinematic Voxel Valley Atmospheric Backdrop (rich theme-tinted depth, disabled on Low-End)
-        if (!LowGpuMode && HeroBackdropBitmap.Value is { } heroBmp)
+        // 1.5 Subtle Architectural Micro-Grid on Dark Obsidian Studio Canvas (zero foggy washout)
+        if (!isLight && !LowGpuMode)
         {
-            var imgAspect = heroBmp.PixelSize.Width / (double)heroBmp.PixelSize.Height;
-            var viewAspect = bounds.Width / bounds.Height;
-            double drawW, drawH;
-            if (viewAspect > imgAspect)
-            {
-                drawW = bounds.Width * 1.06;
-                drawH = drawW / imgAspect;
-            }
-            else
-            {
-                drawH = bounds.Height * 1.06;
-                drawW = drawH * imgAspect;
-            }
-            var drawX = (bounds.Width - drawW) * 0.5 + px * 0.28;
-            var drawY = (bounds.Height - drawH) * 0.5 + py * 0.22;
-            var imgOpacity = isLight ? 0.16 : 0.62;
-            using (context.PushOpacity(imgOpacity))
-            {
-                context.DrawImage(heroBmp, new Rect(drawX, drawY, drawW, drawH));
-            }
-
-            // Theme-matched cinematic color grading over voxel valley
-            var gradedMid = LerpColor(activePalette.BgTop, activePalette.NebulaPrimary, isLight ? 0.08 : 0.28);
-            var glazeTop = Color.FromArgb(isLight ? (byte)204 : (byte)132, activePalette.BgTop.R, activePalette.BgTop.G, activePalette.BgTop.B);
-            var glazeMid = Color.FromArgb(isLight ? (byte)166 : (byte)76, gradedMid.R, gradedMid.G, gradedMid.B);
-            var glazeBot = Color.FromArgb(isLight ? (byte)224 : (byte)196, activePalette.BgBottom.R, activePalette.BgBottom.G, activePalette.BgBottom.B);
-            var glaze = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(0.22, 1, RelativeUnit.Relative),
-                GradientStops =
-                [
-                    new GradientStop(glazeTop, 0.0),
-                    new GradientStop(glazeMid, 0.44),
-                    new GradientStop(glazeBot, 1.0)
-                ]
-            };
-            context.FillRectangle(glaze, new Rect(bounds.Size));
+            var gridPen = new Pen(new SolidColorBrush(Color.FromArgb(7, 255, 255, 255)), 1);
+            const double step = 64.0;
+            for (double gx = step; gx < bounds.Width; gx += step)
+                context.DrawLine(gridPen, new Point(gx, 0), new Point(gx, bounds.Height));
+            for (double gy = step; gy < bounds.Height; gy += step)
+                context.DrawLine(gridPen, new Point(0, gy), new Point(bounds.Width, gy));
         }
 
-        // 2. Lush Volumetric Light Plumes (gives every one of the 16 themes unmistakable cinematic vibe)
+        // 2. Refined Studio Corner Ambient Glows (surgical contrast — never clouds dark cards)
         var phase = liveMotion ? _elapsedTime : 0.0;
-        var orbAlpha = isLight ? (byte)54 : (byte)96;
+        var orbAlpha = isLight ? (byte)32 : (byte)30;
 
-        DrawMeshOrb(context, bounds, 0.16 + Math.Sin(phase * 0.11) * 0.03, 0.16 + Math.Cos(phase * 0.09) * 0.025, 0.60, activePalette.NebulaPrimary, orbAlpha, px * 0.30, py * 0.28);
-        DrawMeshOrb(context, bounds, 0.84 + Math.Cos(phase * 0.09) * 0.03, 0.78 + Math.Sin(phase * 0.11) * 0.025, 0.62, activePalette.NebulaSecondary, (byte)(orbAlpha * 0.88), -px * 0.24, -py * 0.22);
-        DrawMeshOrb(context, bounds, 0.74 + Math.Sin(phase * 0.08) * 0.025, 0.24 + Math.Cos(phase * 0.08) * 0.02, 0.46, activePalette.AccentSecondary, (byte)(orbAlpha * 0.62), px * 0.18, py * 0.18);
+        DrawMeshOrb(context, bounds, 0.22 + Math.Sin(phase * 0.09) * 0.02, 0.10 + Math.Cos(phase * 0.08) * 0.02, 0.48, activePalette.NebulaPrimary, orbAlpha, px * 0.20, py * 0.18);
+        DrawMeshOrb(context, bounds, 0.88 + Math.Cos(phase * 0.08) * 0.02, 0.84 + Math.Sin(phase * 0.09) * 0.02, 0.46, activePalette.NebulaSecondary, (byte)(orbAlpha * 0.85), -px * 0.16, -py * 0.14);
 
-        // 3. Signature Per-Theme Atmospheric Effects (Aurora ribbons, Cyber grid, God-rays, Caustics, Moon halo, Bokeh)
+        // 3. Restrained Per-Theme Atmospheric Accents (subtle aurora/stars/petals/grid without fog)
         if (t < 1.0)
-            DrawSeasonalAtmosphere(context, bounds, ThemeService.NormalizeTheme(_previousTheme), _previousPalette, phase, 1.0 - t, px, py);
-        DrawSeasonalAtmosphere(context, bounds, normTheme, activePalette, phase, t, px, py);
+            DrawSeasonalAtmosphere(context, bounds, ThemeService.NormalizeTheme(_previousTheme), _previousPalette, phase, (1.0 - t) * 0.48, px, py);
+        DrawSeasonalAtmosphere(context, bounds, normTheme, activePalette, phase, t * 0.48, px, py);
 
-        // 4. Layered Depth Particles with Glow Halos (disabled in Low-End mode)
+        // 4. Subtle Depth Particles (disabled in Low-End mode)
         if (_previousParticles.Count > 0 && t < 1.0 && IsParticleTheme(_previousTheme))
-            DrawParticles(context, bounds, _previousParticles, ThemeService.NormalizeTheme(_previousTheme), _previousPalette, 1.0 - t);
+            DrawParticles(context, bounds, _previousParticles, ThemeService.NormalizeTheme(_previousTheme), _previousPalette, (1.0 - t) * 0.52);
 
         if (IsParticleTheme(normTheme))
-            DrawParticles(context, bounds, _currentParticles, normTheme, _currentPalette, t);
-
+            DrawParticles(context, bounds, _currentParticles, normTheme, _currentPalette, t * 0.52);
         // 5. Subtle Cinematic Edge Vignette (frames focus cleanly on hero & 3D character)
         if (!isLight)
         {

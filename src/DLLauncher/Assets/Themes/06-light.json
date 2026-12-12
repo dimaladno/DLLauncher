@@ -1,27 +1,28 @@
 {
     "schemaVersion":  1,
     "id":  "light",
-    "name":  "Light • Чистый алебастр",
-    "nameEn":  "Alabaster Light",
+    "name":  "Alabaster Studio",
+    "nameEn":  "Alabaster Studio",
     "author":  "DL Studio",
-    "version":  "3.2.0",
-    "description":  "Светлая студийная тема с матовым фарфоровым стеклом",
+    "version":  "4.0.0",
+    "description":  "Чистый дневной алебастр с мягким стеклом и кобальтовым акцентом",
     "isLight":  true,
     "baseAtmosphere":  "Light",
     "colors":  {
-                   "bgTop":  "#F5F7FC",
-                   "bgBottom":  "#E6ECF6",
+                   "bgTop":  "#F4F6FB",
+                   "bgBottom":  "#E9EFF8",
                    "surface":  "#FFFFFF",
+                   "surfaceElevated":  "#F8FAFC",
                    "accentPrimary":  "#2563EB",
-                   "accentSecondary":  "#1D4ED8",
-                   "textPrimary":  "#0F172A",
+                   "accentSecondary":  "#0284C7",
+                   "textPrimary":  "#090D16",
                    "textSecondary":  "#475569",
                    "textMuted":  "#64748B",
-                   "border":  "#200F172A",
-                   "nebulaPrimary":  "#3B82F6",
-                   "nebulaSecondary":  "#0EA5E9",
+                   "border":  "#1C0F172A",
+                   "nebulaPrimary":  "#38BDF8",
+                   "nebulaSecondary":  "#6366F1",
                    "particlePrimary":  "#3B82F6",
-                   "particleSecondary":  "#93C5FD",
+                   "particleSecondary":  "#0EA5E9",
                    "stateHover":  "#0E0F172A",
                    "stateActive":  "#2563EB",
                    "stateDisabled":  "#6694A3B8"
@@ -31,15 +32,15 @@
                        "scale":  1
                    },
     "shape":  {
-                  "cardRadius":  16,
-                  "controlRadius":  10,
-                  "dockRadius":  22
+                  "cardRadius":  14,
+                  "controlRadius":  9,
+                  "dockRadius":  18
               },
     "effects":  {
-                    "shadowIntensity":  0.72,
-                    "cardOpacity":  0.85,
+                    "shadowIntensity":  1,
+                    "cardOpacity":  0.94,
                     "animationsEnabled":  true,
-                    "animationSpeed":  0.85,
+                    "animationSpeed":  1,
                     "iconStyle":  "filled"
                 }
 }

@@ -1,45 +1,46 @@
 {
     "schemaVersion":  1,
     "id":  "ocean",
-    "name":  "Ocean • Глубокий океан",
-    "nameEn":  "Abyssal Marine",
+    "name":  "Abyssal Blue",
+    "nameEn":  "Abyssal Blue",
     "author":  "DL Studio",
-    "version":  "3.2.0",
-    "description":  "Океанская бездна с бирюзовой каустикой и спокойной гладью",
+    "version":  "4.0.0",
+    "description":  "Глубокий океанский обсидиан с биолюминесцентной аквой",
     "isLight":  false,
     "baseAtmosphere":  "Ocean",
     "colors":  {
-                   "bgTop":  "#040E17",
-                   "bgBottom":  "#092032",
-                   "surface":  "#0A1A28",
-                   "accentPrimary":  "#0369A1",
+                   "bgTop":  "#03070E",
+                   "bgBottom":  "#07111F",
+                   "surface":  "#081322",
+                   "surfaceElevated":  "#0F1F35",
+                   "accentPrimary":  "#0284C7",
                    "accentSecondary":  "#38BDF8",
-                   "textPrimary":  "#F8FAFC",
-                   "textSecondary":  "#94A3B8",
-                   "textMuted":  "#64748B",
-                   "border":  "#1AFFFFFF",
-                   "nebulaPrimary":  "#0284C7",
-                   "nebulaSecondary":  "#06B6D4",
-                   "particlePrimary":  "#E0F2FE",
-                   "particleSecondary":  "#22D3EE",
-                   "stateHover":  "#14FFFFFF",
-                   "stateActive":  "#0369A1",
-                   "stateDisabled":  "#55475569"
+                   "textPrimary":  "#F0F9FF",
+                   "textSecondary":  "#8EB2CC",
+                   "textMuted":  "#56748D",
+                   "border":  "#18FFFFFF",
+                   "nebulaPrimary":  "#0369A1",
+                   "nebulaSecondary":  "#22D3EE",
+                   "particlePrimary":  "#7DD3FC",
+                   "particleSecondary":  "#67E8F9",
+                   "stateHover":  "#13FFFFFF",
+                   "stateActive":  "#0284C7",
+                   "stateDisabled":  "#55475E73"
                },
     "typography":  {
                        "fontPreset":  "Manrope",
                        "scale":  1
                    },
     "shape":  {
-                  "cardRadius":  17,
-                  "controlRadius":  10,
-                  "dockRadius":  22
+                  "cardRadius":  14,
+                  "controlRadius":  9,
+                  "dockRadius":  18
               },
     "effects":  {
                     "shadowIntensity":  1,
-                    "cardOpacity":  0.85,
+                    "cardOpacity":  0.94,
                     "animationsEnabled":  true,
-                    "animationSpeed":  0.9,
+                    "animationSpeed":  1,
                     "iconStyle":  "filled"
                 }
 }

@@ -1,45 +1,46 @@
 {
     "schemaVersion":  1,
     "id":  "catppuccin",
-    "name":  "Catppuccin • Mocha",
-    "nameEn":  "Catppuccin Mocha",
+    "name":  "Velvet Mocha",
+    "nameEn":  "Velvet Mocha",
     "author":  "DL Studio",
-    "version":  "3.2.0",
-    "description":  "Мягкая пастельная тёмная тема с лавандовыми бликами",
+    "version":  "4.0.0",
+    "description":  "Мягкий тёмный бархат с пастельным лавандово-персиковым акцентом",
     "isLight":  false,
     "baseAtmosphere":  "Catppuccin",
     "colors":  {
-                   "bgTop":  "#141420",
-                   "bgBottom":  "#1E1E2E",
-                   "surface":  "#202133",
-                   "accentPrimary":  "#6C9BF2",
-                   "accentSecondary":  "#B4BEFE",
-                   "textPrimary":  "#F8FAFC",
-                   "textSecondary":  "#94A3B8",
-                   "textMuted":  "#64748B",
-                   "border":  "#1AFFFFFF",
-                   "nebulaPrimary":  "#89B4FA",
-                   "nebulaSecondary":  "#CBA6F7",
-                   "particlePrimary":  "#CDD6F4",
-                   "particleSecondary":  "#89B4FA",
-                   "stateHover":  "#14FFFFFF",
-                   "stateActive":  "#6C9BF2",
-                   "stateDisabled":  "#55475569"
+                   "bgTop":  "#08080D",
+                   "bgBottom":  "#10101B",
+                   "surface":  "#12121F",
+                   "surfaceElevated":  "#1A1A2C",
+                   "accentPrimary":  "#818CF8",
+                   "accentSecondary":  "#F5C2E7",
+                   "textPrimary":  "#F5F7FF",
+                   "textSecondary":  "#A6ADC8",
+                   "textMuted":  "#6C7086",
+                   "border":  "#17FFFFFF",
+                   "nebulaPrimary":  "#6366F1",
+                   "nebulaSecondary":  "#F5C2E7",
+                   "particlePrimary":  "#C7D2FE",
+                   "particleSecondary":  "#FBCFE8",
+                   "stateHover":  "#13FFFFFF",
+                   "stateActive":  "#818CF8",
+                   "stateDisabled":  "#55585B70"
                },
     "typography":  {
                        "fontPreset":  "Manrope",
                        "scale":  1
                    },
     "shape":  {
-                  "cardRadius":  18,
-                  "controlRadius":  11,
-                  "dockRadius":  24
+                  "cardRadius":  14,
+                  "controlRadius":  9,
+                  "dockRadius":  18
               },
     "effects":  {
-                    "shadowIntensity":  0.9,
-                    "cardOpacity":  0.85,
+                    "shadowIntensity":  1,
+                    "cardOpacity":  0.94,
                     "animationsEnabled":  true,
-                    "animationSpeed":  0.95,
+                    "animationSpeed":  1,
                     "iconStyle":  "filled"
                 }
 }

@@ -24,7 +24,8 @@ public sealed record UpdateCheckResult(
     string? AssetDownloadUrl,
     string? AssetFileName,
     string? ErrorMessage = null,
-    long AssetSizeBytes = 0);
+    long AssetSizeBytes = 0,
+    string? Sha256SumsUrl = null);
 
 public sealed class UpdateService : IDisposable
 {
@@ -40,7 +41,7 @@ public sealed class UpdateService : IDisposable
         get
         {
             var v = Assembly.GetExecutingAssembly().GetName().Version;
-            return v is null ? new Version(3, 3, 0) : new Version(v.Major, v.Minor, Math.Max(0, v.Build));
+            return v is null ? new Version(4, 0, 0) : new Version(v.Major, v.Minor, Math.Max(0, v.Build));
         }
     }
 
@@ -153,6 +154,8 @@ public sealed class UpdateService : IDisposable
                 OperatingSystem.IsWindows(),
                 OperatingSystem.IsMacOS(),
                 RuntimeInformation.OSArchitecture == Architecture.Arm64);
+            var sumsAsset = assetList?.FirstOrDefault(a =>
+                a.Name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase));
 
             return new UpdateCheckResult(
                 IsUpdateAvailable: isNewer,
@@ -165,7 +168,8 @@ public sealed class UpdateService : IDisposable
                 AssetDownloadUrl: picked?.DownloadUrl,
                 AssetFileName: picked?.Name,
                 ErrorMessage: null,
-                AssetSizeBytes: picked?.SizeBytes ?? 0);
+                AssetSizeBytes: picked?.SizeBytes ?? 0,
+                Sha256SumsUrl: sumsAsset?.DownloadUrl);
         }
         catch (Exception ex)
         {
@@ -241,6 +245,29 @@ public sealed class UpdateService : IDisposable
                 }
             }
 
+            // Optional SHA-256 verification against GitHub Release SHA256SUMS.txt
+            if (!string.IsNullOrWhiteSpace(update.Sha256SumsUrl))
+            {
+                try
+                {
+                    var sumsText = await _http.GetStringAsync(update.Sha256SumsUrl, ct);
+                    var expectedHash = ParseExpectedSha256(sumsText, safeFileName);
+                    if (!string.IsNullOrWhiteSpace(expectedHash))
+                    {
+                        await using var verifyStream = File.OpenRead(tmpFile);
+                        var actualBytes = await System.Security.Cryptography.SHA256.HashDataAsync(verifyStream, ct);
+                        var actualHash = Convert.ToHexString(actualBytes);
+                        if (!actualHash.Equals(expectedHash, StringComparison.OrdinalIgnoreCase))
+                        {
+                            try { File.Delete(tmpFile); } catch { /* ignore */ }
+                            return (false, false, "Контрольная сумма SHA-256 файла обновления не совпала.");
+                        }
+                    }
+                }
+                catch (OperationCanceledException) { throw; }
+                catch { /* non-fatal if SHA256SUMS fetch timed out */ }
+            }
+
             File.Move(tmpFile, targetFile, overwrite: true);
             tmpFile = null;
 
@@ -261,16 +288,17 @@ public sealed class UpdateService : IDisposable
                     var pid = Environment.ProcessId;
                     var script =
                         "@echo off\r\n" +
+                        "chcp 65001 >nul\r\n" +
                         "setlocal\r\n" +
                         "set \"SRC=" + targetFile + "\"\r\n" +
                         "set \"DST=" + currentExe + "\"\r\n" +
-                        "for /L %%i in (1,1,20) do (\r\n" +
+                        "for /L %%i in (1,1,25) do (\r\n" +
                         "  tasklist /FI \"PID eq " + pid + "\" 2>nul | find \"" + pid + "\" >nul\r\n" +
                         "  if errorlevel 1 goto apply\r\n" +
                         "  timeout /t 1 /nobreak >nul\r\n" +
                         ")\r\n" +
                         ":apply\r\n" +
-                        "for /L %%r in (1,1,10) do (\r\n" +
+                        "for /L %%r in (1,1,15) do (\r\n" +
                         "  move /y \"%SRC%\" \"%DST%\" >nul 2>&1\r\n" +
                         "  if not errorlevel 1 goto launch\r\n" +
                         "  timeout /t 1 /nobreak >nul\r\n" +
@@ -279,11 +307,12 @@ public sealed class UpdateService : IDisposable
                         "start \"\" \"%DST%\"\r\n" +
                         "del \"%~f0\" >nul 2>&1\r\n";
 
-                    await File.WriteAllTextAsync(cmdPath, script, System.Text.Encoding.Default, ct);
+                    await File.WriteAllTextAsync(cmdPath, script, new System.Text.UTF8Encoding(false), ct);
                     Process.Start(new ProcessStartInfo
                     {
-                        FileName = cmdPath,
-                        UseShellExecute = true,
+                        FileName = "cmd.exe",
+                        Arguments = $"/c \"\"{cmdPath}\"\"",
+                        UseShellExecute = false,
                         WindowStyle = ProcessWindowStyle.Hidden,
                         CreateNoWindow = true
                     });
@@ -340,6 +369,25 @@ public sealed class UpdateService : IDisposable
                 try { File.Delete(tmpFile); } catch { /* ignore */ }
             return (false, false, $"Ошибка скачивания обновления: {ex.Message}");
         }
+    }
+
+    public static string? ParseExpectedSha256(string sha256SumsContent, string fileName)
+    {
+        if (string.IsNullOrWhiteSpace(sha256SumsContent) || string.IsNullOrWhiteSpace(fileName))
+            return null;
+
+        foreach (var rawLine in sha256SumsContent.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            var line = rawLine.Trim();
+            var parts = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length >= 2)
+            {
+                var candidateName = parts[^1].TrimStart('*');
+                if (candidateName.Equals(fileName, StringComparison.OrdinalIgnoreCase) && parts[0].Length == 64)
+                    return parts[0];
+            }
+        }
+        return null;
     }
 
     public static void OpenUrl(string url)

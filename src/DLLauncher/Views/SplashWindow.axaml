@@ -25,7 +25,7 @@
             BoxShadow="0 28 70 0 #C4000000">
         <Border CornerRadius="21"
                 ClipToBounds="True"
-                Background="#080B12"
+                Background="#07080C"
                 BorderBrush="#22FFFFFF"
                 BorderThickness="1">
             <Grid>
@@ -38,7 +38,7 @@
                 <Border>
                     <Border.Background>
                         <RadialGradientBrush Center="50%,34%" GradientOrigin="50%,34%" RadiusX="70%" RadiusY="64%">
-                            <GradientStop Color="#2C2DD4BF" Offset="0" />
+                            <GradientStop Color="#283B82F6" Offset="0" />
                             <GradientStop Color="#90080B12" Offset="0.58" />
                             <GradientStop Color="#EB080B12" Offset="1" />
                         </RadialGradientBrush>
@@ -65,27 +65,7 @@
                                    HorizontalAlignment="Center"
                                    Foreground="#F8FAFC" />
 
-                        <StackPanel Orientation="Horizontal"
-                                    HorizontalAlignment="Center"
-                                    Spacing="8">
-                            <TextBlock Text="{Binding AuthorSubtitle}"
-                                       FontSize="12"
-                                       Foreground="#94A3B8" />
-                            <TextBlock Text="•"
-                                       FontSize="12"
-                                       Foreground="#475569" />
-                            <Border Background="#222DD4BF"
-                                    BorderBrush="#552DD4BF"
-                                    BorderThickness="1"
-                                    CornerRadius="999"
-                                    Padding="8,1">
-                                <TextBlock Text="v3.2"
-                                           FontFamily="{DynamicResource ThemeMonoFont}"
-                                           FontSize="10.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="#5EEAD4" />
-                            </Border>
-                        </StackPanel>
+
                     </StackPanel>
 
                     <!-- Razor-thin Cobalt-to-Emerald Progress Strip -->
@@ -100,7 +80,7 @@
                                        FontFamily="{DynamicResource ThemeMonoFont}"
                                        FontSize="11"
                                        FontWeight="SemiBold"
-                                       Foreground="#5EEAD4" />
+                                       Foreground="#22D3EE" />
                         </Grid>
 
                         <Border Height="4"

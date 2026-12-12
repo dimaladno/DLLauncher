@@ -8,139 +8,117 @@
              x:DataType="vm:SkinsViewModel"
              DragDrop.AllowDrop="True">
 
-    <Grid ColumnDefinitions="340,18,*" Margin="22,6,20,16">
+    <Grid ColumnDefinitions="344,16,*" Margin="28,56,28,22">
 
-        <!-- LEFT: DOUBLE-BEZEL 3D WARDROBE STUDIO STAGE -->
-        <Border Grid.Column="0" Classes="bezel-outer" VerticalAlignment="Stretch">
-            <Border Classes="stage-card" ClipToBounds="True">
-                <Grid>
-                    <Border Background="{DynamicResource ThemeStageBackdropBrush}" Margin="-14" IsHitTestVisible="False" />
+        <!-- LEFT: OBSIDIAN 3D WARDROBE STUDIO STAGE -->
+        <Border Grid.Column="0" Classes="studio-hero" VerticalAlignment="Stretch">
+            <Grid>
+                <Border Background="{DynamicResource ThemeStageBackdropBrush}" IsHitTestVisible="False" />
 
-                    <Grid RowDefinitions="Auto,10,Auto,*,10,Auto">
-                        <!-- Account Identity Header -->
-                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="1">
-                                <TextBlock Text="{Binding ActiveAccount.Username}"
-                                           FontFamily="{DynamicResource ThemeHeadingFont}"
-                                           FontSize="15.5"
-                                           FontWeight="Bold"
-                                           Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
-                                <TextBlock Text="{Binding SourceDescription}"
-                                           Classes="caption"
-                                           FontSize="11"
-                                           TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                            <Border Grid.Column="1" Classes="badge" VerticalAlignment="Center" Padding="8,2">
-                                <TextBlock Text="{Binding ActiveAccount.TypeDisplayName}"
-                                           FontFamily="{DynamicResource ThemeMonoFont}"
-                                           FontSize="10"
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource ThemeAccentSecondaryBrush}" />
-                            </Border>
-                        </Grid>
+                <Grid RowDefinitions="Auto,12,Auto,*,12,Auto" Margin="16">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="1">
+                            <TextBlock Text="{Binding ActiveAccount.Username}" FontFamily="{DynamicResource ThemeHeadingFont}" FontSize="15.5" FontWeight="Bold"
+                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                            <TextBlock Text="{Binding SourceDescription}" Classes="caption" FontSize="11" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Classes="badge" VerticalAlignment="Center" Padding="8,2.5">
+                            <TextBlock Text="{Binding ActiveAccount.TypeDisplayName}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="10"
+                                       FontWeight="Bold" Foreground="{DynamicResource ThemeAccentSecondaryBrush}" />
+                        </Border>
+                    </Grid>
 
-                        <!-- Camera Preset Pill -->
-                        <Border Grid.Row="2" Classes="segmented-track" CornerRadius="999" Padding="3" HorizontalAlignment="Center">
-                            <StackPanel Orientation="Horizontal" Spacing="2">
-                                <Button x:Name="WardrobeCamFront" Classes="seg-item active" CornerRadius="999" Padding="11,4" FontSize="11.5"
-                                        Content="Спереди" Click="OnWardrobeFrontClick" />
-                                <Button x:Name="WardrobeCamBack" Classes="seg-item" CornerRadius="999" Padding="11,4" FontSize="11.5"
-                                        Content="Сзади" Click="OnWardrobeBackClick" />
-                                <Button x:Name="WardrobeCamSpin" Classes="seg-item" CornerRadius="999" Padding="11,4" FontSize="11.5"
-                                        Content="360°" Click="OnWardrobeSpinClick" />
-                            </StackPanel>
+                    <Border Grid.Row="2" Classes="segmented-track" CornerRadius="9" Padding="3" HorizontalAlignment="Stretch">
+                        <UniformGrid Columns="3">
+                            <Button x:Name="WardrobeCamFront" Classes="seg-item active" Padding="8,5" FontSize="11.5" Content="Спереди" Click="OnWardrobeFrontClick" />
+                            <Button x:Name="WardrobeCamBack" Classes="seg-item" Padding="8,5" FontSize="11.5" Content="Сзади" Click="OnWardrobeBackClick" />
+                            <Button x:Name="WardrobeCamSpin" Classes="seg-item" Padding="8,5" FontSize="11.5" Content="360°" Click="OnWardrobeSpinClick" />
+                        </UniformGrid>
+                    </Border>
+
+                    <controls:Animated3DSkinControl x:Name="WardrobeSkin3D" Grid.Row="3"
+                                                    SkinBytes="{Binding PreviewPngBytes}"
+                                                    SkinModel="{Binding SelectedModel}"
+                                                    PlayerName="{Binding ActiveAccount.Username}"
+                                                    AccentColor="{DynamicResource ThemeAccentSecondaryColor}"
+                                                    ShowCape="True" ShowNameTag="False"
+                                                    IsWalking="{Binding IsWalking}" AutoRotate="False" Animate="True" />
+
+                    <StackPanel Grid.Row="5" Spacing="8">
+                        <Border Classes="segmented-track" CornerRadius="9" Padding="3">
+                            <UniformGrid Columns="2">
+                                <Button Classes="seg-item" Classes.active="{Binding IsClassicModel}" HorizontalAlignment="Stretch" Padding="6,6" FontSize="12"
+                                        Content="Classic (4px)" Command="{Binding SetModelCommand}" CommandParameter="classic" />
+                                <Button Classes="seg-item" Classes.active="{Binding IsSlimModel}" HorizontalAlignment="Stretch" Padding="6,6" FontSize="12"
+                                        Content="Slim (3px)" Command="{Binding SetModelCommand}" CommandParameter="slim" />
+                            </UniformGrid>
                         </Border>
 
-                        <!-- Interactive 3D Character -->
-                        <controls:Animated3DSkinControl x:Name="WardrobeSkin3D"
-                                                        Grid.Row="3"
-                                                        SkinBytes="{Binding PreviewPngBytes}"
-                                                        SkinModel="{Binding SelectedModel}"
-                                                        PlayerName="{Binding ActiveAccount.Username}"
-                                                        AccentColor="{DynamicResource ThemeAccentSecondaryColor}"
-                                                        ShowCape="True"
-                                                        ShowNameTag="False"
-                                                        IsWalking="{Binding IsWalking}"
-                                                        AutoRotate="False"
-                                                        Animate="True" />
-
-                        <!-- Studio Controls Footer -->
-                        <StackPanel Grid.Row="5" Spacing="8">
-                            <Border Classes="segmented-track" Padding="3">
-                                <UniformGrid Columns="2">
-                                    <Button Classes="seg-item" Classes.active="{Binding IsClassicModel}" HorizontalAlignment="Stretch" Padding="6,6" FontSize="12"
-                                            Content="Classic (4px)" Command="{Binding SetModelCommand}" CommandParameter="classic" />
-                                    <Button Classes="seg-item" Classes.active="{Binding IsSlimModel}" HorizontalAlignment="Stretch" Padding="6,6" FontSize="12"
-                                            Content="Slim (3px)" Command="{Binding SetModelCommand}" CommandParameter="slim" />
-                                </UniformGrid>
-                            </Border>
-
-                            <Grid ColumnDefinitions="*,8,Auto">
-                                <Button Grid.Column="0" Classes="glass-btn" Padding="10,7" FontSize="12" HorizontalAlignment="Stretch"
-                                        Content="Ходьба / Стойка" Command="{Binding ToggleWalkAnimationCommand}" />
-                                <Button Grid.Column="2" Classes="ghost-btn" Padding="11,7" FontSize="12" Foreground="#FB7185"
-                                        Content="Сбросить" Command="{Binding ResetToDefaultCommand}" />
-                            </Grid>
-                        </StackPanel>
-                    </Grid>
+                        <Grid ColumnDefinitions="*,8,Auto">
+                            <Button Grid.Column="0" Classes="glass-btn" Height="34" FontSize="12" HorizontalAlignment="Stretch"
+                                    Content="Ходьба / Стойка" Command="{Binding ToggleWalkAnimationCommand}" />
+                            <Button Grid.Column="2" Classes="ghost-btn" Height="34" Padding="12,0" FontSize="12" Foreground="#FB7185"
+                                    Content="Сбросить" Command="{Binding ResetToDefaultCommand}" />
+                        </Grid>
+                    </StackPanel>
                 </Grid>
-            </Border>
+            </Grid>
         </Border>
 
-        <!-- RIGHT: WARDROBE WORKBENCH + SKIN GALLERY -->
-        <Grid Grid.Column="2" RowDefinitions="Auto,14,*">
+        <!-- RIGHT: WARDROBE WORKBENCH + QUICK PRESETS + SAVED GALLERY -->
+        <Grid Grid.Column="2" RowDefinitions="Auto,12,*">
 
-            <!-- Top Action Card: Grab Skin by Nick OR Upload PNG -->
-            <Border Grid.Row="0" Classes="glass-card" Padding="18,16">
+            <!-- Import & Quick Preset Bar -->
+            <Border Grid.Row="0" Classes="studio-panel" Padding="18,16">
                 <StackPanel Spacing="12">
                     <Grid ColumnDefinitions="*,12,Auto">
                         <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="Гардероб скинов" Classes="h1" FontSize="20" />
-                            <TextBlock Text="Импорт с Mojang / Ely.by по нику или перетащите PNG-файл (64×64 / 64×32) в это окно"
-                                       Classes="caption"
-                                       TextWrapping="Wrap" />
+                            <TextBlock Text="Скины и плащи" Classes="h1" FontSize="19" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
                             <Button Classes="glass-btn" Height="34" Padding="12,0" FontSize="12" Content="+ Загрузить PNG" Click="OnPickSkinPngClick" />
-                            <Button Classes="glass-btn" Height="34" Padding="12,0" FontSize="12"
-                                    Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
+                            <Button Classes="glass-btn" Height="34" Padding="12,0" FontSize="12" Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
                                     Content="Каталог Ely.by ↗" Command="{Binding OpenElySkinsCommand}" />
                         </StackPanel>
                     </Grid>
 
-                    <!-- Nickname Grabber Bar -->
                     <Grid ColumnDefinitions="*,10,Auto">
-                        <TextBox Grid.Column="0"
-                                 Classes="dl-input"
-                                 Watermark="Ник игрока с лицензии или Ely.by (например: Dream, Technoblade, dladno)..."
+                        <TextBox Grid.Column="0" Classes="dl-input"
+                                 Watermark="Ник Mojang или Ely.by (или перетащите PNG 64×64 прямо в окно)…"
                                  Text="{Binding NicknameLookup}" />
-                        <Button Grid.Column="2"
-                                Classes="play-cta"
-                                Height="38"
-                                MinWidth="156"
-                                Padding="16,0"
-                                FontSize="12.5"
-                                Content="Взять и надеть"
-                                IsEnabled="{Binding !IsBusy}"
-                                Command="{Binding FetchSkinByNicknameCommand}" />
+                        <Button Grid.Column="2" Classes="play-cta" Height="38" MinWidth="152" Padding="16,0" FontSize="12.5"
+                                Content="Взять и надеть" IsEnabled="{Binding !IsBusy}" Command="{Binding FetchSkinByNicknameCommand}" />
                     </Grid>
+
+                    <!-- Quick 1-Click Popular Skins Strip -->
+                    <StackPanel Spacing="6">
+                        <ItemsControl ItemsSource="{Binding PopularNicknames}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Button Classes="chip-btn" Margin="0,0,6,6" Padding="11,4" FontSize="11.5"
+                                            Content="{Binding}" IsEnabled="{Binding !#SkinsRoot.((vm:SkinsViewModel)DataContext).IsBusy}"
+                                            Command="{Binding #SkinsRoot.((vm:SkinsViewModel)DataContext).QuickFetchNicknameCommand}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
 
                     <ProgressBar Classes="dl-progress" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
 
-                    <Border Background="{DynamicResource ThemeSuccessSoftBrush}"
-                            BorderBrush="{DynamicResource ThemeSuccessBorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="9"
-                            Padding="11,7"
+                    <Border Background="{DynamicResource ThemeSuccessSoftBrush}" BorderBrush="{DynamicResource ThemeSuccessBorderBrush}"
+                            BorderThickness="1" CornerRadius="9" Padding="11,7"
                             IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                         <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="#34D399" TextWrapping="Wrap" />
                     </Border>
 
-                    <Border Background="{DynamicResource ThemeDangerSoftBrush}"
-                            BorderBrush="{DynamicResource ThemeDangerBorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="9"
-                            Padding="11,7"
+                    <Border Background="{DynamicResource ThemeDangerSoftBrush}" BorderBrush="{DynamicResource ThemeDangerBorderBrush}"
+                            BorderThickness="1" CornerRadius="9" Padding="11,7"
                             IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                         <TextBlock Text="{Binding ErrorMessage}" FontSize="12" Foreground="#FDA4AF" TextWrapping="Wrap" />
                     </Border>
@@ -148,30 +126,21 @@
             </Border>
 
             <!-- Saved Wardrobe Gallery -->
-            <Border Grid.Row="2" Classes="glass-card" Padding="16">
-                <Grid RowDefinitions="Auto,10,*">
-                    <TextBlock Grid.Row="0" Text="СОХРАНЁННЫЕ СКИНЫ" Classes="eyebrow" />
+            <Border Grid.Row="2" Classes="studio-panel" Padding="18,16">
+                <Grid RowDefinitions="Auto,12,*">
+                    <TextBlock Grid.Row="0" Text="Сохранённые скины" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
 
                     <Panel Grid.Row="2">
-                        <!-- Composed Empty State -->
-                        <StackPanel Spacing="10"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"
-                                    MaxWidth="360"
-                                    IsVisible="{Binding HasNoWardrobeSkins}">
-                            <Border Width="48" Height="48" CornerRadius="14"
-                                    Background="{DynamicResource ThemeAccentSoftBrush}"
-                                    BorderBrush="{DynamicResource ThemeAccentBorderBrush}"
-                                    BorderThickness="1"
-                                    HorizontalAlignment="Center">
+                        <StackPanel Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360" IsVisible="{Binding HasNoWardrobeSkins}">
+                            <Border Width="48" Height="48" CornerRadius="12" Background="{DynamicResource ThemeAccentSoftBrush}"
+                                    BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" HorizontalAlignment="Center">
                                 <PathIcon Width="22" Height="22" Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
                                           Data="M16 4L20.5 6.5L18.7 10.5H16V20H8V10.5H5.3L3.5 6.5L8 4C8.9 5.5 10.3 6.2 12 6.2C13.7 6.2 15.1 5.5 16 4Z" />
                             </Border>
-                            <TextBlock Text="Гардероб пока пуст" Classes="h2" HorizontalAlignment="Center" />
-                            <TextBlock Text="Введите любой ник Mojang или Ely.by сверху, загрузите PNG-файл или перетащите скин прямо в это окно."
+                            <TextBlock Text="Коллекция пока пуста" Classes="h2" HorizontalAlignment="Center" />
+                            <TextBlock Text="Нажмите на любой ник выше, введите свой или перетащите PNG-файл — скин сохранится здесь навсегда."
                                        Classes="caption" TextAlignment="Center" TextWrapping="Wrap" />
-                            <Button Classes="glass-btn" HorizontalAlignment="Center" Margin="0,4,0,0"
-                                    Content="+ Выбрать PNG-скин" Click="OnPickSkinPngClick" />
+                            <Button Classes="glass-btn" HorizontalAlignment="Center" Margin="0,4,0,0" Content="+ Выбрать PNG-скин" Click="OnPickSkinPngClick" />
                         </StackPanel>
 
                         <ScrollViewer VerticalScrollBarVisibility="Auto" IsVisible="{Binding !HasNoWardrobeSkins}">
@@ -183,38 +152,18 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="models:WardrobeSkinItem">
-                                        <Border Classes="interactive-card"
-                                                Width="156"
-                                                Margin="0,0,10,10"
-                                                Padding="10">
+                                        <Border Classes="krush-row" Width="154" Margin="0,0,10,10" Padding="10">
                                             <StackPanel Spacing="7">
-                                                <Border Classes="glass-subcard" CornerRadius="10" Padding="4">
-                                                    <controls:SkinPreviewControl SkinBytes="{Binding PngBytes}"
-                                                                                 SkinModel="{Binding Model}"
-                                                                                 Height="122" />
+                                                <Border Classes="glass-subcard" CornerRadius="9" Padding="4">
+                                                    <controls:SkinPreviewControl SkinBytes="{Binding PngBytes}" SkinModel="{Binding Model}" Height="118" />
                                                 </Border>
-                                                <TextBlock Text="{Binding Name}"
-                                                           FontWeight="SemiBold"
-                                                           FontSize="12.5"
-                                                           Foreground="{DynamicResource ThemeTextPrimaryBrush}"
-                                                           HorizontalAlignment="Center"
-                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.5"
+                                                           Foreground="{DynamicResource ThemeTextPrimaryBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                                 <Grid ColumnDefinitions="*,6,Auto">
-                                                    <Button Grid.Column="0"
-                                                            Classes="glass-btn"
-                                                            Padding="8,5"
-                                                            FontSize="11.5"
-                                                            HorizontalAlignment="Stretch"
-                                                            Content="Надеть"
-                                                            Command="{Binding #SkinsRoot.((vm:SkinsViewModel)DataContext).ApplyWardrobeSkinCommand}"
-                                                            CommandParameter="{Binding}" />
-                                                    <Button Grid.Column="2"
-                                                            Classes="icon-btn"
-                                                            Width="28" Height="28"
-                                                            Foreground="#FB7185"
-                                                            ToolTip.Tip="Удалить скин"
-                                                            Command="{Binding #SkinsRoot.((vm:SkinsViewModel)DataContext).DeleteWardrobeSkinCommand}"
-                                                            CommandParameter="{Binding}">
+                                                    <Button Grid.Column="0" Classes="glass-btn" Padding="8,5" FontSize="11.5" HorizontalAlignment="Stretch" Content="Надеть"
+                                                            Command="{Binding #SkinsRoot.((vm:SkinsViewModel)DataContext).ApplyWardrobeSkinCommand}" CommandParameter="{Binding}" />
+                                                    <Button Grid.Column="2" Classes="icon-btn" Width="28" Height="28" Foreground="#FB7185" ToolTip.Tip="Удалить скин"
+                                                            Command="{Binding #SkinsRoot.((vm:SkinsViewModel)DataContext).DeleteWardrobeSkinCommand}" CommandParameter="{Binding}">
                                                         <PathIcon Width="10" Height="10" Data="M6.2 5L12 10.8L17.8 5L19 6.2L13.2 12L19 17.8L17.8 19L12 13.2L6.2 19L5 17.8L10.8 12L5 6.2L6.2 5Z" />
                                                     </Button>
                                                 </Grid>

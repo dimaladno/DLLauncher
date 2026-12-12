@@ -342,7 +342,7 @@ public sealed class ThemeService : IThemeService
                 : Math.Clamp(cardOpacity, 0.55, 0.98);
 
             var effectiveAlpha = blurEnabled
-                ? (byte)Math.Clamp(effectiveOpacity * 255.0, 198, 246)
+                ? (byte)Math.Clamp(effectiveOpacity * 255.0, 228, 250)
                 : (byte)255;
 
             var cardGlass = Color.FromArgb(effectiveAlpha, palette.CardColor.R, palette.CardColor.G, palette.CardColor.B);
@@ -502,26 +502,38 @@ public sealed class ThemeService : IThemeService
                 (byte)Math.Clamp(palette.BgTop.G + (isLight ? 4 : 9), 0, 255),
                 (byte)Math.Clamp(palette.BgTop.B + (isLight ? 4 : 14), 0, 255));
 
-            var dockColor = BlendColor(palette.BgTop, palette.CardColor, 0.55);
+            var sidebarBase = isLight
+                ? BlendColor(palette.BgTop, Colors.White, 0.65)
+                : DarkenColor(palette.BgTop, 0.14);
+            var topBarBase = isLight
+                ? BlendColor(palette.BgTop, Colors.White, 0.72)
+                : BlendColor(palette.BgTop, palette.CardColor, 0.28);
+            var panelBase = isLight
+                ? Colors.White
+                : BlendColor(palette.BgTop, palette.CardColor, 0.72);
+
+            res["ThemeHairlineBrush"] = new SolidColorBrush(isLight ? Color.Parse("#160F172A") : Color.Parse("#14FFFFFF"));
+            res["ThemePanelBgBrush"] = new SolidColorBrush(Color.FromArgb(blurEnabled ? (byte)(isLight ? 246 : 240) : (byte)255, panelBase.R, panelBase.G, panelBase.B));
+
             if (blurEnabled)
             {
-                res["ThemeTopBarBrush"] = new SolidColorBrush(Color.FromArgb(isLight ? (byte)228 : (byte)204, dockColor.R, dockColor.G, dockColor.B));
-                res["ThemeSidebarBrush"] = new SolidColorBrush(Color.FromArgb(isLight ? (byte)236 : (byte)214, dockColor.R, dockColor.G, dockColor.B));
-                res["ThemeStatusBarBrush"] = new SolidColorBrush(Color.FromArgb(240, palette.BgTop.R, palette.BgTop.G, palette.BgTop.B));
+                res["ThemeTopBarBrush"] = new SolidColorBrush(Color.FromArgb(isLight ? (byte)242 : (byte)238, topBarBase.R, topBarBase.G, topBarBase.B));
+                res["ThemeSidebarBrush"] = new SolidColorBrush(Color.FromArgb(isLight ? (byte)246 : (byte)248, sidebarBase.R, sidebarBase.G, sidebarBase.B));
+                res["ThemeStatusBarBrush"] = new SolidColorBrush(Color.FromArgb(248, sidebarBase.R, sidebarBase.G, sidebarBase.B));
                 res["ThemeSurfaceInputBrush"] = new SolidColorBrush(isLight ? Color.Parse("#F8FFFFFF") : inputTint);
                 res["ThemeSurfaceInputHoverBrush"] = new SolidColorBrush(isLight ? Color.Parse("#FFFFFFFF") : cardElevated);
-                res["ThemeSubCardBrush"] = new SolidColorBrush(isLight ? Color.Parse("#EFF1F5F9") : subCardTint);
-                res["ThemeSegmentedTrackBrush"] = new SolidColorBrush(isLight ? Color.Parse("#E4E8F0") : Color.FromArgb(196, palette.BgTop.R, palette.BgTop.G, palette.BgTop.B));
+                res["ThemeSubCardBrush"] = new SolidColorBrush(isLight ? Color.Parse("#F2F1F5F9") : Color.FromArgb(220, subCardTint.R, subCardTint.G, subCardTint.B));
+                res["ThemeSegmentedTrackBrush"] = new SolidColorBrush(isLight ? Color.Parse("#E4E8F0") : Color.FromArgb(232, sidebarBase.R, sidebarBase.G, sidebarBase.B));
             }
             else
             {
-                res["ThemeTopBarBrush"] = new SolidColorBrush(dockColor);
-                res["ThemeSidebarBrush"] = new SolidColorBrush(dockColor);
-                res["ThemeStatusBarBrush"] = new SolidColorBrush(palette.BgTop);
+                res["ThemeTopBarBrush"] = new SolidColorBrush(topBarBase);
+                res["ThemeSidebarBrush"] = new SolidColorBrush(sidebarBase);
+                res["ThemeStatusBarBrush"] = new SolidColorBrush(sidebarBase);
                 res["ThemeSurfaceInputBrush"] = new SolidColorBrush(isLight ? Color.Parse("#FFFFFFFF") : inputTint);
                 res["ThemeSurfaceInputHoverBrush"] = new SolidColorBrush(isLight ? Color.Parse("#FFF8FAFC") : cardElevated);
                 res["ThemeSubCardBrush"] = new SolidColorBrush(isLight ? Color.Parse("#FFF1F5F9") : subCardTint);
-                res["ThemeSegmentedTrackBrush"] = new SolidColorBrush(isLight ? Color.Parse("#FFE2E8F0") : palette.BgTop);
+                res["ThemeSegmentedTrackBrush"] = new SolidColorBrush(isLight ? Color.Parse("#FFE2E8F0") : sidebarBase);
             }
             res["ThemeSurfaceBorderBrush"] = new SolidColorBrush(borderColor);
             res["ThemeToastBrush"] = new SolidColorBrush(popupBg);
@@ -531,9 +543,9 @@ public sealed class ThemeService : IThemeService
                 EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
                 GradientStops =
                 [
-                    new GradientStop(Color.FromArgb(isLight ? (byte)64 : (byte)76, rimAccent.R, rimAccent.G, rimAccent.B), 0.0),
-                    new GradientStop(Color.FromArgb(isLight ? (byte)36 : (byte)38, rimAccent.R, rimAccent.G, rimAccent.B), 0.48),
-                    new GradientStop(Color.FromArgb(isLight ? (byte)28 : (byte)24, rimAccent.R, rimAccent.G, rimAccent.B), 1.0)
+                    new GradientStop(Color.FromArgb(isLight ? (byte)58 : (byte)64, rimAccent.R, rimAccent.G, rimAccent.B), 0.0),
+                    new GradientStop(Color.FromArgb(isLight ? (byte)32 : (byte)30, rimAccent.R, rimAccent.G, rimAccent.B), 0.48),
+                    new GradientStop(Color.FromArgb(isLight ? (byte)24 : (byte)20, rimAccent.R, rimAccent.G, rimAccent.B), 1.0)
                 ]
             };
 
@@ -548,6 +560,39 @@ public sealed class ThemeService : IThemeService
                 ]
             };
 
+            // Craftarium-style dramatic left-to-right scrim & corner accent light inside Hero Banner
+            res["ThemeHeroScrimBrush"] = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(1, 0.5, RelativeUnit.Relative),
+                GradientStops = isLight
+                    ? [
+                        new GradientStop(Color.FromArgb(242, 248, 250, 252), 0.0),
+                        new GradientStop(Color.FromArgb(215, 241, 245, 249), 0.48),
+                        new GradientStop(Color.FromArgb(142, 226, 232, 240), 0.80),
+                        new GradientStop(Color.FromArgb(196, 241, 245, 249), 1.0)
+                      ]
+                    : [
+                        new GradientStop(Color.FromArgb(245, sidebarBase.R, sidebarBase.G, sidebarBase.B), 0.0),
+                        new GradientStop(Color.FromArgb(222, palette.BgTop.R, palette.BgTop.G, palette.BgTop.B), 0.48),
+                        new GradientStop(Color.FromArgb(94, palette.CardColor.R, palette.CardColor.G, palette.CardColor.B), 0.78),
+                        new GradientStop(Color.FromArgb(156, sidebarBase.R, sidebarBase.G, sidebarBase.B), 1.0)
+                      ]
+            };
+
+            res["ThemeHeroGlowBrush"] = new RadialGradientBrush
+            {
+                Center = new RelativePoint(0.84, 0.18, RelativeUnit.Relative),
+                GradientOrigin = new RelativePoint(0.84, 0.18, RelativeUnit.Relative),
+                RadiusX = new RelativeScalar(0.55, RelativeUnit.Relative),
+                RadiusY = new RelativeScalar(0.65, RelativeUnit.Relative),
+                GradientStops =
+                [
+                    new GradientStop(Color.FromArgb(isLight ? (byte)34 : (byte)64, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B), 0.0),
+                    new GradientStop(Color.FromArgb(isLight ? (byte)14 : (byte)26, palette.AccentSecondary.R, palette.AccentSecondary.G, palette.AccentSecondary.B), 0.50),
+                    new GradientStop(Color.FromArgb(0, palette.BgTop.R, palette.BgTop.G, palette.BgTop.B), 1.0)
+                ]
+            };
             var heroCorner = BlendColor(palette.CardColor, palette.AccentPrimary, isLight ? 0.08 : 0.22);
             res["ThemeHeroBannerBrush"] = new LinearGradientBrush
             {
@@ -561,18 +606,38 @@ public sealed class ThemeService : IThemeService
                 ]
             };
 
-            // Lush Studio Backlight Wash behind 3D Character (vibrant theme-matched depth)
+            // Theme-aware vertical floor & top edge fade for full-bleed minimalist Home
+            res["ThemeHeroFloorBrush"] = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0.5, 0.0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(0.5, 1.0, RelativeUnit.Relative),
+                GradientStops = isLight
+                    ? [
+                        new GradientStop(Color.FromArgb(148, 248, 250, 252), 0.0),
+                        new GradientStop(Color.FromArgb(0, 248, 250, 252), 0.24),
+                        new GradientStop(Color.FromArgb(32, 241, 245, 249), 0.62),
+                        new GradientStop(Color.FromArgb(242, 241, 245, 249), 1.0)
+                      ]
+                    : [
+                        new GradientStop(Color.FromArgb(92, sidebarBase.R, sidebarBase.G, sidebarBase.B), 0.0),
+                        new GradientStop(Color.FromArgb(0, sidebarBase.R, sidebarBase.G, sidebarBase.B), 0.24),
+                        new GradientStop(Color.FromArgb(24, sidebarBase.R, sidebarBase.G, sidebarBase.B), 0.62),
+                        new GradientStop(Color.FromArgb(246, sidebarBase.R, sidebarBase.G, sidebarBase.B), 1.0)
+                      ]
+            };
+
+            // Whisper-soft ambient backlight wash behind 3D Character (zero hard circle edge)
             res["ThemeStageBackdropBrush"] = new RadialGradientBrush
             {
-                Center = new RelativePoint(0.5, 0.45, RelativeUnit.Relative),
-                GradientOrigin = new RelativePoint(0.5, 0.38, RelativeUnit.Relative),
-                RadiusX = new RelativeScalar(0.54, RelativeUnit.Relative),
-                RadiusY = new RelativeScalar(0.52, RelativeUnit.Relative),
+                Center = new RelativePoint(0.5, 0.46, RelativeUnit.Relative),
+                GradientOrigin = new RelativePoint(0.5, 0.44, RelativeUnit.Relative),
+                RadiusX = new RelativeScalar(0.76, RelativeUnit.Relative),
+                RadiusY = new RelativeScalar(0.72, RelativeUnit.Relative),
                 GradientStops =
                 [
-                    new GradientStop(Color.FromArgb(isLight ? (byte)38 : (byte)90, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B), 0.0),
-                    new GradientStop(Color.FromArgb(isLight ? (byte)16 : (byte)38, palette.AccentSecondary.R, palette.AccentSecondary.G, palette.AccentSecondary.B), 0.48),
-                    new GradientStop(Color.FromArgb(0, palette.BgTop.R, palette.BgTop.G, palette.BgTop.B), 0.96)
+                    new GradientStop(Color.FromArgb(isLight ? (byte)18 : (byte)32, palette.AccentPrimary.R, palette.AccentPrimary.G, palette.AccentPrimary.B), 0.0),
+                    new GradientStop(Color.FromArgb(isLight ? (byte)6 : (byte)11, palette.AccentSecondary.R, palette.AccentSecondary.G, palette.AccentSecondary.B), 0.45),
+                    new GradientStop(Color.FromArgb(0, palette.BgTop.R, palette.BgTop.G, palette.BgTop.B), 1.0)
                 ]
             };
 

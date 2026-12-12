@@ -1,29 +1,30 @@
 {
     "schemaVersion":  1,
     "id":  "winter",
-    "name":  "Winter • Ледяной сумрак",
-    "nameEn":  "Arctic Dusk",
+    "name":  "Glacier Night",
+    "nameEn":  "Glacier Night",
     "author":  "DL Studio",
-    "version":  "3.2.0",
-    "description":  "Арктический сумрак с мягким снегопадом и ледяными гранями",
+    "version":  "4.0.0",
+    "description":  "Полярная ночь с кристальным голубым льдом и северным воздухом",
     "isLight":  false,
     "baseAtmosphere":  "Winter",
     "colors":  {
-                   "bgTop":  "#070E1A",
-                   "bgBottom":  "#0F1E34",
-                   "surface":  "#0F1A2C",
-                   "accentPrimary":  "#0284C7",
+                   "bgTop":  "#040811",
+                   "bgBottom":  "#091322",
+                   "surface":  "#0A1322",
+                   "surfaceElevated":  "#111E33",
+                   "accentPrimary":  "#0EA5E9",
                    "accentSecondary":  "#7DD3FC",
-                   "textPrimary":  "#F8FAFC",
-                   "textSecondary":  "#94A3B8",
-                   "textMuted":  "#64748B",
-                   "border":  "#1AFFFFFF",
-                   "nebulaPrimary":  "#38BDF8",
-                   "nebulaSecondary":  "#2563EB",
-                   "particlePrimary":  "#F0F9FF",
-                   "particleSecondary":  "#BAE6FD",
-                   "stateHover":  "#14FFFFFF",
-                   "stateActive":  "#0284C7",
+                   "textPrimary":  "#F0F9FF",
+                   "textSecondary":  "#94B3CE",
+                   "textMuted":  "#5C7996",
+                   "border":  "#18FFFFFF",
+                   "nebulaPrimary":  "#0284C7",
+                   "nebulaSecondary":  "#38BDF8",
+                   "particlePrimary":  "#E0F2FE",
+                   "particleSecondary":  "#7DD3FC",
+                   "stateHover":  "#13FFFFFF",
+                   "stateActive":  "#0EA5E9",
                    "stateDisabled":  "#55475569"
                },
     "typography":  {
@@ -31,15 +32,15 @@
                        "scale":  1
                    },
     "shape":  {
-                  "cardRadius":  16,
-                  "controlRadius":  10,
-                  "dockRadius":  22
+                  "cardRadius":  14,
+                  "controlRadius":  9,
+                  "dockRadius":  18
               },
     "effects":  {
                     "shadowIntensity":  1,
-                    "cardOpacity":  0.85,
+                    "cardOpacity":  0.94,
                     "animationsEnabled":  true,
-                    "animationSpeed":  0.95,
+                    "animationSpeed":  1,
                     "iconStyle":  "filled"
                 }
 }

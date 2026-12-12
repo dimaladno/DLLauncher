@@ -698,7 +698,7 @@ namespace DLLauncher.Setup
             }
 
             using (var vBr = new SolidBrush(_theme.MutedColor))
-                g.DrawString("DL Launcher v3.3.0\nby dimaladno", _verFont, vBr, 24, Height - 46);
+                g.DrawString("DL Launcher v4.0.0\nby dimaladno", _verFont, vBr, 24, Height - 46);
         }
 
         protected override void Dispose(bool disposing)
@@ -815,7 +815,7 @@ namespace DLLauncher.Setup
         public SetupWizardForm()
         {
             _theme = _themes[0]; // Aurora by default!
-            Text = "DL Launcher Setup v3.3.0";
+            Text = "DL Launcher Setup v4.0.0";
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.CenterScreen;
             Size = new Size(900, 568);
@@ -841,7 +841,7 @@ namespace DLLauncher.Setup
 
             _lblTopTitle = new Label
             {
-                Text = "DL Launcher Setup  •  v3.3",
+                Text = "DL Launcher Setup  •  v4.0",
                 Font = Gdi.MakeFont(10.2f, FontStyle.Bold),
                 ForeColor = _theme.TextColor,
                 Location = new Point(52, 13),
@@ -1085,7 +1085,7 @@ namespace DLLauncher.Setup
         private void BuildStep4Install()
         {
             var p = new Panel { Dock = DockStyle.Fill, Visible = false, BackColor = Color.Transparent };
-            var title = new Label { Text = "Установка DL Launcher v3.3", Font = Gdi.MakeFont(17f, FontStyle.Bold), Location = new Point(36, 22), AutoSize = true, BackColor = Color.Transparent };
+            var title = new Label { Text = "Установка DL Launcher v4.0", Font = Gdi.MakeFont(17f, FontStyle.Bold), Location = new Point(36, 22), AutoSize = true, BackColor = Color.Transparent };
 
             _lblInstallStage = new Label { Text = "Подготовка к распаковке...", Font = Gdi.MakeFont(10.5f, FontStyle.Bold), Location = new Point(36, 76), AutoSize = true, BackColor = Color.Transparent };
             _lblInstallPercent = new Label { Text = "0%", Font = Gdi.MakeFont(10.5f, FontStyle.Bold), Location = new Point(596, 76), Size = new Size(52, 22), TextAlign = ContentAlignment.MiddleRight, BackColor = Color.Transparent };
@@ -1129,7 +1129,7 @@ namespace DLLauncher.Setup
                 BackColor = Color.Transparent
             };
             var title = new Label { Text = "Всё готово к игре!", Font = Gdi.MakeFont(20f, FontStyle.Bold), Location = new Point(116, 28), AutoSize = true, BackColor = Color.Transparent };
-            var sub = new Label { Text = "DL Launcher v3.3 установлен чисто и аккуратно.", Font = Gdi.MakeFont(9.5f, FontStyle.Regular), Location = new Point(118, 66), AutoSize = true, BackColor = Color.Transparent };
+            var sub = new Label { Text = "DL Launcher v4.0 установлен чисто и аккуратно.", Font = Gdi.MakeFont(9.5f, FontStyle.Regular), Location = new Point(118, 66), AutoSize = true, BackColor = Color.Transparent };
 
             _summaryCard = new InfoCardControl("ИТОГИ УСТАНОВКИ", "", _theme)
             {
@@ -1266,7 +1266,7 @@ namespace DLLauncher.Setup
                 var targetExe = Path.Combine(targetDir, "DLLauncher.exe");
                 _installedExePath = targetExe;
 
-                _lblInstallStage.Text = "2/4 Распаковка ядра DL Launcher v3.3...";
+                _lblInstallStage.Text = "2/4 Распаковка ядра DL Launcher v4.0...";
                 _progressBar.Value = 42f; _progressBar.Invalidate();
                 _lblInstallPercent.Text = "42%";
 
@@ -1645,7 +1645,7 @@ namespace DLLauncher.Setup
                 {
                     if (key == null) return;
                     key.SetValue("DisplayName", "DL Launcher");
-                    key.SetValue("DisplayVersion", "3.3.0");
+                    key.SetValue("DisplayVersion", "4.0.0");
                     key.SetValue("Publisher", "dimaladno");
                     key.SetValue("InstallLocation", targetDir);
                     key.SetValue("DisplayIcon", targetExe);

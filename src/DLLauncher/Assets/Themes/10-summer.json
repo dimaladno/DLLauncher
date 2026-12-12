@@ -1,45 +1,46 @@
 {
     "schemaVersion":  1,
     "id":  "summer",
-    "name":  "Summer • Тёплый закат",
-    "nameEn":  "Golden Horizon",
+    "name":  "Solar Eclipse",
+    "nameEn":  "Solar Eclipse",
     "author":  "DL Studio",
-    "version":  "3.2.0",
-    "description":  "Тёплый летний закат с янтарно-солнечным сиянием",
+    "version":  "4.0.0",
+    "description":  "Солнечное затмение: графитовый чёрный с огненно-золотой короной",
     "isLight":  false,
     "baseAtmosphere":  "Summer",
     "colors":  {
-                   "bgTop":  "#120E16",
-                   "bgBottom":  "#211717",
-                   "surface":  "#1A151D",
-                   "accentPrimary":  "#D97706",
-                   "accentSecondary":  "#FCD34D",
-                   "textPrimary":  "#F8FAFC",
-                   "textSecondary":  "#94A3B8",
-                   "textMuted":  "#64748B",
-                   "border":  "#1AFFFFFF",
-                   "nebulaPrimary":  "#F59E0B",
-                   "nebulaSecondary":  "#EA580C",
-                   "particlePrimary":  "#FEF3C7",
+                   "bgTop":  "#080607",
+                   "bgBottom":  "#120D0B",
+                   "surface":  "#130E0D",
+                   "surfaceElevated":  "#1D1513",
+                   "accentPrimary":  "#F97316",
+                   "accentSecondary":  "#FDE047",
+                   "textPrimary":  "#FFFBEB",
+                   "textSecondary":  "#B8A394",
+                   "textMuted":  "#7C695C",
+                   "border":  "#18FFFFFF",
+                   "nebulaPrimary":  "#EA580C",
+                   "nebulaSecondary":  "#FACC15",
+                   "particlePrimary":  "#FEF08A",
                    "particleSecondary":  "#FDBA74",
-                   "stateHover":  "#14FFFFFF",
-                   "stateActive":  "#D97706",
-                   "stateDisabled":  "#55475569"
+                   "stateHover":  "#13FFFFFF",
+                   "stateActive":  "#F97316",
+                   "stateDisabled":  "#556B5B51"
                },
     "typography":  {
                        "fontPreset":  "Manrope",
                        "scale":  1
                    },
     "shape":  {
-                  "cardRadius":  17,
-                  "controlRadius":  10,
-                  "dockRadius":  22
+                  "cardRadius":  14,
+                  "controlRadius":  9,
+                  "dockRadius":  18
               },
     "effects":  {
-                    "shadowIntensity":  0.95,
-                    "cardOpacity":  0.85,
+                    "shadowIntensity":  1,
+                    "cardOpacity":  0.94,
                     "animationsEnabled":  true,
-                    "animationSpeed":  0.95,
+                    "animationSpeed":  1,
                     "iconStyle":  "filled"
                 }
 }

@@ -61,7 +61,7 @@ public sealed partial class OnboardingViewModel : ViewModelBase
 
     // Step 3: Profile, Version & Loader
     [ObservableProperty]
-    private string _profileName = "DL Space 1.21.4";
+    private string _profileName = "DL Space";
 
     [ObservableProperty]
     private string _selectedVersion = "1.21.4";

@@ -80,6 +80,15 @@ public sealed class UpdateAndModpackTests : IDisposable
     }
 
     [Fact]
+    public void UpdateService_ParseExpectedSha256MatchesAssetCorrectly()
+    {
+        var hash = new string('a', 64);
+        var sums = $"{new string('b', 64)}  DL-Launcher-Setup.exe\n{hash}  DLLauncher-win-x64.exe\n";
+        Assert.Equal(hash, UpdateService.ParseExpectedSha256(sums, "DLLauncher-win-x64.exe"));
+        Assert.Null(UpdateService.ParseExpectedSha256(sums, "missing.exe"));
+    }
+
+    [Fact]
     public async Task ModpackService_ExportAndImportDlPackRoundTripPreservesModsAndMetadata()
     {
         var srcRoot = Path.Combine(_tempRoot, "src");

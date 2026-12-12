@@ -1,200 +1,174 @@
 (() => {
-  const REPO = 'dimaladno/DLLauncher';
-  const THEMES = [
-    { id: 'aurora',     name: 'Aurora',      img: './assets/theme-aurora.jpg' },
-    { id: 'sakura',     name: 'Sakura',      img: './assets/theme-sakura.jpg' },
-    { id: 'forest',     name: 'Forest',      img: './assets/theme-forest.jpg' },
-    { id: 'cybernight', name: 'Cyber Night', img: './assets/theme-cybernight.jpg' },
-    { id: 'ocean',      name: 'Ocean',       img: './assets/theme-ocean.jpg' },
-    { id: 'midnight',   name: 'Midnight',    img: './assets/theme-midnight.jpg' },
-    { id: 'light',      name: 'Light',       img: './assets/theme-light.jpg' }
-  ];
+    const REPO = 'dimaladno/DLLauncher';
+    const API_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
+    const RELEASES_FALLBACK = `https://github.com/${REPO}/releases/latest`;
 
-  const htmlEl = document.documentElement;
-  const heroImg = document.getElementById('heroShowcaseImg');
-  const cycleBtn = document.getElementById('themeCycleBtn');
-  const cycleLabel = document.getElementById('themeCycleLabel');
-  const pills = Array.from(document.querySelectorAll('[data-theme-pick]'));
+    const root = document.documentElement;
+    const showcaseImg = document.getElementById('showcaseImg');
+    const allPills = Array.from(document.querySelectorAll('#themePills .pill, #screenPills .pill'));
 
-  let activeTheme = localStorage.getItem('dl_web_theme') || 'aurora';
-  if (!THEMES.some(t => t.id === activeTheme)) activeTheme = 'aurora';
+    // 1. Interactive Theme & Screen Switcher
+    function activatePill(btn) {
+        allPills.forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        const nextSrc = btn.dataset.img;
+        const glow = btn.dataset.glow || 'rgba(59,130,246,0.22)';
+        const accent = btn.dataset.accent || '#3B82F6';
+        root.style.setProperty('--glow', glow);
+        root.style.setProperty('--accent', accent);
 
-  function applyTheme(id, animateImg = true) {
-    const def = THEMES.find(t => t.id === id) || THEMES[0];
-    activeTheme = def.id;
-    htmlEl.setAttribute('data-theme', def.id);
-    localStorage.setItem('dl_web_theme', def.id);
-    if (cycleLabel) cycleLabel.textContent = def.name;
-
-    pills.forEach(btn => {
-      const isMatch = btn.dataset.themePick === def.id;
-      btn.classList.toggle('active', isMatch);
-      btn.setAttribute('aria-selected', String(isMatch));
-    });
-
-    if (heroImg && heroImg.getAttribute('src') !== def.img) {
-      if (animateImg) {
-        heroImg.classList.add('fading');
-        setTimeout(() => {
-          heroImg.src = def.img;
-          heroImg.alt = `Интерфейс DL Launcher в теме ${def.name}`;
-          heroImg.onload = () => heroImg.classList.remove('fading');
-          setTimeout(() => heroImg.classList.remove('fading'), 220);
-        }, 120);
-      } else {
-        heroImg.src = def.img;
-      }
-    }
-  }
-
-  pills.forEach(btn => btn.addEventListener('click', () => applyTheme(btn.dataset.themePick, true)));
-  if (cycleBtn) {
-    cycleBtn.addEventListener('click', () => {
-      const idx = THEMES.findIndex(t => t.id === activeTheme);
-      const next = THEMES[(idx + 1) % THEMES.length];
-      applyTheme(next.id, true);
-    });
-  }
-  applyTheme(activeTheme, false);
-
-  // Detect visitor OS to personalize the primary hero CTA
-  function detectOs() {
-    const ua = navigator.userAgent.toLowerCase();
-    if (ua.includes('mac os') || ua.includes('macintosh')) return 'macos';
-    if (ua.includes('linux') && !ua.includes('android')) return 'linux';
-    return 'windows';
-  }
-  const userOs = detectOs();
-  document.querySelectorAll('[data-os-card]').forEach(card => {
-    card.classList.toggle('highlighted', card.dataset.osCard === userOs);
-  });
-
-  // Fetch live latest release + repo stars from GitHub API
-  async function loadGitHubLive() {
-    try {
-      const [relResp, repoResp] = await Promise.all([
-        fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } }),
-        fetch(`https://api.github.com/repos/${REPO}`, { headers: { Accept: 'application/vnd.github+json' } })
-      ]);
-
-      if (repoResp.ok) {
-        const repoData = await repoResp.json();
-        const starsEl = document.getElementById('ghStarsLabel');
-        if (starsEl && typeof repoData.stargazers_count === 'number') {
-          starsEl.textContent = repoData.stargazers_count > 0 ? `★ ${repoData.stargazers_count}` : 'GitHub';
+        if (showcaseImg && nextSrc && showcaseImg.getAttribute('src') !== nextSrc) {
+            showcaseImg.classList.add('is-fading');
+            const preload = new Image();
+            preload.onload = () => {
+                showcaseImg.src = nextSrc;
+                requestAnimationFrame(() => showcaseImg.classList.remove('is-fading'));
+            };
+            preload.onerror = () => {
+                showcaseImg.src = nextSrc;
+                showcaseImg.classList.remove('is-fading');
+            };
+            preload.src = nextSrc;
         }
-      }
-
-      if (!relResp.ok) throw new Error('Release API unavailable');
-      const rel = await relResp.json();
-      const tag = rel.tag_name || 'v3.3.0';
-      const assets = Array.isArray(rel.assets) ? rel.assets : [];
-
-      const findAsset = pred => assets.find(a => a && a.name && pred(a.name.toLowerCase()));
-      const winSetup = findAsset(n => n.includes('setup') && n.endsWith('.exe'));
-      const winPort  = findAsset(n => !n.includes('setup') && n.endsWith('.exe'));
-      const linApp   = findAsset(n => n.endsWith('.appimage'));
-      const linDeb   = findAsset(n => n.endsWith('.deb'));
-      const linRpm   = findAsset(n => n.endsWith('.rpm'));
-      const macArm   = findAsset(n => n.includes('arm64') && n.endsWith('.dmg'));
-      const macX64   = findAsset(n => n.includes('x64') && n.endsWith('.dmg'));
-      const shaFile  = findAsset(n => n.includes('sha256'));
-
-      const setHref = (id, asset) => {
-        const el = document.getElementById(id);
-        if (el && asset?.browser_download_url) el.href = asset.browser_download_url;
-      };
-      setHref('dlWinSetup', winSetup);
-      setHref('dlWinPortable', winPort);
-      setHref('dlLinuxAppImage', linApp);
-      setHref('dlLinuxDeb', linDeb);
-      setHref('dlLinuxRpm', linRpm);
-      setHref('dlMacArm', macArm);
-      setHref('dlMacX64', macX64);
-      setHref('shaLink', shaFile);
-
-      const navChip = document.getElementById('navVersionChip');
-      const heroRel = document.getElementById('heroReleaseText');
-      const dlVer = document.getElementById('dlSectionVersion');
-      const rnTitle = document.getElementById('rnTitle');
-      const rnBody = document.getElementById('rnBody');
-      const relLink = document.getElementById('releasePageLink');
-
-      if (navChip) navChip.textContent = tag;
-      if (heroRel) heroRel.textContent = `Актуальный релиз ${tag} · Windows / Linux / macOS`;
-      if (dlVer) dlVer.textContent = tag;
-      if (rnTitle) rnTitle.textContent = rel.name || `DL Launcher ${tag}`;
-      if (relLink && rel.html_url) relLink.href = rel.html_url;
-      if (rnBody) {
-        rnBody.textContent = (rel.body && rel.body.trim())
-          ? rel.body.trim()
-          : '• 16 живых атмосферных тем + Live-редактор JSON-тем\n• Автообновление в 1 клик через GitHub Releases API\n• Экспорт и импорт модпаков .dlpack двойным кликом\n• Чистая структура папки установки: DLLauncher.exe, data/, game/';
-      }
-
-      // Personalize primary CTA button to visitor's OS + live file size
-      const primaryBtn = document.getElementById('primaryDownloadBtn');
-      const primaryLbl = document.getElementById('primaryDownloadLabel');
-      const fmtMb = a => (a && a.size > 0) ? ` (${(a.size / (1024 * 1024)).toFixed(1)} МБ)` : '';
-      if (primaryBtn && primaryLbl) {
-        if (userOs === 'macos' && macArm) {
-          primaryBtn.href = macArm.browser_download_url;
-          primaryLbl.textContent = `Скачать для macOS${fmtMb(macArm)}`;
-        } else if (userOs === 'linux' && linApp) {
-          primaryBtn.href = linApp.browser_download_url;
-          primaryLbl.textContent = `Скачать для Linux (.AppImage)${fmtMb(linApp)}`;
-        } else if (winSetup) {
-          primaryBtn.href = winSetup.browser_download_url;
-          primaryLbl.textContent = `Скачать для Windows${fmtMb(winSetup)}`;
-        }
-      }
-
-      // Total downloads counter if > 20
-      const totalDl = assets.reduce((sum, a) => sum + (a.download_count || 0), 0);
-      if (totalDl >= 20) {
-        const valEl = document.getElementById('statDownloads');
-        const lblEl = document.getElementById('statDownloadsLbl');
-        if (valEl) valEl.textContent = totalDl.toLocaleString('ru-RU');
-        if (lblEl) lblEl.textContent = `Скачиваний релиза ${tag}`;
-      }
-    } catch {
-      const rnBody = document.getElementById('rnBody');
-      if (rnBody) {
-        rnBody.textContent = '• 16 живых атмосферных тем + Live-редактор кастомных JSON-тем\n• Автообновление в 1 клик через GitHub Releases API\n• Готовые сборки под Windows, Linux (.AppImage/.deb/.rpm) и macOS (.dmg)\n• Шаринг модпаков .dlpack двойным кликом и чистая папка из 3 элементов';
-      }
     }
-  }
-  loadGitHubLive();
 
-  // Copy bash command buttons
-  document.querySelectorAll('.copy-btn').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const target = document.getElementById(btn.dataset.copyTarget);
-      if (!target) return;
-      try {
-        await navigator.clipboard.writeText(target.textContent.trim());
-        const prev = btn.textContent;
-        btn.textContent = 'Скопировано ✓';
-        setTimeout(() => { btn.textContent = prev; }, 1600);
-      } catch { /* ignore */ }
+    allPills.forEach(btn => btn.addEventListener('click', () => activatePill(btn)));
+
+    // 2. Fullscreen Lightbox
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxClose = document.getElementById('lightboxClose');
+    const zoomBtn = document.getElementById('zoomBtn');
+
+    function openLightbox(src) {
+        if (!lightbox || !lightboxImg) return;
+        lightboxImg.src = src;
+        lightbox.hidden = false;
+        document.body.style.overflow = 'hidden';
+    }
+    function closeLightbox() {
+        if (!lightbox) return;
+        lightbox.hidden = true;
+        document.body.style.overflow = '';
+    }
+
+    zoomBtn?.addEventListener('click', () => openLightbox(showcaseImg.src));
+    showcaseImg?.addEventListener('click', () => openLightbox(showcaseImg.src));
+    document.querySelectorAll('[data-lightbox]').forEach(el => {
+        el.addEventListener('click', () => openLightbox(el.getAttribute('data-lightbox')));
     });
-  });
+    lightboxClose?.addEventListener('click', closeLightbox);
+    lightbox?.addEventListener('click', e => { if (e.target === lightbox) closeLightbox(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
 
-  // Fullscreen Lightbox for feature screenshots
-  const lightbox = document.getElementById('lightbox');
-  const lbImg = document.getElementById('lightboxImg');
-  const lbCap = document.getElementById('lightboxCaption');
-  const lbClose = document.getElementById('lightboxClose');
+    // 3. OS Detection for Smart Primary Download Button
+    function detectOs() {
+        const ua = (navigator.userAgent || '').toLowerCase();
+        const plat = (navigator.platform || '').toLowerCase();
+        if (ua.includes('mac') || plat.includes('mac')) return 'macos';
+        if (ua.includes('linux') && !ua.includes('android')) return 'linux';
+        return 'windows';
+    }
 
-  document.querySelectorAll('[data-lightbox]').forEach(trigger => {
-    trigger.addEventListener('click', () => {
-      lbImg.src = trigger.dataset.lightbox;
-      lbImg.alt = trigger.dataset.caption || '';
-      lbCap.textContent = trigger.dataset.caption || '';
-      lightbox.hidden = false;
-    });
-  });
-  const closeLb = () => { lightbox.hidden = true; };
-  if (lbClose) lbClose.addEventListener('click', closeLb);
-  if (lightbox) lightbox.addEventListener('click', e => { if (e.target === lightbox) closeLb(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !lightbox.hidden) closeLb(); });
+    const userOs = detectOs();
+    const osBadgeMap = { windows: 'badgeWindows', macos: 'badgeMac', linux: 'badgeLinux' };
+    const recCard = document.querySelector(`.dl-card[data-os="${userOs}"]`);
+    if (recCard) recCard.classList.add('is-recommended');
+    const recBadge = document.getElementById(osBadgeMap[userOs]);
+    if (recBadge) recBadge.hidden = false;
+
+    const heroBtn = document.getElementById('heroPrimaryDownload');
+    const heroLabel = document.getElementById('heroPrimaryLabel');
+    const heroMeta = document.getElementById('heroPrimaryMeta');
+
+    if (userOs === 'macos') {
+        heroLabel.textContent = 'Скачать для macOS';
+        heroMeta.textContent = '.dmg';
+    } else if (userOs === 'linux') {
+        heroLabel.textContent = 'Скачать для Linux';
+        heroMeta.textContent = '.AppImage';
+    }
+
+    function fmtMb(bytes) {
+        if (!bytes || bytes <= 0) return '';
+        return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`;
+    }
+
+    function bindAsset(linkId, sizeId, asset, fallbackSize) {
+        const a = document.getElementById(linkId);
+        const s = document.getElementById(sizeId);
+        if (a) a.href = asset ? asset.browser_download_url : RELEASES_FALLBACK;
+        if (s) s.textContent = asset ? fmtMb(asset.size) : fallbackSize;
+    }
+
+    // 4. Live GitHub Releases API Hydrator
+    async function loadLatestRelease() {
+        try {
+            const resp = await fetch(API_URL, { headers: { Accept: 'application/vnd.github+json' } });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const rel = await resp.json();
+            const tag = rel.tag_name || 'v4.0.0';
+            const assets = Array.isArray(rel.assets) ? rel.assets : [];
+
+            const byName = (pred) => assets.find(a => pred((a.name || '').toLowerCase()));
+            const winSetup = byName(n => n.includes('setup') && n.endsWith('.exe'));
+            const winPort = byName(n => !n.includes('setup') && n.endsWith('.exe'));
+            const macArm = byName(n => n.includes('arm64') && n.endsWith('.dmg'));
+            const macX64 = byName(n => n.includes('x64') && n.endsWith('.dmg'));
+            const linApp = byName(n => n.endsWith('.appimage'));
+            const linDeb = byName(n => n.endsWith('.deb'));
+            const linRpm = byName(n => n.endsWith('.rpm'));
+            const shaFile = byName(n => n === 'sha256sums.txt');
+
+            const pillText = document.getElementById('releasePillText');
+            if (pillText) pillText.textContent = `${tag} · Windows · macOS · Linux`;
+
+            const verLbl = document.getElementById('releaseVersionLabel');
+            if (verLbl) verLbl.textContent = tag;
+
+            const dateLbl = document.getElementById('releaseDateLabel');
+            if (dateLbl && rel.published_at) {
+                const d = new Date(rel.published_at);
+                dateLbl.textContent = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+            }
+
+            bindAsset('dlWinSetup', 'sizeWinSetup', winSetup, 'Установщик');
+            bindAsset('dlWinPortable', 'sizeWinPortable', winPort, 'Portable');
+            bindAsset('dlMacArm', 'sizeMacArm', macArm, '.dmg');
+            bindAsset('dlMacX64', 'sizeMacX64', macX64, '.dmg');
+            bindAsset('dlLinuxAppImage', 'sizeLinuxAppImage', linApp, '.AppImage');
+
+            const debEl = document.getElementById('dlLinuxDeb');
+            if (debEl && linDeb) { debEl.href = linDeb.browser_download_url; debEl.textContent = `.deb (${fmtMb(linDeb.size)})`; }
+            const rpmEl = document.getElementById('dlLinuxRpm');
+            if (rpmEl && linRpm) { rpmEl.href = linRpm.browser_download_url; rpmEl.textContent = `.rpm (${fmtMb(linRpm.size)})`; }
+
+            const shaEl = document.getElementById('shaLink');
+            if (shaEl && shaFile) shaEl.href = shaFile.browser_download_url;
+
+            // Wire hero primary CTA directly to best asset for detected OS
+            let primaryAsset = winSetup || winPort;
+            if (userOs === 'macos') primaryAsset = macArm || macX64;
+            else if (userOs === 'linux') primaryAsset = linApp || linDeb;
+
+            if (heroBtn && primaryAsset) {
+                heroBtn.href = primaryAsset.browser_download_url;
+                if (heroMeta) heroMeta.textContent = fmtMb(primaryAsset.size);
+            }
+
+            const stripTitle = document.getElementById('releaseStripTitle');
+            if (stripTitle) stripTitle.textContent = `Актуальный релиз ${tag} · автообновление активно в лаунчере`;
+
+            const notesBox = document.getElementById('releaseNotesBox');
+            if (notesBox && rel.body && rel.body.trim()) {
+                notesBox.textContent = rel.body.trim();
+                notesBox.hidden = false;
+            }
+        } catch {
+            const stripTitle = document.getElementById('releaseStripTitle');
+            if (stripTitle) stripTitle.textContent = 'Актуальные сборки всегда доступны на GitHub Releases';
+        }
+    }
+
+    loadLatestRelease();
 })();

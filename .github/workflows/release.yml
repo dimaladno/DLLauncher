@@ -89,7 +89,7 @@ jobs:
       - name: Build Linux AppImage, DEB and RPM
         run: |
           VER="${GITHUB_REF_NAME#v}"
-          if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="3.3.0"; fi
+          if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="4.0.0"; fi
 
           dotnet publish src/DLLauncher/DLLauncher.csproj \
             -c Release -r linux-x64 --self-contained true \
@@ -260,7 +260,7 @@ jobs:
           iconutil -c icns icon.iconset -o "$APP_DIR/Contents/Resources/dl-logo.icns"
 
           VER="${GITHUB_REF_NAME#v}"
-          if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="3.3.0"; fi
+          if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="4.0.0"; fi
 
           cat << EOF > "$APP_DIR/Contents/Info.plist"
           <?xml version="1.0" encoding="UTF-8"?>
@@ -294,7 +294,6 @@ jobs:
   release:
     needs: [build-windows, build-linux, build-macos]
     runs-on: ubuntu-latest
-    if: ${{ always() && (needs.build-windows.result == 'success' || needs.build-linux.result == 'success' || needs.build-macos.result == 'success') }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -314,7 +313,7 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: DL Launcher ${{ github.ref_name }}
           generate_release_notes: true
-          fail_on_unmatched_files: false
+          fail_on_unmatched_files: true
           files: |
             release-assets/DL-Launcher-Setup.exe
             release-assets/DLLauncher-win-x64.exe

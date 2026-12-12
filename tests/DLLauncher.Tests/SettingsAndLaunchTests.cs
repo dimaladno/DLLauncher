@@ -45,7 +45,8 @@ public sealed class SettingsAndLaunchTests : IDisposable
           "appearance": {
             "theme": "Winter",
             "cardOpacity": 2.5,
-            "targetFps": 144
+            "targetFps": 144,
+            "autoDetectHardware": false
           },
           "accounts": [
             {
@@ -143,5 +144,18 @@ public sealed class SettingsAndLaunchTests : IDisposable
         Assert.Equal(512, GameLaunchService.GetSafeMaxRamMb(64));
         var huge = GameLaunchService.GetSafeMaxRamMb(1024 * 1024);
         Assert.InRange(huge, 2048, GameLaunchService.GetSafeSystemRamLimitMb());
+    }
+
+    [Fact]
+    public void AccountProfile_CreateDefault_GeneratesUniqueRandomDlNickname()
+    {
+        var a = AccountProfile.CreateDefault();
+        var b = AccountProfile.CreateDefault();
+
+        Assert.Matches(@"^DL_\d{9}$", a.Username);
+        Assert.Matches(@"^DL_\d{9}$", b.Username);
+        Assert.NotEqual(a.Username, b.Username);
+        Assert.Equal(AccountProfile.GenerateOfflineUuid(a.Username), a.Uuid);
+        Assert.Equal($"offline-{a.Uuid}", a.Id);
     }
 }

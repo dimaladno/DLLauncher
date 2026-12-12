@@ -232,8 +232,9 @@ public sealed class SettingsService : ISettingsService
         File.Move(tempPath, ConfigFilePath, overwrite: true);
     }
 
-    private void NormalizeConfig()
+    private bool NormalizeConfig()
     {
+        var migrated = false;
         if (Config.ConfigVersion < 3)
         {
             // Seamless migration from v1/v2 configs: keep all existing accounts, profiles, and mods intact
@@ -243,11 +244,38 @@ public sealed class SettingsService : ISettingsService
         if (Config.Accounts.Count == 0)
             Config.Accounts.Add(AccountProfile.CreateDefault());
 
+        foreach (var acc in Config.Accounts)
+        {
+            if (acc.Type == AccountType.Offline &&
+                string.Equals(acc.Id, "account-dl-default", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(acc.Username, "DL", StringComparison.OrdinalIgnoreCase))
+            {
+                var nick = AccountProfile.GenerateRandomNickname();
+                var uuid = AccountProfile.GenerateOfflineUuid(nick);
+                acc.Id = $"offline-{uuid}";
+                acc.Username = nick;
+                acc.Uuid = uuid;
+                migrated = true;
+            }
+        }
+
         if (!Config.Accounts.Any(a => a.IsPrimary))
             Config.Accounts[0].IsPrimary = true;
 
         if (Config.Profiles.Count == 0)
             Config.Profiles.Add(LaunchProfile.CreateDefault());
+
+        foreach (var profile in Config.Profiles)
+        {
+            if (!string.IsNullOrWhiteSpace(profile.Name) &&
+                profile.Name.StartsWith("DL Space ", StringComparison.OrdinalIgnoreCase) &&
+                profile.Name.Length > 9 &&
+                char.IsDigit(profile.Name[9]))
+            {
+                profile.Name = "DL Space";
+                migrated = true;
+            }
+        }
 
         if (Config.Profiles.All(p => p.Id != Config.SelectedProfileId))
             Config.SelectedProfileId = Config.Profiles[0].Id;
@@ -284,6 +312,7 @@ public sealed class SettingsService : ISettingsService
         {
             Config.Launcher.SkinServerUrl = envSkinUrl;
         }
+        return migrated;
     }
 
     private void ApplyAutoStartSetting()

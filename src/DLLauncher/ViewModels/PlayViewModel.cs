@@ -29,6 +29,8 @@ public sealed partial class PlayViewModel : ViewModelBase
     private readonly Action? _navigateToLogs;
     private readonly Action? _navigateToMods;
     private readonly Action? _navigateToSkins;
+    private readonly IModService? _modService;
+    private readonly Action<CuratedModpackPreset>? _openFeaturedModpack;
 
     private IReadOnlyList<MinecraftVersionEntry> _allVersions = [];
     private bool _initialized;
@@ -36,6 +38,7 @@ public sealed partial class PlayViewModel : ViewModelBase
 
     // Profiles
     public ObservableCollection<LaunchProfile> Profiles { get; } = [];
+    public ObservableCollection<CuratedModpackPreset> FeaturedModpacks { get; } = [];
 
     [ObservableProperty]
     private LaunchProfile _selectedProfile = LaunchProfile.CreateDefault();
@@ -184,7 +187,9 @@ public sealed partial class PlayViewModel : ViewModelBase
     private string _optimizationPresetLabel = "Сбалансированный";
 
     public string ProfileCapsuleSummary => $"{SelectedProfile.MinecraftVersion} • {SelectedProfile.LoaderSummary}";
-    public string RamAllocatedBadge => $"{RamMb / 1024.0:0.#} ГБ RAM";
+    public string RamAllocatedBadge => $"{RamMb / 1024.0:0.#} ГБ";
+    public string JavaShortLabel => SelectedJava is not null ? $"Java {SelectedJava.MajorVersion}" : "Авто";
+    public string LoaderShortLabel => SelectedProfile.LoaderSummary;
     public string InstalledModsSummary => FormatModsCountRu(InstalledModsCount);
     public string HeroSpecsLine => InstalledModsCount > 0
         ? $"{SelectedProfile.MinecraftVersion}  ·  {SelectedProfile.LoaderSummary}  ·  {RamAllocatedBadge}  ·  {InstalledModsSummary}"
@@ -243,6 +248,7 @@ public sealed partial class PlayViewModel : ViewModelBase
         OnPropertyChanged(nameof(HeroVersionTitle));
         OnPropertyChanged(nameof(ProfileCapsuleSummary));
         OnPropertyChanged(nameof(HeroSpecsLine));
+        OnPropertyChanged(nameof(LoaderShortLabel));
         OnPropertyChanged(nameof(SelectedVersionLabel));
         OnPropertyChanged(nameof(SelectedVersionBadge));
         _ = _settings.SaveAsync();
@@ -266,6 +272,7 @@ public sealed partial class PlayViewModel : ViewModelBase
         OnPropertyChanged(nameof(HeroVersionTitle));
         OnPropertyChanged(nameof(ProfileCapsuleSummary));
         OnPropertyChanged(nameof(HeroSpecsLine));
+        OnPropertyChanged(nameof(LoaderShortLabel));
         OnPropertyChanged(nameof(SelectedVersionLabel));
         OnPropertyChanged(nameof(SelectedVersionBadge));
         _ = _settings.SaveAsync();
@@ -325,7 +332,9 @@ public sealed partial class PlayViewModel : ViewModelBase
         Action<string>? switchTheme = null,
         Action? navigateToLogs = null,
         Action? navigateToMods = null,
-        Action? navigateToSkins = null)
+        Action? navigateToSkins = null,
+        IModService? modService = null,
+        Action<CuratedModpackPreset>? openFeaturedModpack = null)
     {
         _settings = settings;
         _versions = versions;
@@ -341,6 +350,13 @@ public sealed partial class PlayViewModel : ViewModelBase
         _navigateToLogs = navigateToLogs;
         _navigateToMods = navigateToMods;
         _navigateToSkins = navigateToSkins;
+        _modService = modService;
+        _openFeaturedModpack = openFeaturedModpack;
+        if (_modService is not null)
+        {
+            foreach (var pack in _modService.GetCuratedModpacks().Take(4))
+                FeaturedModpacks.Add(pack);
+        }
 
         _accountStore.ActiveAccountChanged += (_, item) => Dispatcher.UIThread.Post(() => SyncActiveAccountFromStore(item));
 
@@ -465,6 +481,7 @@ public sealed partial class PlayViewModel : ViewModelBase
         OnPropertyChanged(nameof(HeroVersionTitle));
         OnPropertyChanged(nameof(ProfileCapsuleSummary));
         OnPropertyChanged(nameof(HeroSpecsLine));
+        OnPropertyChanged(nameof(LoaderShortLabel));
         OnPropertyChanged(nameof(SelectedVersionLabel));
         OnPropertyChanged(nameof(SelectedVersionBadge));
         OnPropertyChanged(nameof(RamAllocatedBadge));
@@ -485,6 +502,7 @@ public sealed partial class PlayViewModel : ViewModelBase
         OnPropertyChanged(nameof(HeroVersionTitle));
         OnPropertyChanged(nameof(ProfileCapsuleSummary));
         OnPropertyChanged(nameof(HeroSpecsLine));
+        OnPropertyChanged(nameof(LoaderShortLabel));
         OnPropertyChanged(nameof(SelectedVersionLabel));
         OnPropertyChanged(nameof(SelectedVersionBadge));
         OnPropertyChanged(nameof(RamAllocatedBadge));
@@ -500,11 +518,13 @@ public sealed partial class PlayViewModel : ViewModelBase
         _settings.Config.Game.MaxRamMb = value;
         OnPropertyChanged(nameof(RamAllocatedBadge));
         OnPropertyChanged(nameof(HeroSpecsLine));
+        OnPropertyChanged(nameof(LoaderShortLabel));
         _ = _settings.SaveAsync();
     }
 
     partial void OnSelectedJavaChanged(JavaInstallation? value)
     {
+        OnPropertyChanged(nameof(JavaShortLabel));
         if (value is null) return;
         SelectedProfile.CustomJavaPath = value.ExecutablePath;
         _settings.Config.Game.JavaPath = value.ExecutablePath;
@@ -528,6 +548,7 @@ public sealed partial class PlayViewModel : ViewModelBase
         OnPropertyChanged(nameof(HeroVersionTitle));
         OnPropertyChanged(nameof(ProfileCapsuleSummary));
         OnPropertyChanged(nameof(HeroSpecsLine));
+        OnPropertyChanged(nameof(LoaderShortLabel));
         OnPropertyChanged(nameof(SelectedVersionLabel));
         OnPropertyChanged(nameof(SelectedVersionBadge));
         _ = _settings.SaveAsync();
@@ -573,6 +594,7 @@ public sealed partial class PlayViewModel : ViewModelBase
         OnPropertyChanged(nameof(HeroVersionTitle));
         OnPropertyChanged(nameof(ProfileCapsuleSummary));
         OnPropertyChanged(nameof(HeroSpecsLine));
+        OnPropertyChanged(nameof(LoaderShortLabel));
         OnPropertyChanged(nameof(SelectedVersionLabel));
         OnPropertyChanged(nameof(SelectedVersionBadge));
         await _settings.SaveAsync();
@@ -595,6 +617,7 @@ public sealed partial class PlayViewModel : ViewModelBase
         OnPropertyChanged(nameof(HeroVersionTitle));
         OnPropertyChanged(nameof(ProfileCapsuleSummary));
         OnPropertyChanged(nameof(HeroSpecsLine));
+        OnPropertyChanged(nameof(LoaderShortLabel));
         OnPropertyChanged(nameof(SelectedVersionLabel));
         OnPropertyChanged(nameof(SelectedVersionBadge));
         await _settings.SaveAsync();
@@ -696,6 +719,36 @@ public sealed partial class PlayViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void OpenScreenshotsFolder()
+    {
+        try
+        {
+            var dir = System.IO.Path.Combine(_settings.GetProfileDirectory(SelectedProfile), "screenshots");
+            System.IO.Directory.CreateDirectory(dir);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = dir,
+                UseShellExecute = true
+            });
+        }
+        catch { /* ignore */ }
+    }
+
+    [RelayCommand]
+    private void OpenFeaturedModpack(CuratedModpackPreset? preset)
+    {
+        if (preset is null) return;
+        var existing = Profiles.FirstOrDefault(p => string.Equals(p.Id, $"preset-{preset.Id}", StringComparison.OrdinalIgnoreCase));
+        if (existing is not null)
+        {
+            SelectedProfile = existing;
+            _notify("Профиль активирован", $"Выбрана сборка «{existing.Name}» ({existing.MinecraftVersion}).", WarningSeverity.Info);
+            return;
+        }
+        _openFeaturedModpack?.Invoke(preset);
+    }
+
+    [RelayCommand]
     private void OpenLogsSection() => _navigateToLogs?.Invoke();
 
     [RelayCommand]
@@ -724,6 +777,7 @@ public sealed partial class PlayViewModel : ViewModelBase
                 OnPropertyChanged(nameof(HeroVersionTitle));
                 OnPropertyChanged(nameof(ProfileCapsuleSummary));
                 OnPropertyChanged(nameof(HeroSpecsLine));
+        OnPropertyChanged(nameof(LoaderShortLabel));
             }
 
             await RefreshLoaderVersionsAsync();
@@ -858,5 +912,6 @@ public sealed partial class PlayViewModel : ViewModelBase
         var preferred = SelectedProfile.CustomJavaPath ?? _settings.Config.Game.JavaPath;
         SelectedJava = DetectedJavas.FirstOrDefault(j => string.Equals(j.ExecutablePath, preferred, StringComparison.OrdinalIgnoreCase))
                        ?? DetectedJavas.FirstOrDefault();
+        OnPropertyChanged(nameof(JavaShortLabel));
     }
 }

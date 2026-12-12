@@ -29,7 +29,7 @@ public static class HardwareProfileService
         var ramBytes = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
         var ramGb = Math.Max(1.0, ramBytes / (1024.0 * 1024.0 * 1024.0));
 
-        if (cores <= 4 || ramGb <= 6.0)
+        if (cores <= 2 || ramGb <= 4.5)
         {
             return new HardwareProfile(
                 HardwareTier.LowEnd,
@@ -40,7 +40,7 @@ public static class HardwareProfileService
                 $"Слабый ПК ({cores} ядер, {ramGb:F1} ГБ ОЗУ) — авто-оптимизация (15 FPS, без блюра)");
         }
 
-        if (cores <= 8 || ramGb <= 12.0)
+        if (cores <= 6 || ramGb <= 10.0)
         {
             return new HardwareProfile(
                 HardwareTier.Balanced,

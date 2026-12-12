@@ -2,526 +2,400 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:DLLauncher.ViewModels"
         xmlns:models="using:DLLauncher.Models"
-        xmlns:iface="using:DLLauncher.Services.Interfaces"
         xmlns:controls="using:DLLauncher.Controls"
         xmlns:conv="using:DLLauncher.Converters"
         x:Name="RootMainWindow"
         x:Class="DLLauncher.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Icon="avares://DLLauncher/Assets/dl-logo.ico"
-        Title="DL Launcher — by dimaladno"
-        Width="1240"
-        Height="760"
-        MinWidth="1020"
-        MinHeight="640"
+        Title="DL Launcher"
+        Width="1280"
+        Height="780"
+        MinWidth="1040"
+        MinHeight="660"
         WindowStartupLocation="CenterScreen"
         Classes.low-end="{Binding LowGpuMode}"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaChromeHints="NoChrome"
         TransparencyLevelHint="None"
-        Background="#080B12">
+        Background="#05060A">
 
-    <Grid>
-        <!-- Full-Bleed Cinematic Voxel Horizon + 16-Theme Volumetric Atmosphere -->
-        <controls:ParticleBackgroundControl x:Name="CosmicBg"
-                                            SeasonalTheme="{Binding CurrentTheme}"
-                                            AnimationsEnabled="{Binding AnimationsEnabled}"
-                                            LowGpuMode="{Binding LowGpuMode}"
-                                            TargetFps="{Binding TargetFps}" />
+    <Border BorderBrush="{DynamicResource ThemeHairlineBrush}" BorderThickness="1">
+        <Grid>
+            <controls:ParticleBackgroundControl x:Name="CosmicBg"
+                                                SeasonalTheme="{Binding CurrentTheme}"
+                                                AnimationsEnabled="{Binding AnimationsEnabled}"
+                                                LowGpuMode="{Binding LowGpuMode}"
+                                                TargetFps="{Binding TargetFps}" />
 
-        <!-- Subtle Tiled Micro-Grain Film Overlay -->
-        <controls:NoiseOverlayControl IsVisible="{Binding !LowGpuMode}" />
+            <controls:NoiseOverlayControl IsVisible="{Binding !LowGpuMode}" Opacity="0.35" />
 
-        <!-- ==================== v3.0 SPATIAL ARCHITECTURE: FLOATING LEFT DOCK + OPEN STAGE ==================== -->
-        <Grid ColumnDefinitions="Auto,*">
+            <!-- MINIMALIST ICON RAIL + FULL-BLEED WORKSPACE -->
+            <Grid ColumnDefinitions="68,*">
 
-            <!-- 1. FLOATING GLASS VERTICAL ICON DOCK (Detached Obsidian Capsule) -->
-            <Border Grid.Column="0"
-                    Classes="floating-dock"
-                    Width="68"
-                    Margin="14,14,0,14"
-                    VerticalAlignment="Stretch">
-                <Grid RowDefinitions="Auto,16,*,12,Auto">
+                <!-- 1. ULTRA-SLIM ICON RAIL (68px) -->
+                <Border Grid.Column="0"
+                        Background="{DynamicResource ThemeSidebarBrush}"
+                        BorderBrush="{DynamicResource ThemeHairlineBrush}"
+                        BorderThickness="0,0,1,0"
+                        ZIndex="25">
+                    <Grid RowDefinitions="Auto,*,Auto" Margin="0,16,0,16">
 
-                    <!-- Brand Emblem (Crystalline Isometric DL Logo — click to return Home) -->
-                    <Button Grid.Row="0"
-                            Background="Transparent"
-                            BorderThickness="0"
-                            Padding="0"
-                            HorizontalAlignment="Center"
-                            Cursor="Hand"
-                            ToolTip.Tip="DL Launcher v3.2 — Главная"
-                            Command="{Binding NavigateCommand}"
-                            CommandParameter="Play">
-                        <Panel Width="44" Height="44">
-                            <Border CornerRadius="12"
-                                    BoxShadow="0 6 18 0 #48000000" />
-                            <controls:OrbitalLogoControl Width="44" Height="44" />
-                        </Panel>
-                    </Button>
-
-                    <!-- Centered Micro Divider -->
-                    <Border Grid.Row="1"
-                            Width="28" Height="1"
-                            Background="{DynamicResource ThemeDividerBrush}"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center" />
-
-                    <!-- 5 Core Navigation Orbs -->
-                    <StackPanel Grid.Row="2" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Top">
-
-                        <!-- 1. Играть -->
-                        <Button x:Name="NavBtnPlay" Classes="dock-orb" Classes.active="{Binding IsPlayActive}"
-                                ToolTip.Tip="Главная (Ctrl+1)"
-                                Command="{Binding NavigateCommand}" CommandParameter="Play">
-                            <PathIcon Width="18" Height="18" Margin="2,0,0,0"
-                                      Data="M7.5 4.8C7.5 4.02 8.35 3.54 9.02 3.94L20.1 10.64C20.74 11.03 20.74 11.97 20.1 12.36L9.02 19.06C8.35 19.46 7.5 18.98 7.5 18.2V4.8Z" />
-                        </Button>
-
-                        <!-- 2. Контент и сборки -->
-                        <Button x:Name="NavBtnMods" Classes="dock-orb" Classes.active="{Binding IsModsActive}"
-                                ToolTip.Tip="Контент: моды, сборки, шейдеры (Ctrl+2)"
-                                Command="{Binding NavigateCommand}" CommandParameter="Mods">
-                            <PathIcon Width="18" Height="18"
-                                      Data="M3.5 5.5A2 2 0 0 1 5.5 3.5H9.5A2 2 0 0 1 11.5 5.5V9.5A2 2 0 0 1 9.5 11.5H5.5A2 2 0 0 1 3.5 9.5V5.5ZM13.5 5.5A2 2 0 0 1 15.5 3.5H19.5A2 2 0 0 1 21.5 5.5V9.5A2 2 0 0 1 19.5 11.5H15.5A2 2 0 0 1 13.5 9.5V5.5ZM3.5 15.5A2 2 0 0 1 5.5 13.5H9.5A2 2 0 0 1 11.5 15.5V19.5A2 2 0 0 1 9.5 21.5H5.5A2 2 0 0 1 3.5 19.5V15.5ZM13.5 15.5A2 2 0 0 1 15.5 13.5H19.5A2 2 0 0 1 21.5 15.5V19.5A2 2 0 0 1 19.5 21.5H15.5A2 2 0 0 1 13.5 19.5V15.5Z" />
-                        </Button>
-
-                        <!-- 3. Скины -->
-                        <Button x:Name="NavBtnSkins" Classes="dock-orb" Classes.active="{Binding IsSkinsActive}"
-                                ToolTip.Tip="Гардероб скинов и плащей (Ctrl+3)"
-                                Command="{Binding NavigateCommand}" CommandParameter="Skins">
-                            <PathIcon Width="18" Height="18"
-                                      Data="M16 4L20.5 6.5L18.7 10.5H16V20H8V10.5H5.3L3.5 6.5L8 4C8.9 5.5 10.3 6.2 12 6.2C13.7 6.2 15.1 5.5 16 4Z" />
-                        </Button>
-
-                        <!-- 4. Аккаунты -->
-                        <Button x:Name="NavBtnAccounts" Classes="dock-orb" Classes.active="{Binding IsAccountsActive}"
-                                ToolTip.Tip="Аккаунты (Ctrl+4)"
-                                Command="{Binding NavigateCommand}" CommandParameter="Accounts">
-                            <PathIcon Width="18" Height="18"
-                                      Data="M12 3.5A4 4 0 1 0 12 11.5A4 4 0 1 0 12 3.5ZM4.5 19.5C4.5 16 7.8 13.5 12 13.5C16.2 13.5 19.5 16 19.5 19.5C19.5 20.33 18.83 21 18 21H6C5.17 21 4.5 20.33 4.5 19.5Z" />
-                        </Button>
-
-                        <!-- 5. Настройки -->
-                        <Button x:Name="NavBtnSettings" Classes="dock-orb" Classes.active="{Binding IsSettingsActive}"
-                                ToolTip.Tip="Настройки (Ctrl+,)"
-                                Command="{Binding NavigateCommand}" CommandParameter="Settings">
-                            <PathIcon Width="18" Height="18"
-                                      Data="M3 6.25H7.5V7.75H3V6.25ZM12.5 6.25H21V7.75H12.5V6.25ZM10 4.5A2.5 2.5 0 1 0 10 9.5A2.5 2.5 0 1 0 10 4.5ZM3 11.25H13.5V12.75H3V11.25ZM18.5 11.25H21V12.75H18.5V11.25ZM16 9.5A2.5 2.5 0 1 0 16 14.5A2.5 2.5 0 1 0 16 9.5ZM3 16.25H6.5V17.75H3V16.25ZM11.5 16.25H21V17.75H11.5V16.25ZM9 14.5A2.5 2.5 0 1 0 9 19.5A2.5 2.5 0 1 0 9 14.5Z" />
-                        </Button>
-                    </StackPanel>
-
-                    <!-- Bottom Dock Utilities: Console Orb + Live Account Avatar Switcher -->
-                    <StackPanel Grid.Row="4" Spacing="10" HorizontalAlignment="Center">
-                        <Border Width="28" Height="1" Background="{DynamicResource ThemeDividerBrush}" HorizontalAlignment="Center" />
-
-                        <Button x:Name="NavBtnLogs" Classes="dock-orb" Classes.active="{Binding IsLogsActive}"
-                                Width="42" Height="42"
-                                ToolTip.Tip="Живая консоль и журнал (Ctrl+6)"
-                                Command="{Binding NavigateCommand}" CommandParameter="Logs">
-                            <PathIcon Width="16" Height="16"
-                                      Data="M4 5H20V19H4V5ZM6 7V17H18V7H6ZM7.8 9.2L11.2 12L7.8 14.8L8.8 16L13.6 12L8.8 8L7.8 9.2ZM12.5 14H16.5V15.5H12.5V14Z" />
-                        </Button>
-
-                        <!-- Quick Account Avatar Orb (opens Account Switcher) -->
-                        <Button x:Name="AccountMenuBtn"
+                        <!-- UNTOUCHED CRYSTALLINE 3D DL LOGO -->
+                        <Button Grid.Row="0"
                                 Background="Transparent"
                                 BorderThickness="0"
                                 Padding="0"
                                 Cursor="Hand"
                                 HorizontalAlignment="Center"
-                                ToolTip.Tip="Сменить аккаунт">
-                            <Button.Flyout>
-                                <Flyout Placement="RightEdgeAlignedBottom">
-                                    <Border Classes="flyout-panel" Width="286" Padding="12" Margin="10,4,4,4">
-                                        <StackPanel Spacing="7">
-                                            <Grid ColumnDefinitions="*,Auto" Margin="2,0">
-                                                <TextBlock Grid.Column="0" Text="АККАУНТЫ" Classes="eyebrow" VerticalAlignment="Center" />
-                                                <Button Grid.Column="1" Classes="quiet-link" Padding="6,2" FontSize="11"
-                                                        Content="Все →"
-                                                        Click="OnAccountFlyoutCloseClick"
-                                                        Command="{Binding NavigateCommand}" CommandParameter="Accounts" />
-                                            </Grid>
-
-                                            <ItemsControl ItemsSource="{Binding Accounts}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="models:AccountProfile">
-                                                        <Button Classes="ghost-btn"
-                                                                HorizontalAlignment="Stretch"
-                                                                HorizontalContentAlignment="Stretch"
-                                                                Padding="9,7"
-                                                                Margin="0,0,0,2"
-                                                                Click="OnAccountFlyoutCloseClick"
-                                                                Command="{Binding #RootMainWindow.((vm:MainWindowViewModel)DataContext).SwitchAccountCommand}"
-                                                                CommandParameter="{Binding}">
-                                                            <Grid ColumnDefinitions="Auto,10,*,8,Auto">
-                                                                <Border Grid.Column="0" Width="28" Height="28" CornerRadius="8"
-                                                                        Background="{DynamicResource ThemePlayGradientBrush}">
-                                                                    <TextBlock Text="{Binding AvatarInitials}" FontSize="10.5" FontWeight="Bold" Foreground="#FFFFFF"
-                                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                                </Border>
-                                                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
-                                                                    <TextBlock Text="{Binding Username}" FontWeight="SemiBold" FontSize="12.5"
-                                                                               Foreground="{DynamicResource ThemeTextPrimaryBrush}"
-                                                                               TextTrimming="CharacterEllipsis" />
-                                                                    <TextBlock Text="{Binding TypeDisplayName}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="10"
-                                                                               Foreground="{Binding Type, Converter={x:Static conv:LauncherConverters.AccountTypeToBrush}}" />
-                                                                </StackPanel>
-                                                                <Border Grid.Column="4" Width="18" Height="18" CornerRadius="9"
-                                                                        Background="{DynamicResource ThemeSuccessSoftBrush}"
-                                                                        BorderBrush="{DynamicResource ThemeSuccessBorderBrush}"
-                                                                        BorderThickness="1"
-                                                                        IsVisible="{Binding IsPrimary}"
-                                                                        VerticalAlignment="Center">
-                                                                    <PathIcon Width="9" Height="9" Foreground="#34D399"
-                                                                              Data="M9 16.2L4.8 12L3.4 13.4L9 19L21 7L19.6 5.6L9 16.2Z" />
-                                                                </Border>
-                                                            </Grid>
-                                                        </Button>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-
-                                            <Separator Background="{DynamicResource ThemeDividerBrush}" Height="1" Margin="0,2" />
-
-                                            <Button Classes="play-cta" Height="36" MinWidth="0" FontSize="12.5" Padding="12,0"
-                                                    HorizontalAlignment="Stretch" Content="+ Добавить аккаунт"
-                                                    Click="OnAccountFlyoutCloseClick"
-                                                    Command="{Binding OpenAddAccountDialogCommand}" />
-                                        </StackPanel>
-                                    </Border>
-                                </Flyout>
-                            </Button.Flyout>
+                                ToolTip.Tip="DL Launcher"
+                                Command="{Binding NavigateCommand}"
+                                CommandParameter="Play">
                             <Panel Width="40" Height="40">
-                                <controls:SkinHeadAvatarControl Width="38" Height="38" CornerRadius="11"
-                                                                SkinBytes="{Binding ActiveAccountSkinBytes}"
-                                                                FallbackInitials="{Binding ActiveAccount.AvatarInitials}" />
-                                <Border Width="11" Height="11" CornerRadius="999"
-                                        Background="#34D399"
-                                        BorderBrush="#090C12"
-                                        BorderThickness="2"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Bottom" />
+                                <Border CornerRadius="11" BoxShadow="0 6 18 0 #66000000" />
+                                <controls:OrbitalLogoControl Width="40" Height="40" />
                             </Panel>
                         </Button>
-                    </StackPanel>
-                </Grid>
-            </Border>
 
-            <!-- 2. OPEN FULL-BLEED STAGE (Whisper-Quiet Floating Top Header + Main Viewport) -->
-            <Grid Grid.Column="1" RowDefinitions="54,*">
+                        <!-- CENTER PURE ICON NAVIGATION -->
+                        <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
+                            <Button x:Name="NavBtnPlay" Classes="rail-nav" Classes.active="{Binding IsPlayActive}"
+                                    ToolTip.Tip="Главная" Command="{Binding NavigateCommand}" CommandParameter="Play">
+                                <PathIcon Width="16" Height="16"
+                                          Data="M7.5 4.8C7.5 4.02 8.35 3.54 9.02 3.94L20.1 10.64C20.74 11.03 20.74 11.97 20.1 12.36L9.02 19.06C8.35 19.46 7.5 18.98 7.5 18.2V4.8Z" />
+                            </Button>
 
-                <!-- SEAMLESS FLOATING TOP HEADER OVERLAY (Draggable, Ultra-Minimal) -->
-                <Grid Grid.Row="0"
-                      ColumnDefinitions="Auto,*,Auto"
-                      Margin="28,12,18,0"
-                      Background="Transparent"
-                      PointerPressed="OnTopBarPointerPressed">
+                            <Button x:Name="NavBtnMods" Classes="rail-nav" Classes.active="{Binding IsModsActive}"
+                                    ToolTip.Tip="Моды и сборки" Command="{Binding NavigateCommand}" CommandParameter="Mods">
+                                <PathIcon Width="16" Height="16"
+                                          Data="M3.5 5.5A2 2 0 0 1 5.5 3.5H9.5A2 2 0 0 1 11.5 5.5V9.5A2 2 0 0 1 9.5 11.5H5.5A2 2 0 0 1 3.5 9.5V5.5ZM13.5 5.5A2 2 0 0 1 15.5 3.5H19.5A2 2 0 0 1 21.5 5.5V9.5A2 2 0 0 1 19.5 11.5H15.5A2 2 0 0 1 13.5 9.5V5.5ZM3.5 15.5A2 2 0 0 1 5.5 13.5H9.5A2 2 0 0 1 11.5 15.5V19.5A2 2 0 0 1 9.5 21.5H5.5A2 2 0 0 1 3.5 19.5V15.5ZM13.5 15.5A2 2 0 0 1 15.5 13.5H19.5A2 2 0 0 1 21.5 15.5V19.5A2 2 0 0 1 19.5 21.5H15.5A2 2 0 0 1 13.5 19.5V15.5Z" />
+                            </Button>
 
-                    <!-- Left: Calm Section Title + Only Active Status Badges -->
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding ActiveSectionTitle}"
-                                   FontFamily="{DynamicResource ThemeHeadingFont}"
-                                   FontSize="13.5"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource ThemeTextSecondaryBrush}"
-                                   VerticalAlignment="Center" />
+                            <Button x:Name="NavBtnSkins" Classes="rail-nav" Classes.active="{Binding IsSkinsActive}"
+                                    ToolTip.Tip="Скины" Command="{Binding NavigateCommand}" CommandParameter="Skins">
+                                <PathIcon Width="16" Height="16"
+                                          Data="M16 4L20.5 6.5L18.7 10.5H16V20H8V10.5H5.3L3.5 6.5L8 4C8.9 5.5 10.3 6.2 12 6.2C13.7 6.2 15.1 5.5 16 4Z" />
+                            </Button>
 
-                        <Border Background="{DynamicResource ThemeWarningSoftBrush}"
-                                BorderBrush="{DynamicResource ThemeWarningBorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="999"
-                                Padding="8,2"
-                                VerticalAlignment="Center"
-                                IsVisible="{Binding IsOfflineMode}">
-                            <TextBlock Text="Офлайн" FontSize="10.5" FontWeight="SemiBold" Foreground="#FBBF24" />
-                        </Border>
+                            <Button x:Name="NavBtnAccounts" Classes="rail-nav" Classes.active="{Binding IsAccountsActive}"
+                                    ToolTip.Tip="Аккаунты" Command="{Binding NavigateCommand}" CommandParameter="Accounts">
+                                <PathIcon Width="16" Height="16"
+                                          Data="M12 3.5A4 4 0 1 0 12 11.5A4 4 0 1 0 12 3.5ZM4.5 19.5C4.5 16 7.8 13.5 12 13.5C16.2 13.5 19.5 16 19.5 19.5C19.5 20.33 18.83 21 18 21H6C5.17 21 4.5 20.33 4.5 19.5Z" />
+                            </Button>
 
-                        <!-- Floating Live Download Pill (appears only during active downloads) -->
-                        <Border Classes="floating-pill" Padding="10,4" IsVisible="{Binding IsDownloading}" VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                <Ellipse Width="6" Height="6" Fill="{DynamicResource ThemeAccentSecondaryBrush}" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource ThemeTextPrimaryBrush}" VerticalAlignment="Center" />
-                                <ProgressBar Classes="dl-progress" Width="80" Height="4" Minimum="0" Maximum="100" Value="{Binding DownloadPercent}" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding DownloadSpeedText}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="10.5" Foreground="{DynamicResource ThemeAccentSecondaryBrush}" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
+                            <Button x:Name="NavBtnServer" Classes="rail-nav" Classes.active="{Binding IsServerActive}"
+                                    ToolTip.Tip="Сервер" Command="{Binding NavigateCommand}" CommandParameter="Server">
+                                <PathIcon Width="16" Height="16"
+                                          Data="M4 5.5A1.5 1.5 0 0 1 5.5 4H18.5A1.5 1.5 0 0 1 20 5.5V9.5A1.5 1.5 0 0 1 18.5 11H5.5A1.5 1.5 0 0 1 4 9.5V5.5ZM4 14.5A1.5 1.5 0 0 1 5.5 13H18.5A1.5 1.5 0 0 1 20 14.5V18.5A1.5 1.5 0 0 1 18.5 20H5.5A1.5 1.5 0 0 1 4 18.5V14.5ZM7 6.5A1 1 0 1 0 7 8.5A1 1 0 1 0 7 6.5ZM7 15.5A1 1 0 1 0 7 17.5A1 1 0 1 0 7 15.5Z" />
+                            </Button>
 
-                    <!-- Drag Spacer -->
-                    <Border Grid.Column="1" Background="Transparent" />
+                            <Button x:Name="NavBtnLogs" Classes="rail-nav" Classes.active="{Binding IsLogsActive}"
+                                    ToolTip.Tip="Консоль" Command="{Binding NavigateCommand}" CommandParameter="Logs">
+                                <PathIcon Width="16" Height="16"
+                                          Data="M4 5H20V19H4V5ZM6 7V17H18V7H6ZM7.8 9.2L11.2 12L7.8 14.8L8.8 16L13.6 12L8.8 8L7.8 9.2ZM12.5 14H16.5V15.5H12.5V14Z" />
+                            </Button>
+                        </StackPanel>
 
-                    <!-- Right: Update Available Pill + Floating Theme & Bell Pill + Window Captions Pill -->
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <!-- BOTTOM UTILITY ICONS + ACCOUNT AVATAR -->
+                        <StackPanel Grid.Row="2" HorizontalAlignment="Center" Spacing="8">
+                            <Button Classes="rail-util" ToolTip.Tip="Поиск (Ctrl+K)" Command="{Binding ToggleCommandPaletteCommand}">
+                                <PathIcon Width="15" Height="15"
+                                          Data="M10.5 3.5A7 7 0 1 0 15.05 15.83L19.6 20.38L20.88 19.1L16.33 14.55A7 7 0 0 0 10.5 3.5ZM5.5 10.5A5 5 0 1 1 15.5 10.5A5 5 0 1 1 5.5 10.5Z" />
+                            </Button>
 
-                        <!-- Pulsing Auto-Update Pill (visible whenever a newer GitHub Release exists) -->
-                        <Button Classes="glass-btn"
-                                Height="34"
-                                CornerRadius="999"
-                                Padding="12,0"
-                                IsVisible="{Binding HasPendingUpdate}"
-                                ToolTip.Tip="Доступно обновление DL Launcher — нажмите, чтобы установить"
-                                Command="{Binding OpenUpdateModalCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <Ellipse Width="7" Height="7" Fill="#34D399" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding PendingUpdateBadgeText}"
-                                           FontFamily="{DynamicResource ThemeMonoFont}"
-                                           FontSize="11.5"
-                                           FontWeight="Bold"
-                                           Foreground="#34D399"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
+                            <Button x:Name="NavBtnSettings" Classes="rail-util" Classes.active="{Binding IsSettingsActive}"
+                                    ToolTip.Tip="Настройки" Command="{Binding NavigateCommand}" CommandParameter="Settings">
+                                <PathIcon Width="15" Height="15"
+                                          Data="M3 6.25H7.5V7.75H3V6.25ZM12.5 6.25H21V7.75H12.5V6.25ZM10 4.5A2.5 2.5 0 1 0 10 9.5A2.5 2.5 0 1 0 10 4.5ZM3 11.25H13.5V12.75H3V11.25ZM18.5 11.25H21V12.75H18.5V11.25ZM16 9.5A2.5 2.5 0 1 0 16 14.5A2.5 2.5 0 1 0 16 9.5ZM3 16.25H6.5V17.75H3V16.25ZM11.5 16.25H21V17.75H11.5V16.25ZM9 14.5A2.5 2.5 0 1 0 9 19.5A2.5 2.5 0 1 0 9 14.5Z" />
+                            </Button>
 
-                        <Border Classes="floating-pill" Padding="5,3">
-                            <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                            <Border Width="24" Height="1" Background="{DynamicResource ThemeHairlineBrush}" Margin="0,2" />
 
-                                <!-- Quick Command Palette Trigger (Ctrl+K) -->
-                                <Button Classes="ghost-btn" Width="28" Height="28" Padding="0" CornerRadius="999"
-                                        ToolTip.Tip="Быстрый поиск по профилям, темам и командам (Ctrl+K)"
-                                        Command="{Binding ToggleCommandPaletteCommand}">
-                                    <PathIcon Width="12.5" Height="12.5"
-                                              Data="M10.5 3.5A7 7 0 1 0 15.05 15.83L19.6 20.38L20.88 19.1L16.33 14.55A7 7 0 0 0 10.5 3.5ZM5.5 10.5A5 5 0 1 1 15.5 10.5A5 5 0 1 1 5.5 10.5Z" />
-                                </Button>
-
-                                <Border Width="1" Height="13" Background="{DynamicResource ThemeDividerBrush}" Margin="1,0" />
-
-                                <!-- Unified Appearance Studio Flyout (16 Built-in + Custom Themes + 4 Fonts) -->
-                                <Button x:Name="AppearanceMenuBtn" Classes="ghost-btn" Height="28" Padding="10,0" CornerRadius="999" ToolTip.Tip="Темы оформления и шрифты">
-                                    <Button.Flyout>
-                                        <Flyout Placement="BottomEdgeAlignedRight">
-                                            <Border Classes="flyout-panel" Width="332" Padding="14">
-                                                <StackPanel Spacing="11">
-                                                    <StackPanel Spacing="6">
-                                                        <TextBlock Text="ШРИФТ ИНТЕРФЕЙСА" Classes="eyebrow" Margin="2,0,0,0" />
-                                                        <Border Classes="segmented-track" CornerRadius="10" Padding="3">
-                                                            <UniformGrid Columns="2">
-                                                                <Button Classes="seg-item" Classes.active="{Binding IsFontManrope}" Padding="8,5" FontSize="11.5" Content="Manrope"
-                                                                        Command="{Binding SelectFontPresetCommand}" CommandParameter="{x:Static models:FontPreset.Manrope}" />
-                                                                <Button Classes="seg-item" Classes.active="{Binding IsFontUnbounded}" Padding="8,5" FontSize="11.5" Content="Unbounded"
-                                                                        Command="{Binding SelectFontPresetCommand}" CommandParameter="{x:Static models:FontPreset.Unbounded}" />
-                                                                <Button Classes="seg-item" Classes.active="{Binding IsFontRubik}" Padding="8,5" FontSize="11.5" Content="Rubik"
-                                                                        Command="{Binding SelectFontPresetCommand}" CommandParameter="{x:Static models:FontPreset.Rubik}" />
-                                                                <Button Classes="seg-item" Classes.active="{Binding IsFontInter}" Padding="8,5" FontSize="11.5" Content="Inter"
-                                                                        Command="{Binding SelectFontPresetCommand}" CommandParameter="{x:Static models:FontPreset.Inter}" />
-                                                            </UniformGrid>
-                                                        </Border>
-                                                    </StackPanel>
-
-                                                    <Separator Background="{DynamicResource ThemeDividerBrush}" Height="1" />
-
-                                                    <Grid ColumnDefinitions="*,Auto" Margin="2,0">
-                                                        <TextBlock Grid.Column="0" Text="ТЕМЫ ОФОРМЛЕНИЯ" Classes="eyebrow" VerticalAlignment="Center" />
-                                                        <Button Grid.Column="1" Classes="quiet-link" Padding="6,2" FontSize="11"
-                                                                Content="Студия тем →"
-                                                                Click="OnAppearanceFlyoutCloseClick"
-                                                                Command="{Binding OpenAppearanceSettingsCommand}" />
-                                                    </Grid>
-
-                                                    <ScrollViewer MaxHeight="276" VerticalScrollBarVisibility="Auto">
-                                                        <ItemsControl ItemsSource="{Binding QuickThemeItems}" Margin="0,0,4,0">
-                                                            <ItemsControl.ItemTemplate>
-                                                                <DataTemplate x:DataType="vm:ThemeCardItem">
-                                                                    <Button Classes="ghost-btn"
-                                                                            HorizontalAlignment="Stretch"
-                                                                            HorizontalContentAlignment="Stretch"
-                                                                            Padding="8,7"
-                                                                            Margin="0,0,0,2"
-                                                                            Click="OnAppearanceFlyoutCloseClick"
-                                                                            Command="{Binding #RootMainWindow.((vm:MainWindowViewModel)DataContext).QuickSelectThemeCommand}"
-                                                                            CommandParameter="{Binding}">
-                                                                        <Grid ColumnDefinitions="Auto,10,*,8,Auto">
-                                                                            <Border Grid.Column="0" Width="28" Height="18" CornerRadius="5"
-                                                                                    Background="{Binding Palette.BgGradientPreviewBrush}"
-                                                                                    BorderBrush="{DynamicResource ThemeSurfaceBorderBrush}" BorderThickness="1" Padding="2.5">
-                                                                                <Border CornerRadius="2.5" Background="{Binding Palette.PlayPreviewGradientBrush}" Width="8" HorizontalAlignment="Right" />
-                                                                            </Border>
-                                                                            <TextBlock Grid.Column="2" Text="{Binding Palette.DisplayNameRu}" FontSize="12"
-                                                                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}"
-                                                                                       TextTrimming="CharacterEllipsis"
-                                                                                       VerticalAlignment="Center" />
-                                                                            <Panel Grid.Column="4" VerticalAlignment="Center">
-                                                                                <Ellipse Width="7" Height="7" Fill="{Binding Palette.AccentSecondaryPreviewBrush}"
-                                                                                         IsVisible="{Binding !IsSelected}" />
-                                                                                <Border Width="16" Height="16" CornerRadius="8" Background="#34D399"
-                                                                                        IsVisible="{Binding IsSelected}">
-                                                                                    <PathIcon Width="9" Height="9" Foreground="#090C12"
-                                                                                              Data="M9 16.2L4.8 12L3.4 13.4L9 19L21 7L19.6 5.6L9 16.2Z" />
-                                                                                </Border>
-                                                                            </Panel>
-                                                                        </Grid>
-                                                                    </Button>
-                                                                </DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
-                                                    </ScrollViewer>
-                                                </StackPanel>
-                                            </Border>
-                                        </Flyout>
-                                    </Button.Flyout>
-                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                        <Ellipse Width="7" Height="7" Fill="{DynamicResource ThemeAccentSecondaryBrush}" VerticalAlignment="Center" />
-                                        <TextBlock Text="{Binding CurrentThemeShortName}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Button>
-
-                                <Border Width="1" Height="13" Background="{DynamicResource ThemeDividerBrush}" Margin="1,0" />
-
-                                <!-- Notifications Bell -->
-                                <Button Classes="ghost-btn" Width="28" Height="28" Padding="0" CornerRadius="999" ToolTip.Tip="Уведомления">
-                                    <Button.Flyout>
-                                        <Flyout Placement="BottomEdgeAlignedRight" Opened="OnNotificationsFlyoutOpened">
-                                            <Border Classes="flyout-panel" Width="326" MaxHeight="348" Padding="14">
-                                                <StackPanel Spacing="10">
-                                                    <Grid ColumnDefinitions="*,Auto">
-                                                        <TextBlock Text="УВЕДОМЛЕНИЯ" Classes="eyebrow" VerticalAlignment="Center" />
-                                                        <Button Grid.Column="1" Classes="quiet-link" Padding="7,3" FontSize="11"
-                                                                Content="Очистить"
-                                                                IsVisible="{Binding !HasNoNotifications}"
-                                                                Command="{Binding ClearNotificationsCommand}" />
-                                                    </Grid>
-
-                                                    <!-- Clean Empty State -->
-                                                    <Border Classes="glass-subcard" Padding="16,18" IsVisible="{Binding HasNoNotifications}">
-                                                        <StackPanel Spacing="4" HorizontalAlignment="Center">
-                                                            <TextBlock Text="Нет новых уведомлений" FontSize="12.5" FontWeight="SemiBold"
-                                                                       Foreground="{DynamicResource ThemeTextSecondaryBrush}" HorizontalAlignment="Center" />
-                                                            <TextBlock Text="События загрузок и запусков появятся здесь" FontSize="11"
-                                                                       Foreground="{DynamicResource ThemeTextMutedBrush}" HorizontalAlignment="Center" />
-                                                        </StackPanel>
-                                                    </Border>
-
-                                                    <ScrollViewer MaxHeight="248" VerticalScrollBarVisibility="Auto" IsVisible="{Binding !HasNoNotifications}">
-                                                        <ItemsControl ItemsSource="{Binding Notifications}">
-                                                            <ItemsControl.ItemTemplate>
-                                                                <DataTemplate x:DataType="models:LauncherNotification">
-                                                                    <Border Classes="glass-subcard" Padding="10,9" Margin="0,0,0,6">
-                                                                        <Grid ColumnDefinitions="3,10,*">
-                                                                            <Border Grid.Column="0" CornerRadius="2"
-                                                                                    Background="{Binding Severity, Converter={x:Static conv:LauncherConverters.SeverityToBrush}}" />
-                                                                            <StackPanel Grid.Column="2" Spacing="2">
-                                                                                <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
-                                                                                           Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
-                                                                                <TextBlock Text="{Binding Message}" FontSize="11.5"
-                                                                                           Foreground="{DynamicResource ThemeTextSecondaryBrush}" TextWrapping="Wrap" />
-                                                                            </StackPanel>
-                                                                        </Grid>
+                            <Button x:Name="AccountMenuBtn" Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand"
+                                    HorizontalAlignment="Center" ToolTip.Tip="{Binding ActiveAccount.Username}">
+                                <Button.Flyout>
+                                    <Flyout Placement="RightEdgeAlignedBottom">
+                                        <Border Classes="flyout-panel" Width="272" Padding="12" Margin="10,4,4,4">
+                                            <StackPanel Spacing="7">
+                                                <Grid ColumnDefinitions="*,Auto" Margin="4,0">
+                                                    <TextBlock Grid.Column="0" Text="Аккаунты" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextSecondaryBrush}" VerticalAlignment="Center" />
+                                                    <Button Grid.Column="1" Classes="quiet-link" Padding="6,2" FontSize="11" Content="Все →"
+                                                            Click="OnAccountFlyoutCloseClick" Command="{Binding NavigateCommand}" CommandParameter="Accounts" />
+                                                </Grid>
+                                                <ItemsControl ItemsSource="{Binding Accounts}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="models:AccountProfile">
+                                                            <Button Classes="ghost-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                                    Padding="8,7" Margin="0,0,0,2" Click="OnAccountFlyoutCloseClick"
+                                                                    Command="{Binding #RootMainWindow.((vm:MainWindowViewModel)DataContext).SwitchAccountCommand}"
+                                                                    CommandParameter="{Binding}">
+                                                                <Grid ColumnDefinitions="Auto,10,*,8,Auto">
+                                                                    <Border Grid.Column="0" Width="28" Height="28" CornerRadius="8" Background="{DynamicResource ThemePlayGradientBrush}">
+                                                                        <TextBlock Text="{Binding AvatarInitials}" FontSize="10.5" FontWeight="Bold" Foreground="#FFFFFF"
+                                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                                     </Border>
-                                                                </DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
-                                                    </ScrollViewer>
-                                                </StackPanel>
-                                            </Border>
-                                        </Flyout>
-                                    </Button.Flyout>
-                                    <Panel Width="14" Height="14">
-                                        <PathIcon Width="13" Height="13"
-                                                  Data="M12 22A2.2 2.2 0 0 0 14.2 19.8H9.8A2.2 2.2 0 0 0 12 22ZM18.5 16.2V11C18.5 7.7 16.6 5.1 13.5 4.4V3.5A1.5 1.5 0 1 0 10.5 3.5V4.4C7.4 5.1 5.5 7.7 5.5 11V16.2L3.8 17.9V18.8H20.2V17.9L18.5 16.2Z" />
-                                        <Ellipse Width="5" Height="5" Fill="#34D399"
-                                                 HorizontalAlignment="Right" VerticalAlignment="Top"
-                                                 IsVisible="{Binding HasUnreadNotifications}" />
-                                    </Panel>
-                                </Button>
-                            </StackPanel>
-                        </Border>
+                                                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
+                                                                        <TextBlock Text="{Binding Username}" FontWeight="SemiBold" FontSize="12.5"
+                                                                                   Foreground="{DynamicResource ThemeTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                                                        <TextBlock Text="{Binding TypeDisplayName}" FontSize="10"
+                                                                                   Foreground="{Binding Type, Converter={x:Static conv:LauncherConverters.AccountTypeToBrush}}" />
+                                                                    </StackPanel>
+                                                                    <Border Grid.Column="4" Width="18" Height="18" CornerRadius="9" Background="{DynamicResource ThemeSuccessSoftBrush}"
+                                                                            IsVisible="{Binding IsPrimary}" VerticalAlignment="Center">
+                                                                        <PathIcon Width="9" Height="9" Foreground="#34D399" Data="M9 16.2L4.8 12L3.4 13.4L9 19L21 7L19.6 5.6L9 16.2Z" />
+                                                                    </Border>
+                                                                </Grid>
+                                                            </Button>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <Separator Background="{DynamicResource ThemeDividerBrush}" Height="1" Margin="0,2" />
+                                                <Button Classes="play-cta" Height="36" MinWidth="0" FontSize="12.5" Padding="12,0" HorizontalAlignment="Stretch"
+                                                        Content="+ Добавить аккаунт" Click="OnAccountFlyoutCloseClick" Command="{Binding OpenAddAccountDialogCommand}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Flyout>
+                                </Button.Flyout>
+                                <Panel Width="36" Height="36">
+                                    <controls:SkinHeadAvatarControl Width="36" Height="36" CornerRadius="10"
+                                                                    SkinBytes="{Binding ActiveAccountSkinBytes}"
+                                                                    FallbackInitials="{Binding ActiveAccount.AvatarInitials}" />
+                                    <Border Width="10" Height="10" CornerRadius="999" Background="#34D399"
+                                            BorderBrush="#05060A" BorderThickness="2"
+                                            HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                                </Panel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <!-- 2. FULL-BLEED WORKSPACE WITH TRANSPARENT FLOATING HEADER -->
+                <Grid Grid.Column="1">
 
-                        <!-- Floating Window Caption Controls Pill -->
-                        <Border Classes="floating-pill" Padding="4,3">
-                            <StackPanel Orientation="Horizontal" Spacing="2">
-                                <Button Classes="caption-btn" Width="28" Height="28" Click="OnMinimizeClick" ToolTip.Tip="Свернуть">
-                                    <PathIcon Width="9" Height="9" Data="M3 11.2H21V12.8H3V11.2Z" />
-                                </Button>
-                                <Button Classes="caption-btn" Width="28" Height="28" Click="OnMaximizeClick" ToolTip.Tip="Развернуть">
-                                    <PathIcon Width="9" Height="9" Data="M4.5 4.5H19.5V19.5H4.5V4.5ZM6.2 6.2V17.8H17.8V6.2H6.2Z" />
-                                </Button>
-                                <Button Classes="caption-close-btn" Width="28" Height="28" Click="OnCloseClick" ToolTip.Tip="Закрыть">
-                                    <PathIcon Width="9" Height="9" Data="M6.2 5L12 10.8L17.8 5L19 6.2L13.2 12L19 17.8L17.8 19L12 13.2L6.2 19L5 17.8L10.8 12L5 6.2L6.2 5Z" />
-                                </Button>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </Grid>
-
-                <!-- MAIN PAGE VIEWPORT + BOTTOM-RIGHT TOAST STACK -->
-                <Panel Grid.Row="1">
+                    <!-- FULL-HEIGHT PAGE VIEWPORT (bleeds all the way to Y=0!) -->
                     <TransitioningContentControl Content="{Binding CurrentPage}">
                         <TransitioningContentControl.PageTransition>
-                            <CrossFade Duration="0:0:0.16" />
+                            <CrossFade Duration="0:0:0.18" />
                         </TransitioningContentControl.PageTransition>
                     </TransitioningContentControl>
 
-                    <ItemsControl ItemsSource="{Binding ActiveToasts}"
-                                  HorizontalAlignment="Right"
-                                  VerticalAlignment="Bottom"
-                                  Margin="0,0,22,22"
-                                  ZIndex="50">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="models:LauncherNotification">
-                                <Border Classes="toast-card" Width="320" Margin="0,8,0,0">
-                                    <Grid ColumnDefinitions="3,10,*,8,Auto">
-                                        <Border Grid.Column="0" CornerRadius="2"
-                                                Background="{Binding Severity, Converter={x:Static conv:LauncherConverters.SeverityToBrush}}" />
-                                        <StackPanel Grid.Column="2" Spacing="2">
-                                            <TextBlock Text="{Binding Title}" FontFamily="{DynamicResource ThemeHeadingFont}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
-                                            <TextBlock Text="{Binding Message}" FontSize="11.5" Foreground="{DynamicResource ThemeTextSecondaryBrush}" TextWrapping="Wrap" />
-                                        </StackPanel>
-                                        <Button Grid.Column="4" Classes="caption-btn" Width="24" Height="24"
-                                                VerticalAlignment="Top"
-                                                Command="{Binding #RootMainWindow.((vm:MainWindowViewModel)DataContext).DismissToastCommand}"
-                                                CommandParameter="{Binding}">
-                                            <PathIcon Width="9" Height="9" Data="M6.2 5L12 10.8L17.8 5L19 6.2L13.2 12L19 17.8L17.8 19L12 13.2L6.2 19L5 17.8L10.8 12L5 6.2L6.2 5Z" />
-                                        </Button>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Panel>
-            </Grid>
-        </Grid>
+                    <!-- TRANSPARENT FLOATING DRAG BAR & MINIMAL WINDOW CONTROLS -->
+                    <Grid Height="50"
+                          VerticalAlignment="Top"
+                          ZIndex="20"
+                          Background="Transparent"
+                          PointerPressed="OnTopBarPointerPressed"
+                          ColumnDefinitions="Auto,*,Auto"
+                          Margin="28,0,14,0">
 
-        <!-- ==================== SPOTLIGHT QUICK SEARCH & COMMAND PALETTE (Ctrl+K) ==================== -->
-        <Grid Background="#82040710"
-              IsVisible="{Binding IsCommandPaletteOpen}"
-              ZIndex="80"
-              PointerPressed="OnPaletteBackdropPressed">
-            <Border Classes="bezel-outer"
-                    Width="540"
-                    MaxHeight="480"
-                    VerticalAlignment="Top"
-                    HorizontalAlignment="Center"
-                    Margin="0,78,0,0"
-                    PointerPressed="OnPaletteCardPressed">
-                <Border Classes="modal-card" Padding="14">
-                    <Grid RowDefinitions="Auto,10,*,Auto">
-                        <Grid Grid.Row="0" ColumnDefinitions="Auto,10,*,Auto">
-                            <PathIcon Grid.Column="0" Width="15" Height="15" Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
-                                      VerticalAlignment="Center"
-                                      Data="M10.5 3.5A7 7 0 1 0 15.05 15.83L19.6 20.38L20.88 19.1L16.33 14.55A7 7 0 0 0 10.5 3.5ZM5.5 10.5A5 5 0 1 1 15.5 10.5A5 5 0 1 1 5.5 10.5Z" />
-                            <TextBox x:Name="CommandPaletteInput"
-                                     Grid.Column="2"
-                                     Classes="dl-input"
-                                     Watermark="Поиск профиля, темы или команды…"
-                                     Text="{Binding CommandPaletteQuery}" />
-                            <Border Grid.Column="3" Classes="neutral-badge" Margin="8,0,0,0" Padding="7,3" VerticalAlignment="Center">
-                                <TextBlock Text="ESC" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="10" Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                        <!-- Left: Empty on Home; minimal section title only on secondary screens -->
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ActiveSectionTitle}"
+                                       FontFamily="{DynamicResource ThemeHeadingFont}"
+                                       FontSize="15"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+                                       VerticalAlignment="Center"
+                                       IsVisible="{Binding !IsPlayActive}" />
+
+                            <Border Background="{DynamicResource ThemeWarningSoftBrush}"
+                                    BorderBrush="{DynamicResource ThemeWarningBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="999"
+                                    Padding="9,3"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding IsOfflineMode}">
+                                <TextBlock Text="Офлайн" FontSize="10.5" FontWeight="SemiBold" Foreground="#FBBF24" />
                             </Border>
+
+                            <Border Background="{DynamicResource ThemePanelBgBrush}"
+                                    BorderBrush="{DynamicResource ThemeAccentBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="999"
+                                    Padding="12,5"
+                                    IsVisible="{Binding IsDownloading}"
+                                    VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <Ellipse Width="6" Height="6" Fill="{DynamicResource ThemeAccentSecondaryBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource ThemeTextPrimaryBrush}" VerticalAlignment="Center" />
+                                    <ProgressBar Classes="dl-progress" Width="88" Height="4" Minimum="0" Maximum="100" Value="{Binding DownloadPercent}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding DownloadSpeedText}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="10.5" Foreground="{DynamicResource ThemeAccentSecondaryBrush}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <Border Grid.Column="1" Background="Transparent" />
+
+                        <!-- Right: Minimal Theme Dot + Notifications + Window Controls -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                            <Button Classes="glass-btn" Height="28" Padding="10,0" CornerRadius="999" IsVisible="{Binding HasPendingUpdate}"
+                                    ToolTip.Tip="Доступно обновление" Command="{Binding OpenUpdateModalCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <Ellipse Width="6" Height="6" Fill="#34D399" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding PendingUpdateBadgeText}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="10.5" FontWeight="Bold" Foreground="#34D399" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Compact Theme Swatch Icon (no text clutter!) -->
+                            <Button x:Name="AppearanceMenuBtn" Classes="caption-btn" Width="32" Height="30" ToolTip.Tip="Тема и шрифт">
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedRight">
+                                        <Border Classes="flyout-panel" Width="328" Padding="14">
+                                            <StackPanel Spacing="11">
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="Шрифт" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextSecondaryBrush}" Margin="2,0,0,0" />
+                                                    <Border Classes="segmented-track" CornerRadius="10" Padding="3">
+                                                        <UniformGrid Columns="2">
+                                                            <Button Classes="seg-item" Classes.active="{Binding IsFontManrope}" Padding="8,5" FontSize="11.5" Content="Manrope"
+                                                                    Command="{Binding SelectFontPresetCommand}" CommandParameter="{x:Static models:FontPreset.Manrope}" />
+                                                            <Button Classes="seg-item" Classes.active="{Binding IsFontUnbounded}" Padding="8,5" FontSize="11.5" Content="Unbounded"
+                                                                    Command="{Binding SelectFontPresetCommand}" CommandParameter="{x:Static models:FontPreset.Unbounded}" />
+                                                            <Button Classes="seg-item" Classes.active="{Binding IsFontRubik}" Padding="8,5" FontSize="11.5" Content="Rubik"
+                                                                    Command="{Binding SelectFontPresetCommand}" CommandParameter="{x:Static models:FontPreset.Rubik}" />
+                                                            <Button Classes="seg-item" Classes.active="{Binding IsFontInter}" Padding="8,5" FontSize="11.5" Content="Inter"
+                                                                    Command="{Binding SelectFontPresetCommand}" CommandParameter="{x:Static models:FontPreset.Inter}" />
+                                                        </UniformGrid>
+                                                    </Border>
+                                                </StackPanel>
+                                                <Separator Background="{DynamicResource ThemeDividerBrush}" Height="1" />
+                                                <Grid ColumnDefinitions="*,Auto" Margin="2,0">
+                                                    <TextBlock Grid.Column="0" Text="Темы" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextSecondaryBrush}" VerticalAlignment="Center" />
+                                                    <Button Grid.Column="1" Classes="quiet-link" Padding="6,2" FontSize="11" Content="Все →"
+                                                            Click="OnAppearanceFlyoutCloseClick" Command="{Binding OpenAppearanceSettingsCommand}" />
+                                                </Grid>
+                                                <ScrollViewer MaxHeight="270" VerticalScrollBarVisibility="Auto">
+                                                    <ItemsControl ItemsSource="{Binding QuickThemeItems}" Margin="0,0,4,0">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:ThemeCardItem">
+                                                                <Button Classes="ghost-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                                        Padding="8,7" Margin="0,0,0,2" Click="OnAppearanceFlyoutCloseClick"
+                                                                        Command="{Binding #RootMainWindow.((vm:MainWindowViewModel)DataContext).QuickSelectThemeCommand}"
+                                                                        CommandParameter="{Binding}">
+                                                                    <Grid ColumnDefinitions="Auto,10,*,8,Auto">
+                                                                        <Border Grid.Column="0" Width="28" Height="18" CornerRadius="5" Background="{Binding Palette.BgGradientPreviewBrush}"
+                                                                                BorderBrush="{DynamicResource ThemeSurfaceBorderBrush}" BorderThickness="1" Padding="2.5">
+                                                                            <Border CornerRadius="2.5" Background="{Binding Palette.PlayPreviewGradientBrush}" Width="8" HorizontalAlignment="Right" />
+                                                                        </Border>
+                                                                        <TextBlock Grid.Column="2" Text="{Binding Palette.DisplayNameRu}" FontSize="12"
+                                                                                   Foreground="{DynamicResource ThemeTextPrimaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                                        <Panel Grid.Column="4" VerticalAlignment="Center">
+                                                                            <Ellipse Width="7" Height="7" Fill="{Binding Palette.AccentSecondaryPreviewBrush}" IsVisible="{Binding !IsSelected}" />
+                                                                            <Border Width="16" Height="16" CornerRadius="8" Background="#34D399" IsVisible="{Binding IsSelected}">
+                                                                                <PathIcon Width="9" Height="9" Foreground="#05060A" Data="M9 16.2L4.8 12L3.4 13.4L9 19L21 7L19.6 5.6L9 16.2Z" />
+                                                                            </Border>
+                                                                        </Panel>
+                                                                    </Grid>
+                                                                </Button>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </ScrollViewer>
+                                            </StackPanel>
+                                        </Border>
+                                    </Flyout>
+                                </Button.Flyout>
+                                <Border Width="14" Height="14" CornerRadius="999"
+                                        Background="{DynamicResource ThemePlayGradientBrush}"
+                                        BorderBrush="#40FFFFFF" BorderThickness="1" />
+                            </Button>
+
+                            <Button Classes="caption-btn" Width="32" Height="30" ToolTip.Tip="Уведомления">
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedRight" Opened="OnNotificationsFlyoutOpened">
+                                        <Border Classes="flyout-panel" Width="320" MaxHeight="340" Padding="14">
+                                            <StackPanel Spacing="10">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <TextBlock Text="Уведомления" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" VerticalAlignment="Center" />
+                                                    <Button Grid.Column="1" Classes="quiet-link" Padding="7,3" FontSize="11" Content="Очистить"
+                                                            IsVisible="{Binding !HasNoNotifications}" Command="{Binding ClearNotificationsCommand}" />
+                                                </Grid>
+                                                <Border Classes="glass-subcard" Padding="16,18" IsVisible="{Binding HasNoNotifications}">
+                                                    <TextBlock Text="Пока нет уведомлений" FontSize="12" Foreground="{DynamicResource ThemeTextMutedBrush}" HorizontalAlignment="Center" />
+                                                </Border>
+                                                <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto" IsVisible="{Binding !HasNoNotifications}">
+                                                    <ItemsControl ItemsSource="{Binding Notifications}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="models:LauncherNotification">
+                                                                <Border Classes="glass-subcard" Padding="10,9" Margin="0,0,0,6">
+                                                                    <Grid ColumnDefinitions="3,10,*">
+                                                                        <Border Grid.Column="0" CornerRadius="2" Background="{Binding Severity, Converter={x:Static conv:LauncherConverters.SeverityToBrush}}" />
+                                                                        <StackPanel Grid.Column="2" Spacing="2">
+                                                                            <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                                                            <TextBlock Text="{Binding Message}" FontSize="11.5" Foreground="{DynamicResource ThemeTextSecondaryBrush}" TextWrapping="Wrap" />
+                                                                        </StackPanel>
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </ScrollViewer>
+                                            </StackPanel>
+                                        </Border>
+                                    </Flyout>
+                                </Button.Flyout>
+                                <Panel Width="14" Height="14">
+                                    <PathIcon Width="13" Height="13" Data="M12 22A2.2 2.2 0 0 0 14.2 19.8H9.8A2.2 2.2 0 0 0 12 22ZM18.5 16.2V11C18.5 7.7 16.6 5.1 13.5 4.4V3.5A1.5 1.5 0 1 0 10.5 3.5V4.4C7.4 5.1 5.5 7.7 5.5 11V16.2L3.8 17.9V18.8H20.2V17.9L18.5 16.2Z" />
+                                    <Ellipse Width="5" Height="5" Fill="#34D399" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding HasUnreadNotifications}" />
+                                </Panel>
+                            </Button>
+
+                            <Border Width="1" Height="14" Background="{DynamicResource ThemeHairlineBrush}" Margin="5,0" />
+
+                            <Button Classes="caption-btn" Width="30" Height="28" ToolTip.Tip="Свернуть" Click="OnMinimizeClick">
+                                <PathIcon Width="10" Height="10" Data="M4 12H20V13.6H4V12Z" />
+                            </Button>
+                            <Button Classes="caption-btn" Width="30" Height="28" ToolTip.Tip="Развернуть" Click="OnMaximizeClick">
+                                <PathIcon Width="10" Height="10" Data="M5 5H19V19H5V5ZM6.6 6.6V17.4H17.4V6.6H6.6Z" />
+                            </Button>
+                            <Button Classes="caption-close-btn" Width="30" Height="28" ToolTip.Tip="Закрыть" Click="OnCloseClick">
+                                <PathIcon Width="10" Height="10" Data="M6.4 5L12 10.6L17.6 5L19 6.4L13.4 12L19 17.6L17.6 19L12 13.4L6.4 19L5 17.6L10.6 12L5 6.4L6.4 5Z" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Grid>
+            <!-- FLOATING TOAST NOTIFICATIONS -->
+            <ItemsControl ItemsSource="{Binding ActiveToasts}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                          Margin="0,0,22,22" IsHitTestVisible="True" ZIndex="40">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:LauncherNotification">
+                        <Border Classes="toast-card" Margin="0,8,0,0" Width="328">
+                            <Grid ColumnDefinitions="3,10,*,Auto">
+                                <Border Grid.Column="0" CornerRadius="2" Background="{Binding Severity, Converter={x:Static conv:LauncherConverters.SeverityToBrush}}" />
+                                <StackPanel Grid.Column="2" Spacing="2">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                    <TextBlock Text="{Binding Message}" FontSize="11.5" Foreground="{DynamicResource ThemeTextSecondaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Button Grid.Column="3" Classes="caption-btn" Width="22" Height="22" VerticalAlignment="Top"
+                                        Command="{Binding #RootMainWindow.((vm:MainWindowViewModel)DataContext).DismissToastCommand}" CommandParameter="{Binding}">
+                                    <PathIcon Width="9" Height="9" Data="M6.4 5L12 10.6L17.6 5L19 6.4L13.4 12L19 17.6L17.6 19L12 13.4L6.4 19L5 17.6L10.6 12L5 6.4L6.4 5Z" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- COMMAND PALETTE (Ctrl+K) -->
+            <Border IsVisible="{Binding IsCommandPaletteOpen}" Background="#B404060C" ZIndex="60" PointerPressed="OnPaletteBackdropPressed">
+                <Border Classes="flyout-panel" Width="548" MaxHeight="446" HorizontalAlignment="Center" VerticalAlignment="Top"
+                        Margin="0,88,0,0" Padding="14" PointerPressed="OnPaletteCardPressed">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBox x:Name="CommandPaletteInput" Grid.Column="0" Classes="dl-input" Padding="12,9" FontSize="13.5"
+                                     Watermark="Поиск разделов, версий, профилей и тем…" Text="{Binding CommandPaletteQuery}" />
+                            <Button Grid.Column="1" Classes="caption-btn" Width="32" Height="32" Margin="8,0,0,0" Command="{Binding CloseCommandPaletteCommand}">
+                                <PathIcon Width="10" Height="10" Data="M6.4 5L12 10.6L17.6 5L19 6.4L13.4 12L19 17.6L17.6 19L12 13.4L6.4 19L5 17.6L10.6 12L5 6.4L6.4 5Z" />
+                            </Button>
                         </Grid>
 
-                        <ListBox x:Name="CommandPaletteList"
-                                 Grid.Row="2"
-                                 Background="Transparent"
-                                 BorderThickness="0"
-                                 MaxHeight="320"
-                                 ItemsSource="{Binding FilteredQuickItems}"
-                                 SelectedItem="{Binding SelectedQuickItem}"
+                        <ListBox x:Name="CommandPaletteList" Background="Transparent" BorderThickness="0" MaxHeight="330"
+                                 ItemsSource="{Binding FilteredQuickItems}" SelectedItem="{Binding SelectedQuickItem}"
                                  PointerReleased="OnPaletteListPointerReleased">
                             <ListBox.Styles>
                                 <Style Selector="ListBoxItem">
                                     <Setter Property="Padding" Value="10,8" />
-                                    <Setter Property="Margin" Value="0,1.5" />
-                                    <Setter Property="CornerRadius" Value="10" />
+                                    <Setter Property="Margin" Value="0,1" />
+                                    <Setter Property="CornerRadius" Value="9" />
                                     <Setter Property="Cursor" Value="Hand" />
                                 </Style>
                                 <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
@@ -533,149 +407,76 @@
                             </ListBox.Styles>
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:QuickSearchItem">
-                                    <Grid ColumnDefinitions="*,10,Auto">
-                                        <StackPanel Grid.Column="0" Spacing="1">
-                                            <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding Subtitle}" FontSize="11"
-                                                       Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
-                                        <Border Grid.Column="2" Classes="badge" Padding="7,2" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Category}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="9.5" FontWeight="SemiBold"
+                                    <Grid ColumnDefinitions="Auto,12,*">
+                                        <Border Grid.Column="0" Classes="neutral-badge" CornerRadius="6" Padding="7,2" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Category}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="9.5"
                                                        Foreground="{DynamicResource ThemeAccentSecondaryBrush}" />
                                         </Border>
+                                        <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                            <TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-
-                        <Border Grid.Row="3" BorderBrush="{DynamicResource ThemeDividerBrush}" BorderThickness="0,1,0,0" Padding="2,8,2,0" Margin="0,6,0,0">
-                            <TextBlock Text="↑↓ — навигация  ·  Enter — выполнить  ·  Ctrl+1..6 — разделы"
-                                       FontFamily="{DynamicResource ThemeMonoFont}" FontSize="10.5"
-                                       Foreground="{DynamicResource ThemeTextMutedBrush}" HorizontalAlignment="Center" />
-                        </Border>
-                    </Grid>
+                    </StackPanel>
                 </Border>
             </Border>
-        </Grid>
 
-        <!-- ==================== AUTO-UPDATE MODAL (GitHub Releases API) ==================== -->
-        <Grid Background="#94040710"
-              IsVisible="{Binding IsUpdateModalOpen}"
-              ZIndex="90"
-              PointerPressed="OnUpdateBackdropPressed">
-            <Border Classes="bezel-outer"
-                    Width="510"
-                    VerticalAlignment="Center"
-                    HorizontalAlignment="Center"
-                    PointerPressed="OnPaletteCardPressed">
-                <Border Classes="modal-card" Padding="22">
-                    <StackPanel Spacing="16">
-                        <!-- Header: Untouched Crystalline DL Logo + Badge + Version Arrow -->
+            <!-- AUTO-UPDATE MODAL -->
+            <Border IsVisible="{Binding IsUpdateModalOpen}" Background="#B404060C" ZIndex="70" PointerPressed="OnUpdateBackdropPressed">
+                <Border Classes="flyout-panel" Width="496" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24" PointerPressed="OnPaletteCardPressed">
+                    <StackPanel Spacing="15">
                         <Grid ColumnDefinitions="Auto,14,*,Auto">
-                            <controls:OrbitalLogoControl Grid.Column="0" Width="52" Height="52" VerticalAlignment="Center" />
-                            <StackPanel Grid.Column="2" Spacing="3" VerticalAlignment="Center">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Border Background="{DynamicResource ThemeSuccessSoftBrush}"
-                                            BorderBrush="{DynamicResource ThemeSuccessBorderBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="999"
-                                            Padding="9,2">
-                                        <TextBlock Text="ДОСТУПНО ОБНОВЛЕНИЕ"
-                                                   FontFamily="{DynamicResource ThemeMonoFont}"
-                                                   FontSize="9.5"
-                                                   FontWeight="Bold"
-                                                   Foreground="#34D399" />
-                                    </Border>
-                                </StackPanel>
-                                <TextBlock Text="{Binding UpdateVersionHeading}"
-                                           FontFamily="{DynamicResource ThemeDisplayFont}"
-                                           FontSize="20"
-                                           FontWeight="Bold"
+                            <Panel Grid.Column="0" Width="44" Height="44">
+                                <Border CornerRadius="12" BoxShadow="0 6 18 0 #55000000" />
+                                <controls:OrbitalLogoControl Width="44" Height="44" />
+                            </Panel>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="{Binding UpdateVersionHeading}" FontFamily="{DynamicResource ThemeHeadingFont}" FontSize="17" FontWeight="Bold"
                                            Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
-                                <TextBlock Text="{Binding UpdateAssetMeta}"
-                                           FontFamily="{DynamicResource ThemeMonoFont}"
-                                           FontSize="11"
+                                <TextBlock Text="{Binding UpdateAssetMeta}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="11"
                                            Foreground="{DynamicResource ThemeTextMutedBrush}" />
                             </StackPanel>
-                            <Button Grid.Column="3" Classes="caption-btn" VerticalAlignment="Top"
-                                    ToolTip.Tip="Закрыть"
-                                    Command="{Binding DismissUpdateModalCommand}">
-                                <PathIcon Width="10" Height="10" Data="M6.2 5L12 10.8L17.8 5L19 6.2L13.2 12L19 17.8L17.8 19L12 13.2L6.2 19L5 17.8L10.8 12L5 6.2L6.2 5Z" />
+                            <Button Grid.Column="3" Classes="caption-btn" Width="30" Height="30" VerticalAlignment="Top"
+                                    IsEnabled="{Binding !IsDownloadingUpdate}" Command="{Binding DismissUpdateModalCommand}">
+                                <PathIcon Width="10" Height="10" Data="M6.4 5L12 10.6L17.6 5L19 6.4L13.4 12L19 17.6L17.6 19L12 13.4L6.4 19L5 17.6L10.6 12L5 6.4L6.4 5Z" />
                             </Button>
                         </Grid>
 
-                        <!-- Release Notes Card -->
-                        <Border Classes="glass-subcard" Padding="14,12">
-                            <StackPanel Spacing="6">
-                                <TextBlock Text="ЧТО НОВОГО" Classes="eyebrow" />
-                                <ScrollViewer MaxHeight="168" VerticalScrollBarVisibility="Auto">
-                                    <TextBlock Text="{Binding UpdateReleaseNotes}"
-                                               FontSize="12.5"
-                                               LineHeight="19"
-                                               Foreground="{DynamicResource ThemeTextSecondaryBrush}"
-                                               TextWrapping="Wrap" />
-                                </ScrollViewer>
-                            </StackPanel>
+                        <Border Classes="glass-subcard" Padding="14,12" MaxHeight="188">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <TextBlock Text="{Binding UpdateReleaseNotes}" FontSize="12.5" LineHeight="19"
+                                           Foreground="{DynamicResource ThemeTextSecondaryBrush}" TextWrapping="Wrap" />
+                            </ScrollViewer>
                         </Border>
 
-                        <!-- Live Download Progress (visible while downloading or showing status) -->
-                        <StackPanel Spacing="6"
-                                    IsVisible="{Binding UpdateStatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <StackPanel Spacing="6" IsVisible="{Binding IsDownloadingUpdate}">
                             <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Grid.Column="0" Text="{Binding UpdateStatusMessage}"
-                                           FontFamily="{DynamicResource ThemeMonoFont}" FontSize="11.5"
-                                           Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
-                                           TextTrimming="CharacterEllipsis" />
-                                <TextBlock Grid.Column="1" Text="{Binding UpdateDownloadPercent, StringFormat='{}{0:F0}%'}"
-                                           FontFamily="{DynamicResource ThemeMonoFont}" FontSize="11" FontWeight="Bold"
-                                           Foreground="{DynamicResource ThemeTextPrimaryBrush}"
-                                           IsVisible="{Binding IsDownloadingUpdate}" />
+                                <TextBlock Grid.Column="0" Text="{Binding UpdateStatusMessage}" FontSize="12" Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
+                                <TextBlock Grid.Column="1" Text="{Binding UpdateDownloadPercent, StringFormat='{}{0:F0}%'}" FontFamily="{DynamicResource ThemeMonoFont}"
+                                           FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ThemeAccentSecondaryBrush}" />
                             </Grid>
-                            <ProgressBar Classes="dl-progress"
-                                         Height="6"
-                                         Minimum="0"
-                                         Maximum="100"
-                                         Value="{Binding UpdateDownloadPercent}"
-                                         IsVisible="{Binding IsDownloadingUpdate}" />
+                            <ProgressBar Classes="dl-progress" Height="5" Minimum="0" Maximum="100" Value="{Binding UpdateDownloadPercent}" />
                         </StackPanel>
 
-                        <!-- Actions: Primary 1-click Update CTA + Later + GitHub + Skip -->
-                        <StackPanel Spacing="10">
-                            <Grid ColumnDefinitions="*,10,Auto">
-                                <Button Grid.Column="0"
-                                        Classes="play-cta"
-                                        Height="46"
-                                        HorizontalAlignment="Stretch"
-                                        IsEnabled="{Binding !IsDownloadingUpdate}"
-                                        Command="{Binding InstallPendingUpdateCommand}">
-                                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                                        <PathIcon Width="14" Height="14" Foreground="#FFFFFF"
-                                                  Data="M12 3V14.2L8.4 10.6L7 12L12 17L17 12L15.6 10.6L12 14.2V3ZM5 19H19V21H5V19Z" />
-                                        <TextBlock Text="Обновить сейчас" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Grid.Column="2"
-                                        Classes="glass-btn"
-                                        Height="46"
-                                        Padding="18,0"
-                                        Content="Позже"
-                                        Command="{Binding DismissUpdateModalCommand}" />
-                            </Grid>
+                        <TextBlock Text="{Binding UpdateStatusMessage}" FontSize="12" Foreground="#F87171" TextWrapping="Wrap"
+                                   IsVisible="{Binding !IsDownloadingUpdate}" />
 
-                            <Grid ColumnDefinitions="Auto,*,Auto">
-                                <Button Grid.Column="0" Classes="quiet-link" FontSize="11.5"
-                                        Content="Пропустить эту версию"
-                                        IsEnabled="{Binding !IsDownloadingUpdate}"
-                                        Command="{Binding SkipThisUpdateCommand}" />
-                                <Button Grid.Column="2" Classes="quiet-link" FontSize="11.5"
-                                        Content="Открыть релиз на GitHub ↗"
-                                        Command="{Binding OpenUpdateGitHubCommand}" />
-                            </Grid>
-                        </StackPanel>
+                        <Grid ColumnDefinitions="Auto,*,Auto,8,Auto">
+                            <Button Grid.Column="0" Classes="quiet-link" FontSize="11.5" Content="Пропустить"
+                                    IsEnabled="{Binding !IsDownloadingUpdate}" Command="{Binding SkipThisUpdateCommand}" />
+                            <Button Grid.Column="2" Classes="glass-btn" Height="38" Padding="14,0" FontSize="12.5" Content="Позже"
+                                    IsVisible="{Binding !IsDownloadingUpdate}" Command="{Binding DismissUpdateModalCommand}" />
+                            <Button Grid.Column="2" Classes="glass-btn" Height="38" Padding="14,0" FontSize="12.5" Content="Отменить"
+                                    IsVisible="{Binding IsDownloadingUpdate}" Command="{Binding DismissUpdateModalCommand}" />
+                            <Button Grid.Column="4" Classes="play-cta" Height="38" MinWidth="0" Padding="18,0" FontSize="12.5"
+                                    Content="Обновить сейчас" IsEnabled="{Binding !IsDownloadingUpdate}" Command="{Binding InstallPendingUpdateCommand}" />
+                        </Grid>
                     </StackPanel>
                 </Border>
             </Border>
         </Grid>
-    </Grid>
+    </Border>
 </Window>

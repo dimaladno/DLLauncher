@@ -1,61 +1,65 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Dynamic Theme Resources (updated live by ThemeService across all 16 themes + Light mode) -->
-    <Color x:Key="ThemeBgTopColor">#090C12</Color>
-    <Color x:Key="ThemeBgBottomColor">#101624</Color>
-    <Color x:Key="ThemeAccentPrimaryColor">#2563EB</Color>
-    <Color x:Key="ThemeAccentSecondaryColor">#60A5FA</Color>
+    <!-- ==================== DL LAUNCHER v4.0 OBSIDIAN STUDIO TOKENS ==================== -->
+    <Color x:Key="ThemeBgTopColor">#07080C</Color>
+    <Color x:Key="ThemeBgBottomColor">#0B0E16</Color>
+    <Color x:Key="ThemeAccentPrimaryColor">#3B82F6</Color>
+    <Color x:Key="ThemeAccentSecondaryColor">#22D3EE</Color>
 
-    <SolidColorBrush x:Key="ThemeAccentPrimaryBrush" Color="#2563EB" />
-    <SolidColorBrush x:Key="ThemeAccentSecondaryBrush" Color="#60A5FA" />
-    <SolidColorBrush x:Key="ThemeCardGlassBrush" Color="#DF111723" />
-    <SolidColorBrush x:Key="ThemeCardElevatedBrush" Color="#EE172032" />
-    <SolidColorBrush x:Key="ThemeAccentSoftBrush" Color="#242563EB" />
-    <SolidColorBrush x:Key="ThemeAccentBorderBrush" Color="#6660A5FA" />
-    <SolidColorBrush x:Key="ThemeCyanSoftBrush" Color="#2260A5FA" />
+    <SolidColorBrush x:Key="ThemeAccentPrimaryBrush" Color="#3B82F6" />
+    <SolidColorBrush x:Key="ThemeAccentSecondaryBrush" Color="#22D3EE" />
+    <SolidColorBrush x:Key="ThemeCardGlassBrush" Color="#F00E111B" />
+    <SolidColorBrush x:Key="ThemeCardElevatedBrush" Color="#F8151A28" />
+    <SolidColorBrush x:Key="ThemePanelBgBrush" Color="#F20C0F17" />
+    <SolidColorBrush x:Key="ThemeAccentSoftBrush" Color="#243B82F6" />
+    <SolidColorBrush x:Key="ThemeAccentBorderBrush" Color="#6622D3EE" />
+    <SolidColorBrush x:Key="ThemeCyanSoftBrush" Color="#2022D3EE" />
 
-    <!-- Double-Bezel (Machined Housing) & Semantic Surface Tokens -->
-    <SolidColorBrush x:Key="ThemeOuterBezelBrush" Color="#0CFFFFFF" />
-    <SolidColorBrush x:Key="ThemeOuterBezelBorderBrush" Color="#18FFFFFF" />
-    <SolidColorBrush x:Key="ThemeInnerHighlightBrush" Color="#1CFFFFFF" />
-    <SolidColorBrush x:Key="ThemeSurfaceHoverBrush" Color="#16FFFFFF" />
-    <SolidColorBrush x:Key="ThemeStateActiveBrush" Color="#2563EB" />
+    <!-- Architectural Surfaces & Surgical Hairlines -->
+    <SolidColorBrush x:Key="ThemeOuterBezelBrush" Color="#0AFFFFFF" />
+    <SolidColorBrush x:Key="ThemeOuterBezelBorderBrush" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="ThemeInnerHighlightBrush" Color="#18FFFFFF" />
+    <SolidColorBrush x:Key="ThemeSurfaceHoverBrush" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="ThemeStateActiveBrush" Color="#3B82F6" />
     <SolidColorBrush x:Key="ThemeSurfaceDisabledBrush" Color="#55475569" />
-    <SolidColorBrush x:Key="ThemeDividerBrush" Color="#14FFFFFF" />
-    <SolidColorBrush x:Key="ThemeBadgeBgBrush" Color="#14FFFFFF" />
-    <SolidColorBrush x:Key="ThemeBadgeBorderBrush" Color="#1FFFFFFF" />
-    <SolidColorBrush x:Key="ThemeModalBgBrush" Color="#F80E131F" />
-    <SolidColorBrush x:Key="ThemeDropZoneBrush" Color="#55121A2C" />
+    <SolidColorBrush x:Key="ThemeDividerBrush" Color="#12FFFFFF" />
+    <SolidColorBrush x:Key="ThemeHairlineBrush" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="ThemeBadgeBgBrush" Color="#12FFFFFF" />
+    <SolidColorBrush x:Key="ThemeBadgeBorderBrush" Color="#1AFFFFFF" />
+    <SolidColorBrush x:Key="ThemeModalBgBrush" Color="#FA0C0F17" />
+    <SolidColorBrush x:Key="ThemeDropZoneBrush" Color="#48101624" />
 
     <!-- Semantic Typography & Chrome Tokens -->
     <SolidColorBrush x:Key="ThemeTextPrimaryBrush" Color="#F8FAFC" />
     <SolidColorBrush x:Key="ThemeTextSecondaryBrush" Color="#94A3B8" />
     <SolidColorBrush x:Key="ThemeTextMutedBrush" Color="#64748B" />
-    <SolidColorBrush x:Key="ThemeTopBarBrush" Color="#E0090C12" />
-    <SolidColorBrush x:Key="ThemeSidebarBrush" Color="#DC0A0E16" />
-    <SolidColorBrush x:Key="ThemeStatusBarBrush" Color="#E6080B10" />
-    <SolidColorBrush x:Key="ThemeSurfaceInputBrush" Color="#CC0D121D" />
-    <SolidColorBrush x:Key="ThemeSurfaceInputHoverBrush" Color="#E6131A2B" />
-    <SolidColorBrush x:Key="ThemeSurfaceBorderBrush" Color="#1AFFFFFF" />
+    <SolidColorBrush x:Key="ThemeTopBarBrush" Color="#F2080A10" />
+    <SolidColorBrush x:Key="ThemeSidebarBrush" Color="#FA080A10" />
+    <SolidColorBrush x:Key="ThemeStatusBarBrush" Color="#FA07090E" />
+    <SolidColorBrush x:Key="ThemeSurfaceInputBrush" Color="#E6090C14" />
+    <SolidColorBrush x:Key="ThemeSurfaceInputHoverBrush" Color="#F4111624" />
+    <SolidColorBrush x:Key="ThemeSurfaceBorderBrush" Color="#15FFFFFF" />
+
     <LinearGradientBrush x:Key="ThemeCardBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-        <GradientStop Color="#32FFFFFF" Offset="0" />
-        <GradientStop Color="#14FFFFFF" Offset="0.45" />
+        <GradientStop Color="#24FFFFFF" Offset="0" />
+        <GradientStop Color="#12FFFFFF" Offset="0.45" />
         <GradientStop Color="#0AFFFFFF" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="ThemeDockBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-        <GradientStop Color="#38FFFFFF" Offset="0" />
-        <GradientStop Color="#18FFFFFF" Offset="0.5" />
-        <GradientStop Color="#0EFFFFFF" Offset="1" />
+        <GradientStop Color="#26FFFFFF" Offset="0" />
+        <GradientStop Color="#14FFFFFF" Offset="0.5" />
+        <GradientStop Color="#0CFFFFFF" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="ThemeFlyoutBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-        <GradientStop Color="#4CFFFFFF" Offset="0" />
-        <GradientStop Color="#24FFFFFF" Offset="0.48" />
-        <GradientStop Color="#16FFFFFF" Offset="1" />
+        <GradientStop Color="#38FFFFFF" Offset="0" />
+        <GradientStop Color="#1CFFFFFF" Offset="0.48" />
+        <GradientStop Color="#12FFFFFF" Offset="1" />
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="ThemeSubCardBrush" Color="#B00D1320" />
-    <SolidColorBrush x:Key="ThemeToastBrush" Color="#F6101624" />
-    <SolidColorBrush x:Key="ThemeSegmentedTrackBrush" Color="#B5090D16" />
+
+    <SolidColorBrush x:Key="ThemeSubCardBrush" Color="#D60A0D15" />
+    <SolidColorBrush x:Key="ThemeToastBrush" Color="#FA0F131E" />
+    <SolidColorBrush x:Key="ThemeSegmentedTrackBrush" Color="#E807090F" />
 
     <!-- Semantic Status Soft Fills -->
     <SolidColorBrush x:Key="ThemeSuccessSoftBrush" Color="#1E34D399" />
@@ -66,51 +70,71 @@
     <SolidColorBrush x:Key="ThemeWarningBorderBrush" Color="#55FBBF24" />
 
     <LinearGradientBrush x:Key="ThemeBackgroundBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Color="#090C12" Offset="0" />
-        <GradientStop Color="#101624" Offset="1" />
+        <GradientStop Color="#07080C" Offset="0" />
+        <GradientStop Color="#0B0E16" Offset="1" />
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="ThemeHeroBannerBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Color="#E8141E33" Offset="0" />
-        <GradientStop Color="#E00E1422" Offset="0.58" />
-        <GradientStop Color="#E8111B2E" Offset="1" />
+        <GradientStop Color="#F0101626" Offset="0" />
+        <GradientStop Color="#EB0C101B" Offset="0.58" />
+        <GradientStop Color="#F00F1524" Offset="1" />
     </LinearGradientBrush>
 
-    <RadialGradientBrush x:Key="ThemeStageBackdropBrush" Center="50%,32%" GradientOrigin="50%,26%" RadiusX="75%" RadiusY="68%">
-        <GradientStop Color="#223B82F6" Offset="0" />
-        <GradientStop Color="#0C17263D" Offset="0.58" />
-        <GradientStop Color="#00090C12" Offset="1" />
+    <!-- Craftarium-Inspired Dark Cinematic Hero Scrim over Voxel Art -->
+    <LinearGradientBrush x:Key="ThemeHeroScrimBrush" StartPoint="0%,50%" EndPoint="100%,50%">
+        <GradientStop Color="#F5080A10" Offset="0" />
+        <GradientStop Color="#DE090C14" Offset="0.46" />
+        <GradientStop Color="#5E0A0E18" Offset="0.78" />
+        <GradientStop Color="#9C080A10" Offset="1" />
+    </LinearGradientBrush>
+
+    <RadialGradientBrush x:Key="ThemeHeroGlowBrush" Center="84%,18%" GradientOrigin="84%,18%" RadiusX="55%" RadiusY="65%">
+        <GradientStop Color="#383B82F6" Offset="0" />
+        <GradientStop Color="#1422D3EE" Offset="0.5" />
+        <GradientStop Color="#0007080C" Offset="1" />
+    </RadialGradientBrush>
+
+    <RadialGradientBrush x:Key="ThemeStageBackdropBrush" Center="50%,38%" GradientOrigin="50%,32%" RadiusX="68%" RadiusY="64%">
+        <GradientStop Color="#383B82F6" Offset="0" />
+        <GradientStop Color="#1422D3EE" Offset="0.52" />
+        <GradientStop Color="#0007080C" Offset="1" />
     </RadialGradientBrush>
 
     <LinearGradientBrush x:Key="ThemePlayGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Color="#1D4ED8" Offset="0" />
-        <GradientStop Color="#2563EB" Offset="0.52" />
-        <GradientStop Color="#3B82F6" Offset="1" />
+        <GradientStop Color="#2563EB" Offset="0" />
+        <GradientStop Color="#3B82F6" Offset="0.52" />
+        <GradientStop Color="#0EA5E9" Offset="1" />
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="ThemeNavActiveGradientBrush" StartPoint="0%,50%" EndPoint="100%,50%">
-        <GradientStop Color="#342563EB" Offset="0" />
-        <GradientStop Color="#1060A5FA" Offset="1" />
+        <GradientStop Color="#283B82F6" Offset="0" />
+        <GradientStop Color="#0A22D3EE" Offset="1" />
     </LinearGradientBrush>
 
-    <Thickness x:Key="ThemeCardPadding">18</Thickness>
-    <x:Double x:Key="ThemeSectionSpacing">14</x:Double>
-    <CornerRadius x:Key="ThemeCardRadius">16</CornerRadius>
-    <CornerRadius x:Key="ThemeBezelOuterRadius">21</CornerRadius>
-    <CornerRadius x:Key="ThemeBezelInnerRadius">16</CornerRadius>
-    <CornerRadius x:Key="ThemeControlRadius">10</CornerRadius>
-    <CornerRadius x:Key="ThemeDockRadius">22</CornerRadius>
-    <BoxShadows x:Key="ThemeCardShadow">0 12 32 0 #34000000</BoxShadows>
-    <BoxShadows x:Key="ThemeDockShadow">0 18 46 0 #48000000</BoxShadows>
-    <BoxShadows x:Key="ThemeFlyoutShadow">0 12 28 0 #70000000</BoxShadows>
-    <BoxShadows x:Key="ThemePlayGlowShadow">0 10 30 0 #6E2563EB</BoxShadows>
-    <BoxShadows x:Key="ThemePlayGlowHoverShadow">0 14 40 0 #962563EB</BoxShadows>
-    <BoxShadows x:Key="ThemeDockOrbGlowShadow">0 6 22 0 #742563EB</BoxShadows>
+    <Thickness x:Key="ThemeCardPadding">16</Thickness>
+    <x:Double x:Key="ThemeSectionSpacing">12</x:Double>
+    <CornerRadius x:Key="ThemeCardRadius">14</CornerRadius>
+    <CornerRadius x:Key="ThemeBezelOuterRadius">18</CornerRadius>
+    <CornerRadius x:Key="ThemeBezelInnerRadius">14</CornerRadius>
+    <CornerRadius x:Key="ThemeControlRadius">9</CornerRadius>
+    <CornerRadius x:Key="ThemeDockRadius">14</CornerRadius>
+    <BoxShadows x:Key="ThemeCardShadow">0 10 28 0 #38000000</BoxShadows>
+    <BoxShadows x:Key="ThemeDockShadow">0 16 40 0 #48000000</BoxShadows>
+    <BoxShadows x:Key="ThemeFlyoutShadow">0 14 34 0 #82000000</BoxShadows>
+    <BoxShadows x:Key="ThemePlayGlowShadow">0 8 26 0 #643B82F6</BoxShadows>
+    <BoxShadows x:Key="ThemePlayGlowHoverShadow">0 12 34 0 #943B82F6</BoxShadows>
+    <BoxShadows x:Key="ThemeDockOrbGlowShadow">0 6 20 0 #683B82F6</BoxShadows>
 
-    <!-- Dynamic Font Family Tokens (updated live by ThemeService.ApplyFontPreset) -->
+    <!-- Dynamic Font Family Tokens -->
     <FontFamily x:Key="ThemeDisplayFont">avares://DLLauncher/Assets/Fonts#Unbounded, Manrope, Inter, sans-serif</FontFamily>
     <FontFamily x:Key="ThemeHeadingFont">avares://DLLauncher/Assets/Fonts#Manrope, Inter, sans-serif</FontFamily>
     <FontFamily x:Key="ThemeUiFont">avares://DLLauncher/Assets/Fonts#Manrope, Inter, sans-serif</FontFamily>
     <FontFamily x:Key="ThemeMonoFont">avares://DLLauncher/Assets/Fonts#JetBrains Mono, Consolas, monospace</FontFamily>
 
+    <LinearGradientBrush x:Key="ThemeHeroFloorBrush" StartPoint="50%,0%" EndPoint="50%,100%">
+        <GradientStop Color="#5805070B" Offset="0" />
+        <GradientStop Color="#0005070B" Offset="0.24" />
+        <GradientStop Color="#1405070B" Offset="0.62" />
+        <GradientStop Color="#F405070B" Offset="1" />
+    </LinearGradientBrush>
 </ResourceDictionary>

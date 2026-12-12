@@ -1,45 +1,46 @@
 {
     "schemaVersion":  1,
     "id":  "christmas",
-    "name":  "Christmas • Хвоя и очаг",
-    "nameEn":  "Evergreen Hearth",
+    "name":  "Crimson Pine",
+    "nameEn":  "Crimson Pine",
     "author":  "DL Studio",
-    "version":  "3.2.0",
-    "description":  "Зимняя хвоя и тёплый золотой свет очага",
+    "version":  "4.0.0",
+    "description":  "Тёмная хвоя с рубиново-золотым тёплым свечением",
     "isLight":  false,
     "baseAtmosphere":  "Christmas",
     "colors":  {
-                   "bgTop":  "#07120E",
-                   "bgBottom":  "#11261D",
-                   "surface":  "#0F1E17",
-                   "accentPrimary":  "#059669",
+                   "bgTop":  "#060A08",
+                   "bgBottom":  "#0C1410",
+                   "surface":  "#0E1713",
+                   "surfaceElevated":  "#15221C",
+                   "accentPrimary":  "#EF4444",
                    "accentSecondary":  "#FBBF24",
-                   "textPrimary":  "#F8FAFC",
-                   "textSecondary":  "#94A3B8",
-                   "textMuted":  "#64748B",
-                   "border":  "#1AFFFFFF",
+                   "textPrimary":  "#FAFDFB",
+                   "textSecondary":  "#9CB3A6",
+                   "textMuted":  "#62786C",
+                   "border":  "#17FFFFFF",
                    "nebulaPrimary":  "#10B981",
                    "nebulaSecondary":  "#F59E0B",
-                   "particlePrimary":  "#FEF3C7",
-                   "particleSecondary":  "#A7F3D0",
-                   "stateHover":  "#14FFFFFF",
-                   "stateActive":  "#059669",
-                   "stateDisabled":  "#55475569"
+                   "particlePrimary":  "#FDE68A",
+                   "particleSecondary":  "#FCA5A5",
+                   "stateHover":  "#13FFFFFF",
+                   "stateActive":  "#EF4444",
+                   "stateDisabled":  "#554B6358"
                },
     "typography":  {
                        "fontPreset":  "Manrope",
                        "scale":  1
                    },
     "shape":  {
-                  "cardRadius":  17,
-                  "controlRadius":  10,
-                  "dockRadius":  22
+                  "cardRadius":  14,
+                  "controlRadius":  9,
+                  "dockRadius":  18
               },
     "effects":  {
                     "shadowIntensity":  1,
-                    "cardOpacity":  0.85,
+                    "cardOpacity":  0.94,
                     "animationsEnabled":  true,
-                    "animationSpeed":  0.9,
+                    "animationSpeed":  1,
                     "iconStyle":  "filled"
                 }
 }
