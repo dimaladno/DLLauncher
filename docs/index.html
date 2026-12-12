@@ -3,352 +3,613 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DL Launcher — Минималистичный лаунчер Minecraft</title>
-    <meta name="description" content="DL Launcher — быстрый минималистичный лаунчер Minecraft для Windows, macOS и Linux. 3D-скины на воксельном блоке, 16 OLED-тем, модпаки .dlpack, 6 загрузчиков и автообновление через GitHub Releases." />
-    <meta property="og:title" content="DL Launcher — Minecraft без лишнего" />
-    <meta property="og:description" content="Быстрый минималистичный лаунчер Minecraft для Windows, macOS и Linux. 16 OLED-тем, 3D-гардероб, .dlpack и автообновление." />
+    <title>DL Launcher — Искусство игры в Minecraft</title>
+    <meta name="description" content="DL Launcher — минималистичный лаунчер Minecraft на .NET 8 и Avalonia. 3D-скины на воксельном блоке, 16 OLED-тем, шаринг модпаков .dlpack и мгновенное автообновление." />
+    <meta property="og:title" content="DL Launcher — Искусство игры в Minecraft" />
+    <meta property="og:description" content="16 живых OLED-тем, 3D-гардероб скинов, модпаки .dlpack и автообновление через GitHub Releases для Windows, macOS и Linux." />
     <meta property="og:image" content="assets/theme-midnight.jpg" />
-    <meta name="theme-color" content="#050507" />
+    <meta name="theme-color" content="#0A0E0D" />
     <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
-    <!-- Architectural hairline grid & subtle ambient lighting -->
-    <div class="arch-grid" aria-hidden="true">
-        <span></span><span></span><span></span><span></span><span></span>
+<body class="is-loading">
+    <!-- Editorial Curtain Preloader -->
+    <div class="preloader" id="preloader" aria-hidden="true">
+        <div class="preloader-inner">
+            <div class="preloader-mark">
+                <img src="assets/dl-logo.png" alt="" width="44" height="44" />
+                <span class="preloader-word"><em>D</em>L Launcher</span>
+            </div>
+            <div class="preloader-bar"><span class="preloader-fill" id="preloaderFill"></span></div>
+            <span class="preloader-meta">EDITORIAL EDITION · V4.0</span>
+        </div>
     </div>
-    <div class="spotlight-beam" aria-hidden="true"></div>
-    <div class="ambient-glow" id="ambientGlow" aria-hidden="true"></div>
 
-    <!-- Minimal Sticky Navbar -->
+    <!-- Custom Magnetic Cursor (Desktop) -->
+    <div class="cursor-ring" id="cursorRing" aria-hidden="true">
+        <span class="cursor-label" id="cursorLabel"></span>
+    </div>
+    <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+
+    <!-- Top Scroll Reading Progress Hairline -->
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+    <!-- Subtle Cinema Film Grain -->
+    <div class="film-grain" aria-hidden="true"></div>
+
+    <!-- FLOATING EDITORIAL NAVBAR -->
     <header class="navbar" id="navbar">
-        <div class="container nav-inner">
-            <a href="#top" class="brand">
-                <img src="assets/dl-logo.png" alt="DL Launcher" class="brand-logo" width="32" height="32" />
-                <span class="brand-name">DL Launcher</span>
+        <div class="nav-wrap">
+            <a href="#top" class="brand" data-magnetic>
+                <img src="assets/dl-logo.png" alt="DL Launcher" class="brand-emblem" width="32" height="32" />
+                <span class="brand-wordmark"><span class="brand-initial">D</span>L Launcher</span>
+                <span class="brand-tagline">
+                    <span>Новый стандарт лаунчера</span>
+                    <span>Minecraft на .NET 8 · Open Source</span>
+                </span>
             </a>
 
             <nav class="nav-links" aria-label="Навигация">
-                <a href="#showcase">Интерфейс</a>
-                <a href="#features">Возможности</a>
-                <a href="#download">Скачать</a>
-                <a href="#updates">Обновления</a>
+                <a href="#top" class="nav-link is-active" data-nav="top">ГЛАВНАЯ</a>
+                <a href="#showcase" class="nav-link" data-nav="showcase">ИНТЕРФЕЙС</a>
+                <a href="#features" class="nav-link" data-nav="features">ВОЗМОЖНОСТИ</a>
+                <a href="#download" class="nav-link" data-nav="download">СКАЧАТЬ</a>
+                <a href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener" class="nav-link nav-link-gh">GITHUB ↗</a>
             </nav>
 
-            <div class="nav-actions">
-                <a href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener" class="nav-gh" aria-label="GitHub">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-                        <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.46-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.05 1.53 1.05.9 1.57 2.35 1.12 2.92.85.09-.66.35-1.12.64-1.37-2.22-.26-4.55-1.14-4.55-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.27 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.32 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.6.69.49A10.22 10.22 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z" />
-                    </svg>
-                </a>
-                <a href="#download" class="btn-white btn-sm" id="navDownloadBtn">Скачать</a>
-            </div>
+            <button class="nav-menu-btn" id="mobileMenuBtn" type="button" aria-label="Меню">
+                <span></span><span></span>
+            </button>
         </div>
     </header>
 
+    <!-- Mobile Drawer -->
+    <div class="mobile-drawer" id="mobileDrawer" hidden>
+        <a href="#top" class="drawer-link">Главная</a>
+        <a href="#showcase" class="drawer-link">Интерфейс</a>
+        <a href="#features" class="drawer-link">Возможности</a>
+        <a href="#download" class="drawer-link">Скачать</a>
+        <a href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener" class="drawer-link">GitHub ↗</a>
+    </div>
+
     <main id="top">
-        <!-- HERO SECTION -->
-        <section class="hero container">
-            <div class="hero-emblem-wrap">
-                <div class="hero-emblem-ring">
-                    <img src="assets/dl-logo.png" alt="DL Emblem" class="hero-emblem" width="76" height="76" />
+        <!-- =================================================================
+             HERO — FULL-BLEED EDITORIAL REFERENCE COMPOSITION
+             ================================================================= -->
+        <section class="hero" id="heroSection">
+            <!-- Multi-layer Parallax Atmospheric Stage -->
+            <div class="hero-stage" aria-hidden="true">
+                <div class="hero-bg-photo" id="heroParallaxBg">
+                    <img src="assets/hero-voxel.jpg" alt="" />
+                </div>
+                <div class="hero-botanical-glow hero-glow-amber" id="heroGlowAmber"></div>
+                <div class="hero-botanical-glow hero-glow-emerald" id="heroGlowEmerald"></div>
+                <canvas class="ember-canvas" id="emberCanvas"></canvas>
+                <div class="hero-vignette"></div>
+                <div class="hero-grid-lines">
+                    <span></span><span></span><span></span><span></span>
                 </div>
             </div>
 
-            <div class="release-pill" id="releasePill">
-                <span class="pulse-dot"></span>
-                <span id="releasePillText">v4.0.2 · Windows · macOS · Linux</span>
-            </div>
+            <div class="hero-inner">
+                <!-- Asymmetric Right-Weighted Monumental Editorial Stack -->
+                <div class="hero-editorial">
+                    <div class="mask-line hero-eyebrow-wrap">
+                        <p class="hero-eyebrow mask-inner">
+                            <span class="live-dot"></span>
+                            <span id="releasePillText">CREATIVE EDITION · V4.0.2 · WIN · MAC · LINUX</span>
+                        </p>
+                    </div>
 
-            <h1 class="hero-title">
-                Minecraft<br />
-                <span class="hero-title-muted">без лишнего.</span>
-            </h1>
+                    <h1 class="hero-display">
+                        <span class="mask-line">
+                            <span class="mask-inner">ИСКУССТВО</span>
+                        </span>
+                        <span class="mask-line hero-display-row2">
+                            <span class="mask-inner hero-row2-flex">
+                                <span>ИГРЫ</span>
+                                <span class="hero-companion">
+                                    <em>Minecraft</em>
+                                    <small>16 OLED-ТЕМ · 3D-СКИНЫ<br />MODRINTH · .DLPACK</small>
+                                </span>
+                            </span>
+                        </span>
+                    </h1>
 
-            <p class="hero-sub">
-                Минималистичный лаунчер нового поколения на .NET 8 и Avalonia.
-                3D-персонаж на воксельном блоке, 16 OLED-тем, модпаки в один файл <code>.dlpack</code> и мгновенное автообновление.
-            </p>
+                    <div class="mask-line hero-lead-wrap">
+                        <p class="hero-lead mask-inner">
+                            Лаунчер нового поколения без визуального шума. Воксельная 3D-сцена,
+                            мгновенный старт на 7 загрузчиках, обмен модпаками в один файл и тихое автообновление.
+                        </p>
+                    </div>
+                </div>
 
-            <div class="hero-cta">
-                <a href="#download" class="btn-white btn-lg" id="heroPrimaryDownload">
-                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" />
-                    </svg>
-                    <span id="heroPrimaryLabel">Скачать для Windows</span>
-                    <span class="btn-meta" id="heroPrimaryMeta">.exe</span>
-                </a>
-                <a href="#download" class="btn-ghost btn-lg">Все платформы</a>
-                <a href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener" class="btn-ghost btn-lg">Исходный код ↗</a>
-            </div>
+                <!-- Bottom Bar: Left Studio Block + Direct CTA | Right Magnetic Amber Scroll Circle -->
+                <div class="hero-footer">
+                    <div class="hero-studio-block">
+                        <p class="studio-meta">
+                            <strong>DL LAUNCHER · MINECRAFT STUDIO</strong>
+                            <span>БЫСТРЫЙ · ЧИСТЫЙ · КРОССПЛАТФОРМЕННЫЙ</span>
+                        </p>
+                        <div class="hero-actions">
+                            <a href="https://github.com/dimaladno/DLLauncher/releases/latest/download/DL-Launcher-Setup.exe"
+                               class="btn-amber"
+                               id="heroPrimaryDownload"
+                               data-magnetic
+                               data-cursor="СКАЧАТЬ">
+                                <span class="btn-amber-bg"></span>
+                                <span class="btn-amber-content">
+                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" />
+                                    </svg>
+                                    <span id="heroPrimaryLabel">Скачать для Windows</span>
+                                    <span class="btn-size-chip" id="heroPrimaryMeta">.exe</span>
+                                </span>
+                            </a>
+                            <a href="#download" class="btn-editorial-link" data-magnetic>
+                                <span>Все платформы</span>
+                                <span class="arrow-slide">→</span>
+                            </a>
+                        </div>
+                    </div>
 
-            <!-- Quiet platform strip -->
-            <div class="hero-metrics">
-                <div class="metric"><strong>6</strong><span>загрузчиков</span></div>
-                <div class="metric-sep"></div>
-                <div class="metric"><strong>16</strong><span>OLED-тем</span></div>
-                <div class="metric-sep"></div>
-                <div class="metric"><strong>.dlpack</strong><span>шаринг сборок</span></div>
-                <div class="metric-sep"></div>
-                <div class="metric"><strong>3 ОС</strong><span>Win · Mac · Linux</span></div>
+                    <!-- Signature Warm Amber Circular Scroll Button -->
+                    <a href="#showcase"
+                       class="scroll-orb"
+                       id="scrollOrb"
+                       aria-label="Листать к галерее интерфейса"
+                       data-magnetic
+                       data-cursor="НИЖЕ">
+                        <span class="scroll-orb-pulse" aria-hidden="true"></span>
+                        <svg class="scroll-orb-arrow" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 5v14m0 0-5.5-5.5M12 19l5.5-5.5" />
+                        </svg>
+                    </a>
+                </div>
             </div>
         </section>
 
-        <!-- INTERACTIVE LIVE SHOWCASE -->
-        <section class="showcase container" id="showcase">
-            <div class="showcase-shell">
-                <div class="showcase-stage">
-                    <img src="assets/theme-midnight.jpg" alt="DL Launcher интерфейс" id="showcaseImg" class="showcase-img" />
-                    <button type="button" class="zoom-trigger" id="zoomBtn" aria-label="Открыть во весь экран" title="Увеличить">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
-                    </button>
+        <!-- ANIMATED EDITORIAL MARQUEE STRIP -->
+        <div class="marquee-band" aria-hidden="true">
+            <div class="marquee-track">
+                <span>16 OLED-ТЕМ</span><i>✦</i>
+                <span>3D-СКИНЫ НА ВОКСЕЛЬНОМ БЛОКЕ</span><i>✦</i>
+                <span>ШАРИНГ МОДПАКОВ .DLPACK</span><i>✦</i>
+                <span>7 ЗАГРУЗЧИКОВ ИЗ КОРОБКИ</span><i>✦</i>
+                <span>АВТООБНОВЛЕНИЕ В 1 КЛИК</span><i>✦</i>
+                <span>WINDOWS · MACOS · LINUX</span><i>✦</i>
+                <span>16 OLED-ТЕМ</span><i>✦</i>
+                <span>3D-СКИНЫ НА ВОКСЕЛЬНОМ БЛОКЕ</span><i>✦</i>
+                <span>ШАРИНГ МОДПАКОВ .DLPACK</span><i>✦</i>
+                <span>7 ЗАГРУЗЧИКОВ ИЗ КОРОБКИ</span><i>✦</i>
+                <span>АВТООБНОВЛЕНИЕ В 1 КЛИК</span><i>✦</i>
+                <span>WINDOWS · MACOS · LINUX</span><i>✦</i>
+            </div>
+        </div>
+        <!-- =================================================================
+             CHAPTER 01 — INTERACTIVE LAUNCHER THEATRE (DARK EDITORIAL STAGE)
+             ================================================================= -->
+        <section class="chapter chapter-dark showcase-section" id="showcase">
+            <div class="container">
+                <div class="chapter-header" data-reveal>
+                    <div class="chapter-index-col">
+                        <span class="chapter-num">01</span>
+                        <span class="chapter-kicker">ИНТЕРФЕЙС И АТМОСФЕРА</span>
+                    </div>
+                    <div class="chapter-title-col">
+                        <h2 class="editorial-h2">
+                            Один экран.<br />
+                            <em>Шестнадцать</em> настроений.
+                        </h2>
+                        <p class="editorial-sub">
+                            Никаких баннеров, рекламы и лишних панелей. Узкая иконочная панель 68px,
+                            живой 3D-персонаж и единый стеклянный док запуска — переключайте темы и экраны прямо здесь.
+                        </p>
+                    </div>
                 </div>
 
-                <div class="showcase-controls">
-                    <div class="control-group" role="tablist" aria-label="Темы оформления">
-                        <span class="control-label">Темы</span>
-                        <div class="pills" id="themePills">
-                            <button type="button" class="pill active" data-img="assets/theme-midnight.jpg" data-accent="#3B82F6" data-glow="rgba(59,130,246,0.22)"><i style="background:#3B82F6"></i>Obsidian Prism</button>
-                            <button type="button" class="pill" data-img="assets/theme-golden.jpg" data-accent="#F59E0B" data-glow="rgba(245,158,11,0.22)"><i style="background:#F59E0B"></i>Obsidian Gold</button>
-                            <button type="button" class="pill" data-img="assets/theme-cybernight.jpg" data-accent="#F43F5E" data-glow="rgba(244,63,94,0.22)"><i style="background:#F43F5E"></i>Cyber Crimson</button>
-                            <button type="button" class="pill" data-img="assets/theme-aurora.jpg" data-accent="#10B981" data-glow="rgba(16,185,129,0.22)"><i style="background:#10B981"></i>Borealis</button>
-                            <button type="button" class="pill" data-img="assets/theme-sakura.jpg" data-accent="#EC4899" data-glow="rgba(236,72,153,0.22)"><i style="background:#EC4899"></i>Sakura Noir</button>
-                            <button type="button" class="pill" data-img="assets/theme-forest.jpg" data-accent="#34D399" data-glow="rgba(52,211,153,0.22)"><i style="background:#34D399"></i>Emerald Void</button>
-                            <button type="button" class="pill" data-img="assets/theme-light.jpg" data-accent="#2563EB" data-glow="rgba(37,99,235,0.18)"><i style="background:#E2E8F0"></i>Alabaster</button>
+                <!-- Interactive Theme & Screen Controls -->
+                <div class="theatre-controls" data-reveal>
+                    <div class="control-group">
+                        <span class="control-label">ТЕМЫ</span>
+                        <div class="pill-bar" id="themePills">
+                            <button class="pill active" type="button" data-img="assets/theme-midnight.jpg" data-title="Obsidian Prism" data-desc="Глубокий матовый обсидиан в палитре 3D-логотипа DL с 3D-воксельным блоком под персонажем" data-glow="rgba(96, 165, 250, 0.24)" data-accent="#60A5FA">
+                                <i class="dot" style="--c:#60A5FA"></i>Obsidian Prism
+                            </button>
+                            <button class="pill" type="button" data-img="assets/theme-aurora.jpg" data-title="Borealis" data-desc="Полярная бирюза, северное сияние и глубокий ночной контраст" data-glow="rgba(45, 212, 191, 0.24)" data-accent="#2DD4BF">
+                                <i class="dot" style="--c:#2DD4BF"></i>Borealis
+                            </button>
+                            <button class="pill" type="button" data-img="assets/theme-golden.jpg" data-title="Obsidian Gold" data-desc="Тёплый янтарь и медное золото на тёмном обсидиане — палитра этой страницы" data-glow="rgba(223, 146, 69, 0.28)" data-accent="#DF9245">
+                                <i class="dot" style="--c:#DF9245"></i>Obsidian Gold
+                            </button>
+                            <button class="pill" type="button" data-img="assets/theme-light.jpg" data-title="Alabaster Studio" data-desc="Чистый дневной алебастр и светлый мраморный воксельный блок" data-glow="rgba(148, 163, 184, 0.22)" data-accent="#E2E8F0">
+                                <i class="dot" style="--c:#E2E8F0"></i>Alabaster
+                            </button>
+                            <button class="pill" type="button" data-img="assets/theme-cybernight.jpg" data-title="Cyber Crimson" data-desc="Карбоновый чёрный и неоновый рубин для ночных сессий" data-glow="rgba(244, 63, 94, 0.24)" data-accent="#F43F5E">
+                                <i class="dot" style="--c:#F43F5E"></i>Cyber Crimson
+                            </button>
+                            <button class="pill" type="button" data-img="assets/theme-sakura.jpg" data-title="Sakura Noir" data-desc="Вечерняя сакура, мягкое боке и пастельный розовый неон" data-glow="rgba(236, 72, 153, 0.24)" data-accent="#EC4899">
+                                <i class="dot" style="--c:#EC4899"></i>Sakura Noir
+                            </button>
+                            <button class="pill" type="button" data-img="assets/theme-forest.jpg" data-title="Emerald Void" data-desc="Тёмная хвоя, лесные светлячки и изумрудное свечение" data-glow="rgba(16, 185, 129, 0.24)" data-accent="#10B981">
+                                <i class="dot" style="--c:#10B981"></i>Emerald Void
+                            </button>
                         </div>
                     </div>
 
-                    <div class="control-group" role="tablist" aria-label="Экраны лаунчера">
-                        <span class="control-label">Экраны</span>
-                        <div class="pills" id="screenPills">
-                            <button type="button" class="pill" data-img="assets/feature-skins.jpg" data-accent="#22D3EE" data-glow="rgba(34,211,238,0.22)">Гардероб 3D</button>
-                            <button type="button" class="pill" data-img="assets/feature-mods.jpg" data-accent="#3B82F6" data-glow="rgba(59,130,246,0.22)">Моды и .dlpack</button>
-                            <button type="button" class="pill" data-img="assets/feature-accounts.jpg" data-accent="#A78BFA" data-glow="rgba(167,139,250,0.22)">Аккаунты</button>
-                            <button type="button" class="pill" data-img="assets/feature-auto-update.jpg" data-accent="#34D399" data-glow="rgba(52,211,153,0.22)">Автообновление</button>
-                            <button type="button" class="pill" data-img="assets/feature-theme-studio.jpg" data-accent="#38BDF8" data-glow="rgba(56,189,248,0.22)">Настройки</button>
+                    <div class="control-group">
+                        <span class="control-label">ЭКРАНЫ</span>
+                        <div class="pill-bar" id="screenPills">
+                            <button class="pill" type="button" data-img="assets/feature-mods.jpg" data-title="Хаб модов и сборок" data-desc="Modrinth и CurseForge в одном окне, FPS Boost в 1 клик и экспорт/импорт .dlpack" data-glow="rgba(52, 211, 153, 0.22)" data-accent="#34D399">Моды и сборки</button>
+                            <button class="pill" type="button" data-img="assets/feature-skins.jpg" data-title="3D-Гардероб скинов" data-desc="Вращение 360°, автоопределение Slim / Classic, загрузка по нику и Drag &amp; Drop .png" data-glow="rgba(223, 146, 69, 0.24)" data-accent="#DF9245">3D-Скины</button>
+                            <button class="pill" type="button" data-img="assets/feature-accounts.jpg" data-title="Аккаунты" data-desc="Offline с автогенерацией DL_XXXXXXXXX, Microsoft OAuth, Ely.by и кастомный Authlib" data-glow="rgba(96, 165, 250, 0.22)" data-accent="#60A5FA">Аккаунты</button>
+                            <button class="pill" type="button" data-img="assets/feature-auto-update.jpg" data-title="Автообновление" data-desc="Проверка GitHub Releases с SHA-256 верификацией и бесшовной подменой бинарника" data-glow="rgba(52, 211, 153, 0.24)" data-accent="#34D399">Автообновление</button>
+                            <button class="pill" type="button" data-img="assets/feature-windows-setup.jpg" data-title="Windows Setup" data-desc="Минималистичный установщик с 6 живыми темами и чистой папкой из 3 элементов" data-glow="rgba(223, 146, 69, 0.24)" data-accent="#DF9245">Установщик</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3D Tilt Interactive Stage with Shutter Wipe Transition -->
+                <div class="theatre-stage-wrap" data-reveal>
+                    <div class="theatre-ambient" id="theatreAmbient" aria-hidden="true"></div>
+                    <div class="theatre-frame" id="theatreFrame" data-cursor="УВЕЛИЧИТЬ">
+                        <div class="theatre-topbar">
+                            <div class="theatre-dots"><span></span><span></span><span></span></div>
+                            <div class="theatre-caption-bar">
+                                <strong id="showcaseTitle">Obsidian Prism</strong>
+                                <span id="showcaseDesc">Глубокий матовый обсидиан в палитре 3D-логотипа DL с 3D-воксельным блоком под персонажем</span>
+                            </div>
+                            <button class="theatre-zoom-btn" id="zoomBtn" type="button" aria-label="Открыть во весь экран">
+                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="theatre-viewport">
+                            <img id="showcaseImg" src="assets/theme-midnight.jpg" alt="Интерфейс DL Launcher" loading="eager" />
+                            <div class="theatre-curtain" id="theatreCurtain" aria-hidden="true"></div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
-        <!-- NUMBERED ARCHITECTURAL BENTO GRID (01..06) -->
-        <section class="section container" id="features">
-            <div class="section-head">
-                <div>
-                    <span class="section-index">01 / ВОЗМОЖНОСТИ</span>
-                    <h2 class="section-title">Создан для скорости.<br /><span class="muted">Ничего лишнего.</span></h2>
+
+        <!-- =================================================================
+             CHAPTER 02 — SIGNATURE WARM STONE EDITORIAL SPREAD (FEATURES)
+             ================================================================= -->
+        <section class="chapter chapter-stone features-section" id="features">
+            <div class="container">
+                <div class="chapter-header" data-reveal>
+                    <div class="chapter-index-col">
+                        <span class="chapter-num">02</span>
+                        <span class="chapter-kicker">АРХИТЕКТУРА И ВОЗМОЖНОСТИ</span>
+                    </div>
+                    <div class="chapter-title-col">
+                        <h2 class="editorial-h2">
+                            Инженерная точность<br />
+                            в <em>тихой</em> оболочке.
+                        </h2>
+                        <p class="editorial-sub">
+                            Написан на чистом C# (.NET 8) и Avalonia UI. Запускается за доли секунды,
+                            экономит память и сохраняет порядок на диске.
+                        </p>
+                    </div>
                 </div>
-                <p class="section-desc">
-                    Чистая архитектура: в папке установки только <code>DLLauncher.exe</code>, <code>data/</code> и <code>game/</code> — никаких разбросанных файлов и лагов.
-                </p>
-            </div>
 
-            <div class="bento-grid">
-                <article class="bento-card">
-                    <span class="card-num">01</span>
-                    <h3>6 загрузчиков и авто-Java</h3>
-                    <p>Vanilla, Fabric, Forge, NeoForge, OptiFine и Quilt в одном меню. Лаунчер сам подбирает Java 8 / 17 / 21 / 25 под выбранную версию Minecraft.</p>
-                    <div class="card-tags"><span>Fabric</span><span>NeoForge</span><span>Forge</span><span>OptiFine</span></div>
-                </article>
+                <!-- Animated Editorial Counters -->
+                <div class="metrics-ribbon" data-reveal>
+                    <div class="metric-item">
+                        <span class="metric-value" data-count="16">0</span>
+                        <span class="metric-label">ВСТРОЕННЫХ OLED-ТЕМ + JSON-РЕДАКТОР</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-value" data-count="7">0</span>
+                        <span class="metric-label">ЗАГРУЗЧИКОВ ИЗ КОРОБКИ</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-value" data-count="3">0</span>
+                        <span class="metric-label">ПЛАТФОРМЫ · WIN · MAC · LINUX</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-value" data-count="42">0</span>
+                        <span class="metric-label">АВТОТЕСТА В КАЖДОМ РЕЛИЗЕ</span>
+                    </div>
+                </div>
 
-                <article class="bento-card">
-                    <span class="card-num">02</span>
-                    <h3>3D-персонаж на воксельном блоке</h3>
-                    <p>Живой 60 FPS 3D-гардероб с вращением на 360°, анимацией плаща и ходьбы, поддержкой Ely.by, Mojang и перетаскиванием PNG 64×64.</p>
-                    <div class="card-tags"><span>60 FPS</span><span>Ely.by</span><span>PNG Drag &amp; Drop</span></div>
-                </article>
+                <!-- 01..06 Editorial Bento Architecture -->
+                <div class="editorial-grid">
+                    <article class="ed-card ed-card-wide" data-reveal>
+                        <div class="ed-card-top">
+                            <span class="ed-num">01</span>
+                            <span class="ed-tag">3D ENGINE</span>
+                        </div>
+                        <h3>3D-скины на вращающемся воксельном блоке</h3>
+                        <p>
+                            Собственный 3D-рендер персонажа с автоопределением Slim / Classic, анимацией ходьбы,
+                            плащами, импортом по нику (Mojang / Ely.by) и перетаскиванием <code>.png</code> прямо в окно.
+                        </p>
+                        <div class="ed-thumb" data-lightbox="assets/feature-skins.jpg" data-cursor="ОТКРЫТЬ">
+                            <img src="assets/feature-skins.jpg" alt="3D-гардероб скинов" loading="lazy" />
+                        </div>
+                    </article>
 
-                <article class="bento-card bento-card-light">
-                    <span class="card-num">03</span>
-                    <h3>Модпаки в один файл .dlpack</h3>
-                    <p>Экспортируй профиль, загрузчик и все моды в один компактный файл <code>.dlpack</code> и отправь друзьям. Открывается двойным кликом, также поддерживает <code>.mrpack</code>, Modrinth и CurseForge.</p>
-                    <div class="card-tags"><span>.dlpack</span><span>.mrpack</span><span>Modrinth</span><span>FPS Boost</span></div>
-                </article>
+                    <article class="ed-card" data-reveal>
+                        <div class="ed-card-top">
+                            <span class="ed-num">02</span>
+                            <span class="ed-tag">THEME STUDIO</span>
+                        </div>
+                        <h3>16 тем и Live-редактор</h3>
+                        <p>
+                            Переключайте палитры мгновенно или соберите свою JSON-тему в реальном времени с экспортом в <code>.dltheme.json</code>.
+                        </p>
+                        <div class="ed-thumb ed-thumb-sm" data-lightbox="assets/feature-theme-studio.jpg" data-cursor="ОТКРЫТЬ">
+                            <img src="assets/feature-theme-studio.jpg" alt="Студия тем" loading="lazy" />
+                        </div>
+                    </article>
 
-                <article class="bento-card">
-                    <span class="card-num">04</span>
-                    <h3>16 OLED-тем и редактор</h3>
-                    <p>От Obsidian Prism и Obsidian Gold до Cyber Crimson, Sakura Noir и светлой Alabaster Studio. Создавай свои темы и делись через <code>.dltheme.json</code>.</p>
-                    <div class="card-tags"><span>16 тем</span><span>Редактор</span><span>.dltheme.json</span></div>
-                </article>
+                    <!-- Inverted Dark Obsidian Focal Card (Signature Contrast Accent) -->
+                    <article class="ed-card ed-card-obsidian" data-reveal>
+                        <div class="ed-card-top">
+                            <span class="ed-num">03</span>
+                            <span class="ed-tag ed-tag-amber">.DLPACK</span>
+                        </div>
+                        <h3>Модпак другу — одним файлом</h3>
+                        <p>
+                            Упакуйте профиль, моды, шейдеры, ресурспаки и конфиги в единый файл <code>.dlpack</code> с контрольной суммой SHA-256.
+                            У друга сборка ставится <strong>двойным кликом</strong> или перетаскиванием в окно — с защитой от ZipSlip.
+                        </p>
+                        <div class="ed-pill-row">
+                            <span>.dlpack</span>
+                            <span>.mrpack</span>
+                            <span>SHA-256</span>
+                            <span>1 клик</span>
+                        </div>
+                    </article>
 
-                <article class="bento-card">
-                    <span class="card-num">05</span>
-                    <h3>Автообновление с GitHub</h3>
-                    <p>При выходе нового релиза у всех игроков автоматически всплывает окно обновления с чейнджлогом, SHA-256 проверкой и установкой в 1 клик.</p>
-                    <div class="card-tags"><span>GitHub API</span><span>SHA-256</span><span>1-Click Swap</span></div>
-                </article>
+                    <article class="ed-card" data-reveal>
+                        <div class="ed-card-top">
+                            <span class="ed-num">04</span>
+                            <span class="ed-tag">MODRINTH + CF</span>
+                        </div>
+                        <h3>Единый хаб контента и FPS Boost</h3>
+                        <p>
+                            Моды, шейдеры, ресурспаки и датапаки с автоподбором под вашу версию и загрузчик — плюс оптимизация Sodium + Lithium в 1 клик.
+                        </p>
+                        <div class="ed-thumb ed-thumb-sm" data-lightbox="assets/feature-mods.jpg" data-cursor="ОТКРЫТЬ">
+                            <img src="assets/feature-mods.jpg" alt="Хаб модов" loading="lazy" />
+                        </div>
+                    </article>
 
-                <article class="bento-card">
-                    <span class="card-num">06</span>
-                    <h3>Все аккаунты и свой сервер</h3>
-                    <p>Microsoft OAuth, Ely.by, Authlib и уникальные офлайн-профили <code>DL_XXXXXXXXX</code> с локальным шифрованием. Плюс встроенный запуск сервера Paper / Fabric.</p>
-                    <div class="card-tags"><span>Microsoft</span><span>Ely.by</span><span>Offline DL_</span><span>Server</span></div>
-                </article>
+                    <article class="ed-card" data-reveal>
+                        <div class="ed-card-top">
+                            <span class="ed-num">05</span>
+                            <span class="ed-tag">AUTO-UPDATE</span>
+                        </div>
+                        <h3>Обновление в 1 клик</h3>
+                        <p>
+                            Лаунчер сам проверяет GitHub Releases (с резервным каналом без API-лимитов), проверяет SHA-256 и бесшовно обновляется сам.
+                        </p>
+                        <div class="ed-thumb ed-thumb-sm" data-lightbox="assets/feature-auto-update.jpg" data-cursor="ОТКРЫТЬ">
+                            <img src="assets/feature-auto-update.jpg" alt="Автообновление" loading="lazy" />
+                        </div>
+                    </article>
+
+                    <article class="ed-card ed-card-wide" data-reveal>
+                        <div class="ed-card-top">
+                            <span class="ed-num">06</span>
+                            <span class="ed-tag">ZERO CLUTTER</span>
+                        </div>
+                        <h3>Чистая установка всего из 3 элементов</h3>
+                        <p>
+                            Никакой свалки из сотни DLL. В папке лежат только <code>DLLauncher.exe</code>, <code>data/</code> и <code>game/</code>.
+                            При каждом обновлении ваши миры, моды и аккаунты остаются нетронутыми.
+                        </p>
+                        <div class="ed-tree">
+                            <span>📁 C:\Games\DLLauncher</span>
+                            <div class="ed-tree-children">
+                                <span>⚡ DLLauncher.exe</span>
+                                <span>🗂️ data/ <i>конфиг, темы, Java</i></span>
+                                <span>🎮 game/ <i>миры, моды, скины</i></span>
+                            </div>
+                        </div>
+                    </article>
+                </div>
             </div>
         </section>
 
-        <!-- AUTO-UPDATE & FEATURE GALLERY -->
-        <section class="section container" id="updates">
-            <div class="section-head">
-                <div>
-                    <span class="section-index">02 / АВТООБНОВЛЕНИЕ И МОДЫ</span>
-                    <h2 class="section-title">Обновляется сам.<br /><span class="muted">У всех сразу.</span></h2>
-                </div>
-                <p class="section-desc">
-                    Лаунчер проверяет GitHub Releases API при запуске и в фоне. На Windows и Linux AppImage обновление скачивается, проверяется по SHA-256 и перезапускается само.
-                </p>
-            </div>
-
-            <div class="split-gallery">
-                <figure class="gallery-card" data-lightbox="assets/feature-auto-update.jpg">
-                    <img src="assets/feature-auto-update.jpg" alt="Окно автообновления DL Launcher" loading="lazy" />
-                    <figcaption>
-                        <strong>Автообновление через GitHub Releases API</strong>
-                        <span>Всплывающее окно с описанием релиза, прогрессом загрузки и авто-перезапуском</span>
-                    </figcaption>
-                </figure>
-
-                <figure class="gallery-card" data-lightbox="assets/feature-mods.jpg">
-                    <img src="assets/feature-mods.jpg" alt="Каталог модов и экспорт .dlpack" loading="lazy" />
-                    <figcaption>
-                        <strong>Каталог Modrinth / CurseForge и экспорт .dlpack</strong>
-                        <span>Моды, шейдеры, текстурпаки, FPS Boost и обмен сборками в один файл</span>
-                    </figcaption>
-                </figure>
-            </div>
-        </section>
-
-        <!-- CROSS-PLATFORM DOWNLOAD MATRIX -->
-        <section class="section container" id="download">
-            <div class="section-head">
-                <div>
-                    <span class="section-index">03 / СКАЧАТЬ</span>
-                    <h2 class="section-title">Готовые сборки<br /><span class="muted">для каждой системы.</span></h2>
-                </div>
-                <div class="live-release-meta" id="liveReleaseMeta">
-                    <span class="mono" id="releaseVersionLabel">v4.0.0</span>
-                    <span class="dot-sep">·</span>
-                    <span id="releaseDateLabel">Актуальный релиз</span>
-                </div>
-            </div>
-
-            <div class="download-grid">
-                <!-- WINDOWS -->
-                <div class="dl-card" data-os="windows">
-                    <div class="dl-card-top">
-                        <div class="os-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 5.55 10.35 4.5v7.05H3V5.55Zm8.35-1.2L21 3v8.55h-9.65V4.35ZM3 12.45h7.35V19.5L3 18.45v-6Zm8.35 0H21V21l-9.65-1.35v-7.2Z"/></svg>
-                        </div>
-                        <div>
-                            <h3>Windows</h3>
-                            <span class="dl-arch">Windows 10 / 11 · x64</span>
-                        </div>
-                        <span class="rec-badge" id="badgeWindows" hidden>Ваша ОС</span>
+        <!-- =================================================================
+             CHAPTER 03 — CROSS-PLATFORM DOWNLOAD VAULT (DARK OBSIDIAN)
+             ================================================================= -->
+        <section class="chapter chapter-dark download-section" id="download">
+            <div class="container">
+                <div class="chapter-header" data-reveal>
+                    <div class="chapter-index-col">
+                        <span class="chapter-num">03</span>
+                        <span class="chapter-kicker">ЗАГРУЗКА · GITHUB RELEASES</span>
                     </div>
-                    <p class="dl-desc">Фирменный установщик с чистой папкой из 3 элементов или портативный одиночный <code>.exe</code>.</p>
-                    <div class="dl-actions">
-                        <a href="https://github.com/dimaladno/DLLauncher/releases/latest" class="btn-white btn-full" id="dlWinSetup">
-                            <span>DL-Launcher-Setup.exe</span>
-                            <span class="asset-size" id="sizeWinSetup">Установщик</span>
-                        </a>
-                        <a href="https://github.com/dimaladno/DLLauncher/releases/latest" class="btn-ghost btn-full" id="dlWinPortable">
-                            <span>DLLauncher-win-x64.exe</span>
-                            <span class="asset-size" id="sizeWinPortable">Portable</span>
-                        </a>
+                    <div class="chapter-title-col">
+                        <h2 class="editorial-h2">
+                            Выберите вашу <em>платформу</em>.
+                        </h2>
+                        <p class="editorial-sub">
+                            Все сборки компилируются автоматически в GitHub Actions и подписываются контрольными суммами SHA-256.
+                            <span class="release-inline-meta">
+                                Релиз <strong id="releaseVersionLabel">v4.0.2</strong> · <span id="releaseDateLabel">Актуальная сборка</span>
+                            </span>
+                        </p>
                     </div>
                 </div>
 
-                <!-- MACOS -->
-                <div class="dl-card" data-os="macos">
-                    <div class="dl-card-top">
-                        <div class="os-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83ZM15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.09-.52 2.72-1.3Z"/></svg>
+                <!-- 3-Column Platform Vault -->
+                <div class="vault-grid">
+                    <!-- WINDOWS -->
+                    <article class="vault-card" data-os="windows" data-reveal>
+                        <div class="vault-card-head">
+                            <div class="os-badge-row">
+                                <svg class="os-svg" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+                                    <path d="M3 5.5 10.5 4.4v7H3v-5.9Zm8.5-1.2L21 3v8.4h-9.5V4.3ZM3 12.6h7.5v7L3 18.5v-5.9Zm8.5 0H21V21l-9.5-1.3v-7.1Z" />
+                                </svg>
+                                <div>
+                                    <h3>Windows</h3>
+                                    <span>Windows 10 / 11 · x64</span>
+                                </div>
+                            </div>
+                            <span class="rec-pill" id="badgeWindows" hidden>Ваша ОС</span>
                         </div>
-                        <div>
-                            <h3>macOS</h3>
-                            <span class="dl-arch">macOS 12+ · .app / .dmg</span>
+
+                        <div class="vault-actions">
+                            <a id="dlWinSetup"
+                               href="https://github.com/dimaladno/DLLauncher/releases/latest/download/DL-Launcher-Setup.exe"
+                               class="btn-vault-primary"
+                               data-magnetic>
+                                <span>DL-Launcher-Setup.exe</span>
+                                <small id="sizeWinSetup">Установщик</small>
+                            </a>
+                            <a id="dlWinPortable"
+                               href="https://github.com/dimaladno/DLLauncher/releases/latest/download/DLLauncher-win-x64.exe"
+                               class="btn-vault-secondary">
+                                <span>DLLauncher-win-x64.exe</span>
+                                <small id="sizeWinPortable">Portable</small>
+                            </a>
                         </div>
-                        <span class="rec-badge" id="badgeMac" hidden>Ваша ОС</span>
-                    </div>
-                    <p class="dl-desc">Готовый образ <code>.dmg</code> с приложением <code>DL Launcher.app</code> для Apple Silicon и Intel.</p>
-                    <div class="dl-actions">
-                        <a href="https://github.com/dimaladno/DLLauncher/releases/latest" class="btn-white btn-full" id="dlMacArm">
-                            <span>Apple Silicon (M1–M4)</span>
-                            <span class="asset-size" id="sizeMacArm">.dmg</span>
-                        </a>
-                        <a href="https://github.com/dimaladno/DLLauncher/releases/latest" class="btn-ghost btn-full" id="dlMacX64">
-                            <span>Intel (x64)</span>
-                            <span class="asset-size" id="sizeMacX64">.dmg</span>
-                        </a>
-                    </div>
+
+                        <p class="vault-note">
+                            Обсидиановый установщик в 1 клик с живым выбором темы, регистрацией <code>.dlpack</code> и ярлыками.
+                        </p>
+                    </article>
+
+                    <!-- MACOS -->
+                    <article class="vault-card" data-os="macos" data-reveal>
+                        <div class="vault-card-head">
+                            <div class="os-badge-row">
+                                <svg class="os-svg" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+                                    <path d="M16.5 12.8c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3.1-1.7-1.3-.1-2.6.8-3.2.8-.7 0-1.7-.8-2.8-.7-1.4 0-2.8.8-3.5 2.1-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.6 2.2 2.7 2.1 1.1 0 1.5-.7 2.8-.7 1.3 0 1.7.7 2.8.7 1.2 0 1.9-1 2.6-2.1.8-1.2 1.2-2.4 1.2-2.4-.1 0-2.4-.9-2.4-3.4ZM14.4 6.4c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.5.6-1 1.6-.9 2.6 1 .1 2-.5 2.6-1.2Z" />
+                                </svg>
+                                <div>
+                                    <h3>macOS</h3>
+                                    <span>macOS 12+ · Apple Silicon &amp; Intel</span>
+                                </div>
+                            </div>
+                            <span class="rec-pill" id="badgeMac" hidden>Ваша ОС</span>
+                        </div>
+
+                        <div class="vault-actions">
+                            <a id="dlMacArm"
+                               href="https://github.com/dimaladno/DLLauncher/releases/latest/download/DL-Launcher-macOS-arm64.dmg"
+                               class="btn-vault-primary"
+                               data-magnetic>
+                                <span>Apple Silicon (M1–M4)</span>
+                                <small id="sizeMacArm">.dmg</small>
+                            </a>
+                            <a id="dlMacX64"
+                               href="https://github.com/dimaladno/DLLauncher/releases/latest/download/DL-Launcher-macOS-x64.dmg"
+                               class="btn-vault-secondary">
+                                <span>Intel (x64)</span>
+                                <small id="sizeMacX64">.dmg</small>
+                            </a>
+                        </div>
+
+                        <p class="vault-note">
+                            Готовый образ <code>.dmg</code> с приложением <code>DL Launcher.app</code> — просто перетащите в Applications.
+                        </p>
+                    </article>
+
+                    <!-- LINUX -->
+                    <article class="vault-card" data-os="linux" data-reveal>
+                        <div class="vault-card-head">
+                            <div class="os-badge-row">
+                                <svg class="os-svg" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+                                    <path d="M12 2a4.5 4.5 0 0 0-4.5 4.5v2.2c-1.5 1.4-2.5 3.6-2.5 6 0 2.5 1.1 4.4 2.8 5.2.6.8 1.5 1.1 2.4 1.1h3.6c.9 0 1.8-.3 2.4-1.1 1.7-.8 2.8-2.7 2.8-5.2 0-2.4-1-4.6-2.5-6V6.5A4.5 4.5 0 0 0 12 2Zm-1.6 4.7a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6Zm3.2 0a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6ZM12 9.2c.8 0 1.7.4 1.7.9 0 .4-.8.9-1.7.9s-1.7-.5-1.7-.9c0-.5.9-.9 1.7-.9Zm0 3.3c2.2 0 3.7 1.9 3.7 4.4 0 1.6-.9 2.6-2.1 2.8h-3.2c-1.2-.2-2.1-1.2-2.1-2.8 0-2.5 1.5-4.4 3.7-4.4Z" />
+                                </svg>
+                                <div>
+                                    <h3>Linux</h3>
+                                    <span>Ubuntu · Debian · Arch · Fedora</span>
+                                </div>
+                            </div>
+                            <span class="rec-pill" id="badgeLinux" hidden>Ваша ОС</span>
+                        </div>
+
+                        <div class="vault-actions">
+                            <a id="dlLinuxAppImage"
+                               href="https://github.com/dimaladno/DLLauncher/releases/latest/download/DL-Launcher-x86_64.AppImage"
+                               class="btn-vault-primary"
+                               data-magnetic>
+                                <span>DL-Launcher.AppImage</span>
+                                <small id="sizeLinuxAppImage">.AppImage</small>
+                            </a>
+                            <div class="vault-split-row">
+                                <a id="dlLinuxDeb" href="https://github.com/dimaladno/DLLauncher/releases/latest" class="btn-vault-secondary btn-compact">.deb пакет</a>
+                                <a id="dlLinuxRpm" href="https://github.com/dimaladno/DLLauncher/releases/latest" class="btn-vault-secondary btn-compact">.rpm пакет</a>
+                            </div>
+                        </div>
+
+                        <button class="copy-cmd-btn" id="copyLinuxCmd" type="button" data-cmd="curl -fsSL -o DL-Launcher.AppImage https://github.com/dimaladno/DLLauncher/releases/latest/download/DL-Launcher-x86_64.AppImage && chmod +x DL-Launcher.AppImage && ./DL-Launcher.AppImage">
+                            <span>Скопировать команду для терминала</span>
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                            </svg>
+                        </button>
+                    </article>
                 </div>
 
-                <!-- LINUX -->
-                <div class="dl-card" data-os="linux">
-                    <div class="dl-card-top">
-                        <div class="os-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2a5 5 0 0 0-5 5v2.3c-1.5 1.7-2.5 4-2.5 6.4 0 1.3.4 2.5 1.1 3.4-.4.3-.6.8-.6 1.4 0 .8.7 1.5 1.5 1.5h3.2c.5 0 .9-.3 1.1-.7.4.1.8.2 1.2.2s.8-.1 1.2-.2c.2.4.6.7 1.1.7h3.2c.8 0 1.5-.7 1.5-1.5 0-.6-.2-1.1-.6-1.4.7-.9 1.1-2.1 1.1-3.4 0-2.4-1-4.7-2.5-6.4V7a5 5 0 0 0-5-5Zm-1.7 5.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm3.4 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2ZM12 10.2c1.2 0 2 .6 2 1.1s-.8.9-2 .9-2-.4-2-.9.8-1.1 2-1.1Z"/></svg>
+                <!-- Live Release Notes & Integrity Strip -->
+                <div class="release-vault-bar" id="updates" data-reveal>
+                    <div class="rv-top">
+                        <div class="rv-status">
+                            <span class="live-dot"></span>
+                            <strong id="releaseStripTitle">Актуальный релиз v4.0.2 · автообновление встроено в лаунчер</strong>
                         </div>
-                        <div>
-                            <h3>Linux</h3>
-                            <span class="dl-arch">x86_64 · AppImage / DEB / RPM</span>
-                        </div>
-                        <span class="rec-badge" id="badgeLinux" hidden>Ваша ОС</span>
-                    </div>
-                    <p class="dl-desc">Портативный <code>.AppImage</code> с автообновлением, плюс системные пакеты для Ubuntu/Debian и Fedora.</p>
-                    <div class="dl-actions">
-                        <a href="https://github.com/dimaladno/DLLauncher/releases/latest" class="btn-white btn-full" id="dlLinuxAppImage">
-                            <span>Universal .AppImage</span>
-                            <span class="asset-size" id="sizeLinuxAppImage">.AppImage</span>
-                        </a>
-                        <div class="dl-subrow">
-                            <a href="https://github.com/dimaladno/DLLauncher/releases/latest" class="btn-ghost btn-half" id="dlLinuxDeb">.deb</a>
-                            <a href="https://github.com/dimaladno/DLLauncher/releases/latest" class="btn-ghost btn-half" id="dlLinuxRpm">.rpm</a>
+                        <div class="rv-links">
+                            <a id="shaLink" href="https://github.com/dimaladno/DLLauncher/releases/latest/download/SHA256SUMS.txt" target="_blank" rel="noopener">SHA256SUMS.txt ↗</a>
+                            <a href="https://github.com/dimaladno/DLLauncher/releases" target="_blank" rel="noopener">Все релизы GitHub ↗</a>
                         </div>
                     </div>
+                    <pre class="release-notes-box" id="releaseNotesBox" hidden></pre>
                 </div>
-            </div>
-
-            <!-- Live Release Notes & SHA256 Strip -->
-            <div class="release-strip">
-                <div class="release-strip-head">
-                    <div class="release-strip-info">
-                        <span class="pulse-dot"></span>
-                        <span id="releaseStripTitle">Последний релиз загружается с GitHub Releases…</span>
-                    </div>
-                    <div class="release-strip-links">
-                        <a href="https://github.com/dimaladno/DLLauncher/releases/latest" target="_blank" rel="noopener" id="shaLink" class="mono-link">SHA256SUMS.txt</a>
-                        <a href="https://github.com/dimaladno/DLLauncher/releases" target="_blank" rel="noopener" class="mono-link">Все релизы ↗</a>
-                    </div>
-                </div>
-                <pre class="release-notes" id="releaseNotesBox" hidden></pre>
             </div>
         </section>
     </main>
 
-    <!-- Minimal Footer -->
-    <footer class="footer container">
-        <div class="footer-left">
-            <img src="assets/dl-logo.png" alt="DL" width="24" height="24" />
-            <span>DL Launcher</span>
-            <span class="muted">· by dimaladno · MIT License</span>
-        </div>
-        <div class="footer-links">
-            <a href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener">GitHub</a>
-            <a href="https://github.com/dimaladno/DLLauncher/releases" target="_blank" rel="noopener">Релизы</a>
-            <a href="https://github.com/dimaladno/DLLauncher/issues" target="_blank" rel="noopener">Баг-трекер</a>
+    <!-- =================================================================
+         EDITORIAL FOOTER
+         ================================================================= -->
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div class="footer-brand">
+                <img src="assets/dl-logo.png" alt="DL Launcher" width="32" height="32" />
+                <div>
+                    <strong class="footer-wordmark"><em>D</em>L Launcher</strong>
+                    <span>Open Source · C# (.NET 8) + Avalonia UI · by dimaladno</span>
+                </div>
+            </div>
+
+            <div class="footer-links">
+                <a href="#showcase">Интерфейс</a>
+                <a href="#features">Возможности</a>
+                <a href="#download">Скачать</a>
+                <a href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener">GitHub</a>
+                <a href="https://github.com/dimaladno/DLLauncher/releases" target="_blank" rel="noopener">Releases</a>
+            </div>
+
+            <a href="#top" class="back-top-orb" aria-label="Наверх" data-magnetic>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 19V5m0 0-5.5 5.5M12 5l5.5 5.5" />
+                </svg>
+            </a>
         </div>
     </footer>
 
     <!-- Fullscreen Lightbox -->
-    <div class="lightbox" id="lightbox" hidden>
-        <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Закрыть">&times;</button>
-        <img src="" alt="Просмотр скриншота" id="lightboxImg" />
+    <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Просмотр изображения">
+        <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Закрыть">✕</button>
+        <img id="lightboxImg" src="" alt="Просмотр DL Launcher" />
     </div>
+
+    <!-- Floating Toast -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="app.js"></script>
 </body>
