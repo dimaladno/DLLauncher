@@ -8,6 +8,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -31,7 +32,10 @@ public sealed class UpdateService : IDisposable
 {
     public const string RepoOwner = "dimaladno";
     public const string RepoName = "DLLauncher";
+    public const string RepoUrl = $"https://github.com/{RepoOwner}/{RepoName}";
+    public const string WebsiteUrl = $"https://{RepoOwner}.github.io/{RepoName}/";
     public const string LatestReleaseApiUrl = $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases/latest";
+    public const string LatestReleaseRedirectUrl = $"https://github.com/{RepoOwner}/{RepoName}/releases/latest";
     public const string ReleasesPageUrl = $"https://github.com/{RepoOwner}/{RepoName}/releases";
 
     private readonly HttpClient _http;
@@ -41,7 +45,7 @@ public sealed class UpdateService : IDisposable
         get
         {
             var v = Assembly.GetExecutingAssembly().GetName().Version;
-            return v is null ? new Version(4, 0, 1) : new Version(v.Major, v.Minor, Math.Max(0, v.Build));
+            return v is null ? new Version(4, 0, 2) : new Version(v.Major, v.Minor, Math.Max(0, v.Build));
         }
     }
 
@@ -123,6 +127,7 @@ public sealed class UpdateService : IDisposable
     public async Task<UpdateCheckResult> CheckForUpdatesAsync(CancellationToken ct = default)
     {
         var cur = CurrentVersion;
+        string? apiFailureReason = null;
         try
         {
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -135,19 +140,113 @@ public sealed class UpdateService : IDisposable
                     ReleasesPageUrl, null, null, null, 0);
             }
 
-            resp.EnsureSuccessStatusCode();
-            var json = await resp.Content.ReadAsStringAsync(timeoutCts.Token);
-            var release = JsonSerializer.Deserialize<GitHubReleaseDto>(json);
-            if (release is null || string.IsNullOrWhiteSpace(release.TagName))
+            if (resp.IsSuccessStatusCode)
             {
-                return new UpdateCheckResult(false, CurrentVersionString, CurrentVersionString, string.Empty,
-                    ReleasesPageUrl, null, null, "Пустой ответ от GitHub Releases.", 0);
-            }
+                var json = await resp.Content.ReadAsStringAsync(timeoutCts.Token);
+                var release = JsonSerializer.Deserialize<GitHubReleaseDto>(json);
+                if (release is not null && !string.IsNullOrWhiteSpace(release.TagName))
+                {
+                    var isNewer = IsNewerVersion(cur, release.TagName, out var normalizedLatest);
+                    var assetList = release.Assets?
+                        .Select(a => new GitHubAssetInfo(a.Name, a.DownloadUrl, a.Size))
+                        .ToList();
 
-            var isNewer = IsNewerVersion(cur, release.TagName, out var normalizedLatest);
-            var assetList = release.Assets?
-                .Select(a => new GitHubAssetInfo(a.Name, a.DownloadUrl, a.Size))
-                .ToList();
+                    var picked = PickBestAsset(
+                        assetList,
+                        OperatingSystem.IsWindows(),
+                        OperatingSystem.IsMacOS(),
+                        RuntimeInformation.OSArchitecture == Architecture.Arm64);
+                    var sumsAsset = assetList?.FirstOrDefault(a =>
+                        a.Name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase));
+
+                    return new UpdateCheckResult(
+                        IsUpdateAvailable: isNewer,
+                        CurrentVersion: CurrentVersionString,
+                        LatestVersion: $"{normalizedLatest.Major}.{normalizedLatest.Minor}.{normalizedLatest.Build}",
+                        ReleaseNotes: string.IsNullOrWhiteSpace(release.Body)
+                            ? "Улучшения стабильности, дизайна и производительности DL Launcher."
+                            : release.Body.Trim(),
+                        ReleaseUrl: string.IsNullOrWhiteSpace(release.HtmlUrl) ? ReleasesPageUrl : release.HtmlUrl,
+                        AssetDownloadUrl: picked?.DownloadUrl,
+                        AssetFileName: picked?.Name,
+                        ErrorMessage: null,
+                        AssetSizeBytes: picked?.SizeBytes ?? 0,
+                        Sha256SumsUrl: sumsAsset?.DownloadUrl);
+                }
+
+                apiFailureReason = "Пустой ответ от GitHub Releases API.";
+            }
+            else
+            {
+                apiFailureReason = $"HTTP {(int)resp.StatusCode}";
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            apiFailureReason = ex.Message;
+        }
+
+        // Zero-rate-limit fallback via github.com/releases/latest redirect + expanded_assets HTML
+        var fallback = await TryCheckViaWebRedirectAsync(cur, ct);
+        if (fallback is not null)
+            return fallback;
+
+        return new UpdateCheckResult(
+            false,
+            CurrentVersionString,
+            CurrentVersionString,
+            string.Empty,
+            ReleasesPageUrl,
+            null,
+            null,
+            string.IsNullOrWhiteSpace(apiFailureReason)
+                ? "Нет соединения с GitHub — проверьте интернет."
+                : $"Не удалось связаться с GitHub ({apiFailureReason}).",
+            0);
+    }
+
+    private async Task<UpdateCheckResult?> TryCheckViaWebRedirectAsync(Version cur, CancellationToken ct)
+    {
+        try
+        {
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(10));
+
+            using var req = new HttpRequestMessage(HttpMethod.Get, LatestReleaseRedirectUrl);
+            req.Headers.Accept.ParseAdd("text/html");
+            using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token);
+            if (!resp.IsSuccessStatusCode)
+                return null;
+
+            var finalUrl = resp.RequestMessage?.RequestUri?.ToString();
+            var tag = ParseTagFromReleaseUrl(finalUrl);
+            if (string.IsNullOrWhiteSpace(tag))
+                return null;
+
+            var isNewer = IsNewerVersion(cur, tag, out var normalizedLatest);
+            var releaseUrl = $"https://github.com/{RepoOwner}/{RepoName}/releases/tag/{tag}";
+
+            List<GitHubAssetInfo>? assetList = null;
+            if (isNewer)
+            {
+                try
+                {
+                    var expandedUrl = $"https://github.com/{RepoOwner}/{RepoName}/releases/expanded_assets/{Uri.EscapeDataString(tag)}";
+                    using var expReq = new HttpRequestMessage(HttpMethod.Get, expandedUrl);
+                    expReq.Headers.Accept.ParseAdd("text/html");
+                    using var expResp = await _http.SendAsync(expReq, timeoutCts.Token);
+                    if (expResp.IsSuccessStatusCode)
+                    {
+                        var html = await expResp.Content.ReadAsStringAsync(timeoutCts.Token);
+                        assetList = ParseAssetsFromExpandedHtml(html);
+                    }
+                }
+                catch { /* releaseUrl still valid even if expanded_assets fails */ }
+            }
 
             var picked = PickBestAsset(
                 assetList,
@@ -161,23 +260,47 @@ public sealed class UpdateService : IDisposable
                 IsUpdateAvailable: isNewer,
                 CurrentVersion: CurrentVersionString,
                 LatestVersion: $"{normalizedLatest.Major}.{normalizedLatest.Minor}.{normalizedLatest.Build}",
-                ReleaseNotes: string.IsNullOrWhiteSpace(release.Body)
-                    ? "Улучшения стабильности, дизайна и производительности DL Launcher."
-                    : release.Body.Trim(),
-                ReleaseUrl: string.IsNullOrWhiteSpace(release.HtmlUrl) ? ReleasesPageUrl : release.HtmlUrl,
+                ReleaseNotes: $"Доступен новый релиз DL Launcher {tag} на GitHub Releases.",
+                ReleaseUrl: releaseUrl,
                 AssetDownloadUrl: picked?.DownloadUrl,
                 AssetFileName: picked?.Name,
                 ErrorMessage: null,
                 AssetSizeBytes: picked?.SizeBytes ?? 0,
                 Sha256SumsUrl: sumsAsset?.DownloadUrl);
         }
-        catch (Exception ex)
+        catch
         {
-            return new UpdateCheckResult(false, CurrentVersionString, CurrentVersionString, string.Empty,
-                ReleasesPageUrl, null, null, ex.Message, 0);
+            return null;
         }
     }
 
+    public static string? ParseTagFromReleaseUrl(string? finalUrl)
+    {
+        if (string.IsNullOrWhiteSpace(finalUrl))
+            return null;
+
+        var m = Regex.Match(finalUrl, @"/releases/tag/([^/?#]+)", RegexOptions.IgnoreCase);
+        return m.Success ? Uri.UnescapeDataString(m.Groups[1].Value.Trim()) : null;
+    }
+
+    public static List<GitHubAssetInfo> ParseAssetsFromExpandedHtml(string? html)
+    {
+        var results = new List<GitHubAssetInfo>();
+        if (string.IsNullOrWhiteSpace(html))
+            return results;
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var matches = Regex.Matches(html, @"href=""(/[^""]+/releases/download/[^""]+)""", RegexOptions.IgnoreCase);
+        foreach (Match m in matches)
+        {
+            var rel = m.Groups[1].Value;
+            if (!seen.Add(rel)) continue;
+            var fileName = Uri.UnescapeDataString(rel.Split('/').LastOrDefault() ?? string.Empty);
+            if (string.IsNullOrWhiteSpace(fileName)) continue;
+            results.Add(new GitHubAssetInfo(fileName, "https://github.com" + rel, 0));
+        }
+        return results;
+    }
     public async Task<(bool Success, bool ShouldExitLauncher, string Message)> DownloadAndApplyUpdateAsync(
         UpdateCheckResult update,
         IProgress<double>? progress = null,

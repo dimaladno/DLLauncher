@@ -181,7 +181,7 @@ public partial class App : Application
                 () => new SkinsViewModel(settingsService, skinService, accountStore, Notify),
                 () => new ServerViewModel(settingsService, new ServerService(settingsService, loaderService, javaService), versionService, Notify),
                 () => new LogsViewModel(logger, settingsService),
-                () => new SettingsViewModel(settingsService, themeService, downloadService, javaService, authService, skinService, dialogService, accountStore, updateService, Notify, ShowOnboardingWizard, res => mainVm?.PresentAvailableUpdate(res, forceOpenModal: true)),
+                () => new SettingsViewModel(settingsService, themeService, downloadService, javaService, authService, skinService, dialogService, accountStore, updateService, Notify, ShowOnboardingWizard, res => mainVm?.PresentAvailableUpdate(res, forceOpenModal: true), () => mainVm?.PendingUpdate),
                 ShowOnboardingWizard,
                 updateService,
                 () => desktop.Shutdown());
@@ -276,12 +276,15 @@ public partial class App : Application
             var forceSetupArg = desktop.Args?.Any(a => string.Equals(a, "--setup", StringComparison.OrdinalIgnoreCase)) == true;
             var demoUpdateArg = desktop.Args?.Any(a => string.Equals(a, "--demo-update", StringComparison.OrdinalIgnoreCase)) == true;
             string? initialSectionArg = null;
+            string? initialSettingsTabArg = null;
             if (desktop.Args is { Length: > 1 })
             {
                 for (var i = 0; i < desktop.Args.Length - 1; i++)
                 {
                     if (string.Equals(desktop.Args[i], "--section", StringComparison.OrdinalIgnoreCase))
                         initialSectionArg = desktop.Args[i + 1];
+                    else if (string.Equals(desktop.Args[i], "--settings-tab", StringComparison.OrdinalIgnoreCase))
+                        initialSettingsTabArg = desktop.Args[i + 1];
                 }
             }
             var packFileArg = desktop.Args?.FirstOrDefault(a =>
@@ -316,7 +319,11 @@ public partial class App : Application
                     AssetSizeBytes: 23_800_000), forceOpenModal: true);
             }
 
-            if (!string.IsNullOrWhiteSpace(initialSectionArg))
+            if (!string.IsNullOrWhiteSpace(initialSettingsTabArg))
+            {
+                _ = RunSafeAsync("InitialSettingsTab", () => mainVm.OpenSettingsTabAsync(initialSettingsTabArg), logger);
+            }
+            else if (!string.IsNullOrWhiteSpace(initialSectionArg))
             {
                 _ = RunSafeAsync("InitialSection", () => mainVm.NavigateCommand.ExecuteAsync(initialSectionArg), logger);
             }

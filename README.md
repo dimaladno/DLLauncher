@@ -19,7 +19,22 @@
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-0F172A?style=flat-square" alt="Platforms" />
   <img src="https://img.shields.io/badge/.NET-8.0%20%2B%20Avalonia%2011-2563EB?style=flat-square" alt="Tech" />
   <img src="https://img.shields.io/badge/Themes-16%20Built--in%20%2B%20Custom%20JSON-EC4899?style=flat-square" alt="Themes" />
-  <img src="https://img.shields.io/badge/Tests-38%2F38%20Passing-10B981?style=flat-square" alt="Tests" />
+  <img src="https://img.shields.io/badge/Tests-42%2F42%20Passing-10B981?style=flat-square" alt="Tests" />
+</p>
+
+<p align="center">
+  <a href="https://dimaladno.github.io/DLLauncher/"><b>🌐 Официальный сайт DL Launcher ↗</b></a>
+  &nbsp;&nbsp;•&nbsp;&nbsp;
+  <a href="https://github.com/dimaladno/DLLauncher/releases/latest"><b>⬇️ Скачать последний релиз</b></a>
+  &nbsp;&nbsp;•&nbsp;&nbsp;
+  <a href="https://github.com/dimaladno/DLLauncher/releases"><b>📦 Все версии (Win / Linux / macOS)</b></a>
+</p>
+
+<p align="center">
+  <a href="https://dimaladno.github.io/DLLauncher/">
+    <img src="assets/screenshots/promo-website.png" alt="Официальный сайт DL Launcher — dimaladno.github.io/DLLauncher" width="92%" />
+  </a><br/>
+  <sub><b>Официальный сайт:</b> <a href="https://dimaladno.github.io/DLLauncher/">https://dimaladno.github.io/DLLauncher/</a> — интерактивная витрина тем, скриншоты и загрузки для всех ОС</sub>
 </p>
 
 ---
@@ -189,7 +204,7 @@ open "/Applications/DL Launcher.app"
 git clone https://github.com/dimaladno/DLLauncher.git
 cd DLLauncher
 
-# Сборка со строгой проверкой предупреждений и запуск всех 25 тестов
+# Сборка со строгой проверкой предупреждений и запуск всех 42 тестов
 dotnet test DLLauncher.sln -c Release -p:TreatWarningsAsErrors=true
 
 # Публикация единого компактного Release-файла для Windows x64

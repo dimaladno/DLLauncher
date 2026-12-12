@@ -313,6 +313,12 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           name: DL Launcher ${{ github.ref_name }}
+          body: |
+            🌐 **Официальный сайт:** https://dimaladno.github.io/DLLauncher/
+            ⬇️ **Windows:** `DL-Launcher-Setup.exe` (установщик) или `DLLauncher-win-x64.exe` (портативный)
+            🐧 **Linux:** `DL-Launcher-x86_64.AppImage`, `.deb`, `.rpm` • 🍎 **macOS:** `arm64` / `x64` `.dmg`
+
+            ---
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |

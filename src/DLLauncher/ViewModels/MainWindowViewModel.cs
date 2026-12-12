@@ -181,6 +181,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     public bool IsSidebarExpanded => !IsSidebarCollapsed;
     public double SidebarWidth => IsSidebarCollapsed ? 72 : 236;
     public string VersionTag => $"v{UpdateService.CurrentVersionString}";
+    public UpdateCheckResult? PendingUpdate => _pendingUpdate;
     public ObservableCollection<SidebarProfileItem> SidebarProfileItems { get; } = [];
     public string ModsCountBadge => PlayVm.InstalledModsCount.ToString();
     public string AccountsCountBadge => Accounts.Count.ToString();
@@ -493,6 +494,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         {
             _pendingUpdate = update;
             HasPendingUpdate = true;
+            if (_settingsLazy.IsValueCreated) _settingsLazy.Value.SyncPendingUpdate(update);
             PendingUpdateBadgeText = $"↑ v{update.LatestVersion}";
             UpdateVersionHeading = $"v{update.CurrentVersion}  →  v{update.LatestVersion}";
             var sizeStr = update.AssetSizeBytes > 0
@@ -674,6 +676,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         }
 
         SelectedQuickItem = FilteredQuickItems.Count > 0 ? FilteredQuickItems[0] : null;
+    }
+
+    public async Task OpenSettingsTabAsync(string tab)
+    {
+        await NavigateAsync("Settings");
+        _settingsLazy.Value.SelectSettingsTabCommand.Execute(tab);
     }
 
     [RelayCommand]

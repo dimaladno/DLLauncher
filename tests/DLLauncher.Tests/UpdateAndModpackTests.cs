@@ -88,6 +88,32 @@ public sealed class UpdateAndModpackTests : IDisposable
         Assert.Null(UpdateService.ParseExpectedSha256(sums, "missing.exe"));
     }
 
+    [Theory]
+    [InlineData("https://github.com/dimaladno/DLLauncher/releases/tag/v4.0.2", "v4.0.2")]
+    [InlineData("https://github.com/dimaladno/DLLauncher/releases/tag/v4.1.0?foo=bar", "v4.1.0")]
+    [InlineData("https://github.com/dimaladno/DLLauncher/releases", null)]
+    public void UpdateService_ParseTagFromReleaseUrlExtractsReleaseTag(string url, string? expected)
+    {
+        Assert.Equal(expected, UpdateService.ParseTagFromReleaseUrl(url));
+    }
+
+    [Fact]
+    public void UpdateService_ParseAssetsFromExpandedHtmlExtractsUniqueDownloadUrls()
+    {
+        var html = @"
+            <a href=""/dimaladno/DLLauncher/releases/download/v4.0.2/DLLauncher-win-x64.exe"">win</a>
+            <a href=""/dimaladno/DLLauncher/releases/download/v4.0.2/DLLauncher-win-x64.exe"">dup</a>
+            <a href=""/dimaladno/DLLauncher/releases/download/v4.0.2/SHA256SUMS.txt"">sums</a>
+            <a href=""/dimaladno/DLLauncher/releases/download/v4.0.2/DL-Launcher-x86_64.AppImage"">linux</a>";
+
+        var assets = UpdateService.ParseAssetsFromExpandedHtml(html);
+
+        Assert.Equal(3, assets.Count);
+        Assert.Contains(assets, a => a.Name == "DLLauncher-win-x64.exe" && a.DownloadUrl == "https://github.com/dimaladno/DLLauncher/releases/download/v4.0.2/DLLauncher-win-x64.exe");
+        Assert.Contains(assets, a => a.Name == "SHA256SUMS.txt");
+        Assert.Contains(assets, a => a.Name == "DL-Launcher-x86_64.AppImage");
+    }
+
     [Fact]
     public async Task ModpackService_ExportAndImportDlPackRoundTripPreservesModsAndMetadata()
     {

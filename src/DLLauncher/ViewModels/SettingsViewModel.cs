@@ -49,6 +49,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly Action<string, string, WarningSeverity> _notify;
     private readonly Action? _openOnboardingWizard;
     private readonly Action<UpdateCheckResult>? _onUpdateFound;
+    private readonly Func<UpdateCheckResult?>? _getPendingUpdate;
 
     private bool _isBinding;
     private UpdateCheckResult? _pendingUpdate;
@@ -233,21 +234,76 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     // 5. Launcher & Auto-Update
     [ObservableProperty] private bool _autoStartWithOs;
-    [ObservableProperty] private bool _autoCheckUpdates = true;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UpdateCardSubtitle))]
+    private bool _autoCheckUpdates = true;
     [ObservableProperty] private bool _closeLauncherOnGameStart;
     [ObservableProperty] private bool _minimizeToTray = false;
     [ObservableProperty] private string _curseForgeApiKey = string.Empty;
 
-    [ObservableProperty] private bool _isCheckingUpdates;
-    [ObservableProperty] private bool _isUpdateAvailable;
-    [ObservableProperty] private bool _isDownloadingUpdate;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UpdateHeaderButtonText))]
+    [NotifyPropertyChangedFor(nameof(ShowUpdateBanner))]
+    private bool _isCheckingUpdates;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UpdateHeaderButtonText))]
+    [NotifyPropertyChangedFor(nameof(VersionPillText))]
+    [NotifyPropertyChangedFor(nameof(UpdateCardSubtitle))]
+    [NotifyPropertyChangedFor(nameof(ShowUpdateBanner))]
+    private bool _isUpdateAvailable;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowUpdateBanner))]
+    private bool _isDownloadingUpdate;
+
     [ObservableProperty] private double _updateDownloadProgress;
-    [ObservableProperty] private string _updateStatusText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowUpdateBanner))]
+    private string _updateStatusText = string.Empty;
+
     [ObservableProperty] private string _updateReleaseNotes = string.Empty;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UpdateHeaderButtonText))]
+    [NotifyPropertyChangedFor(nameof(VersionPillText))]
+    [NotifyPropertyChangedFor(nameof(UpdateCardSubtitle))]
+    private string _latestAvailableVersion = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UpdateCardSubtitle))]
+    private string _lastCheckedText = string.Empty;
+
+    [ObservableProperty] private bool _isUpdateCheckError;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UpdateCardSubtitle))]
+    private bool _isUpToDate;
+
+    public string CurrentVersionTag => $"v{UpdateService.CurrentVersionString}";
+    public string VersionPillText => IsUpdateAvailable && !string.IsNullOrWhiteSpace(LatestAvailableVersion)
+        ? $"↑ v{LatestAvailableVersion}"
+        : CurrentVersionTag;
+    public string UpdateHeaderButtonText => IsCheckingUpdates
+        ? "Проверка…"
+        : (IsUpdateAvailable && !string.IsNullOrWhiteSpace(LatestAvailableVersion)
+            ? $"Обновить v{LatestAvailableVersion}"
+            : "Проверить обновления");
+    public string UpdateCardSubtitle => IsUpdateAvailable && !string.IsNullOrWhiteSpace(LatestAvailableVersion)
+        ? $"Доступна новая версия v{LatestAvailableVersion} • Установка в 1 клик"
+        : (IsUpToDate && !string.IsNullOrWhiteSpace(LastCheckedText)
+            ? $"Установлена актуальная версия • {LastCheckedText}"
+            : (AutoCheckUpdates
+                ? "Автопроверка при запуске и в фоне • GitHub Releases"
+                : "Автопроверка отключена • Ручная проверка через GitHub Releases"));
+    public bool ShowUpdateBanner => IsCheckingUpdates || IsUpdateAvailable || IsDownloadingUpdate || !string.IsNullOrWhiteSpace(UpdateStatusText);
+
     // 6. About
-    public string AppVersion => $"DL Launcher v{UpdateService.CurrentVersionString} (.NET 8 / Avalonia 11.2)";
+    public string AppVersion => $"DL Launcher v{UpdateService.CurrentVersionString}";
+    public string RuntimeSummary => ".NET 8 • Avalonia 11.2 • GitHub Releases";
     public string AuthorCredit => "Автор: dimaladno";
+    public string WebsiteUrlDisplay => UpdateService.WebsiteUrl;
     public string ConfigPathDisplay => _settings.ConfigFilePath;
     public string CachePathDisplay => _settings.CacheDirectory;
 
@@ -263,7 +319,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
         UpdateService updateService,
         Action<string, string, WarningSeverity> notify,
         Action? openOnboardingWizard = null,
-        Action<UpdateCheckResult>? onUpdateFound = null)
+        Action<UpdateCheckResult>? onUpdateFound = null,
+        Func<UpdateCheckResult?>? getPendingUpdate = null)
     {
         _settings = settings;
         _themeService = themeService;
@@ -277,6 +334,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _notify = notify;
         _openOnboardingWizard = openOnboardingWizard;
         _onUpdateFound = onUpdateFound;
+        _getPendingUpdate = getPendingUpdate;
 
         foreach (var palette in _themeService.GetAllPalettes())
             ThemeCards.Add(new ThemeCardItem(palette, false));
@@ -291,6 +349,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         RefreshCustomThemeCards();
         LoadFromConfig();
         RefreshCacheSize();
+        SyncPendingUpdate(_getPendingUpdate?.Invoke());
         await Task.WhenAll(DetectJavaAsync(), RefreshPrimarySkinPreviewAsync());
     }
 
@@ -902,21 +961,56 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _notify("Сброс настроек", "Все параметры восстановлены до значений по умолчанию.", WarningSeverity.Info);
     }
 
+    public void SyncPendingUpdate(UpdateCheckResult? res)
+    {
+        if (res is null || !res.IsUpdateAvailable) return;
+        _pendingUpdate = res;
+        IsUpdateAvailable = true;
+        IsUpToDate = false;
+        IsUpdateCheckError = false;
+        LatestAvailableVersion = res.LatestVersion;
+        UpdateReleaseNotes = res.ReleaseNotes;
+        UpdateStatusText = $"Доступна новая версия v{res.LatestVersion} (текущая v{res.CurrentVersion})";
+    }
+
+    [RelayCommand]
+    private async Task HeaderUpdateActionAsync()
+    {
+        if (IsUpdateAvailable && _pendingUpdate is not null)
+        {
+            _onUpdateFound?.Invoke(_pendingUpdate);
+            return;
+        }
+        await CheckUpdatesAsync();
+    }
+
+    [RelayCommand]
+    private void DismissUpdateBanner()
+    {
+        if (IsDownloadingUpdate || IsCheckingUpdates) return;
+        UpdateStatusText = string.Empty;
+        IsUpdateCheckError = false;
+    }
+
     [RelayCommand]
     private async Task CheckUpdatesAsync()
     {
         if (IsCheckingUpdates) return;
         IsCheckingUpdates = true;
         IsUpdateAvailable = false;
-        UpdateStatusText = "Проверка релизов на GitHub...";
+        IsUpToDate = false;
+        IsUpdateCheckError = false;
+        UpdateStatusText = "Проверка релизов на GitHub…";
 
         try
         {
             var res = await _updateService.CheckForUpdatesAsync();
             _pendingUpdate = res;
+            LastCheckedText = $"Проверено в {DateTime.Now:HH:mm}";
 
             if (!string.IsNullOrWhiteSpace(res.ErrorMessage))
             {
+                IsUpdateCheckError = true;
                 UpdateStatusText = $"Не удалось проверить обновления: {res.ErrorMessage}";
                 _notify("Обновления", UpdateStatusText, WarningSeverity.Warning);
                 return;
@@ -925,14 +1019,17 @@ public sealed partial class SettingsViewModel : ViewModelBase
             if (res.IsUpdateAvailable)
             {
                 IsUpdateAvailable = true;
-                UpdateStatusText = $"Доступна новая версия v{res.LatestVersion} (текущая v{res.CurrentVersion})";
+                LatestAvailableVersion = res.LatestVersion;
+                UpdateStatusText = $"Доступна новая версия v{res.LatestVersion} (у вас v{res.CurrentVersion})";
                 UpdateReleaseNotes = res.ReleaseNotes;
                 _onUpdateFound?.Invoke(res);
                 _notify("Доступно обновление", $"Вышла версия DL Launcher v{res.LatestVersion}!", WarningSeverity.Info);
             }
             else
             {
-                UpdateStatusText = $"У вас актуальная версия DL Launcher v{res.CurrentVersion}.";
+                IsUpToDate = true;
+                LatestAvailableVersion = res.CurrentVersion;
+                UpdateStatusText = $"Установлена актуальная версия DL Launcher v{res.CurrentVersion}";
                 UpdateReleaseNotes = string.Empty;
                 _notify("Обновления", UpdateStatusText, WarningSeverity.Info);
             }
@@ -949,7 +1046,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         if (_pendingUpdate is null || !_pendingUpdate.IsUpdateAvailable || IsDownloadingUpdate) return;
         IsDownloadingUpdate = true;
         UpdateDownloadProgress = 0;
-        UpdateStatusText = $"Скачивание {_pendingUpdate.AssetFileName ?? "обновления"}...";
+        UpdateStatusText = $"Скачивание {_pendingUpdate.AssetFileName ?? "обновления"}…";
 
         try
         {
@@ -978,6 +1075,14 @@ public sealed partial class SettingsViewModel : ViewModelBase
     [RelayCommand]
     private void OpenReleasePage()
         => UpdateService.OpenUrl(_pendingUpdate?.ReleaseUrl ?? UpdateService.ReleasesPageUrl);
+
+    [RelayCommand]
+    private void OpenWebsite()
+        => UpdateService.OpenUrl(UpdateService.WebsiteUrl);
+
+    [RelayCommand]
+    private void OpenGitHubRepo()
+        => UpdateService.OpenUrl(UpdateService.RepoUrl);
 
     private void RefreshCacheSize()
     {

@@ -9,29 +9,136 @@
              x:DataType="vm:SettingsViewModel"
              DragDrop.AllowDrop="True">
 
-    <Grid RowDefinitions="Auto,14,*" Margin="28,56,28,22">
+    <Grid RowDefinitions="Auto,Auto,14,*" Margin="28,56,28,22">
 
-        <!-- STICKY SEGMENTED SETTINGS NAVIGATION HEADER (Modrinth / Linear Style) -->
-        <Border Grid.Row="0" Classes="studio-panel" Padding="18,14">
-            <Grid><Border Classes="segmented-track" HorizontalAlignment="Left" Padding="3">
+        <!-- STICKY SEGMENTED SETTINGS NAVIGATION HEADER WITH LIVE VERSION & UPDATE CHECK -->
+        <Border Grid.Row="0" Classes="studio-panel" Padding="14,12">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Border Grid.Column="0" Classes="segmented-track" HorizontalAlignment="Left" Padding="3" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="2">
-                        <Button Classes="seg-item" Classes.active="{Binding IsTabGame}" Padding="13,6" FontSize="12.5"
+                        <Button Classes="seg-item" Classes.active="{Binding IsTabGame}" Padding="12,6" FontSize="12.5"
                                 Content="Игра и Java" Command="{Binding SelectSettingsTabCommand}" CommandParameter="Game" />
-                        <Button Classes="seg-item" Classes.active="{Binding IsTabAppearance}" Padding="13,6" FontSize="12.5"
+                        <Button Classes="seg-item" Classes.active="{Binding IsTabAppearance}" Padding="12,6" FontSize="12.5"
                                 Content="Оформление (16)" Command="{Binding SelectSettingsTabCommand}" CommandParameter="Appearance" />
-                        <Button Classes="seg-item" Classes.active="{Binding IsTabDownloads}" Padding="13,6" FontSize="12.5"
+                        <Button Classes="seg-item" Classes.active="{Binding IsTabDownloads}" Padding="12,6" FontSize="12.5"
                                 Content="Загрузки" Command="{Binding SelectSettingsTabCommand}" CommandParameter="Downloads" />
-                        <Button Classes="seg-item" Classes.active="{Binding IsTabLauncher}" Padding="13,6" FontSize="12.5"
+                        <Button Classes="seg-item" Classes.active="{Binding IsTabLauncher}" Padding="12,6" FontSize="12.5"
                                 Content="Лаунчер" Command="{Binding SelectSettingsTabCommand}" CommandParameter="Launcher" />
-                        <Button Classes="seg-item" Classes.active="{Binding IsTabAbout}" Padding="13,6" FontSize="12.5"
+                        <Button Classes="seg-item" Classes.active="{Binding IsTabAbout}" Padding="12,6" FontSize="12.5"
                                 Content="О программе" Command="{Binding SelectSettingsTabCommand}" CommandParameter="About" />
                     </StackPanel>
                 </Border>
+
+                <!-- Always-visible Version Badge + 1-Click Update Check -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Classes="glass-btn"
+                            Height="32"
+                            Padding="11,0"
+                            CornerRadius="999"
+                            ToolTip.Tip="Текущая версия DL Launcher (открыть вкладку Лаунчер)"
+                            Command="{Binding SelectSettingsTabCommand}"
+                            CommandParameter="Launcher">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Ellipse Width="6" Height="6" Fill="#34D399" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding VersionPillText}"
+                                       FontFamily="{DynamicResource ThemeMonoFont}"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="glass-btn"
+                            Height="32"
+                            Padding="12,0"
+                            CornerRadius="999"
+                            IsEnabled="{Binding !IsCheckingUpdates}"
+                            ToolTip.Tip="Проверить наличие новых версий DL Launcher на GitHub"
+                            Command="{Binding HeaderUpdateActionCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <PathIcon Width="12" Height="12"
+                                      Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
+                                      Data="M17.65 6.35A7.958 7.958 0 0 0 12 4C7.58 4 4.01 7.58 4.01 12S7.58 20 12 20C15.73 20 18.84 17.45 19.73 14H17.65C16.83 16.33 14.61 18 12 18C8.69 18 6 15.31 6 12C6 8.69 8.69 6 12 6C13.66 6 15.14 6.69 16.22 7.78L13 11H20V4L17.65 6.35Z" />
+                            <TextBlock Text="{Binding UpdateHeaderButtonText}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
             </Grid>
         </Border>
 
+        <!-- GLOBAL UPDATE STATUS STRIP (visible on any tab when checking / checked / available) -->
+        <Border Grid.Row="1"
+                Classes="glass-subcard"
+                Margin="0,10,0,0"
+                Padding="16,11"
+                IsVisible="{Binding ShowUpdateBanner}">
+            <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="Auto,10,*,12,Auto,Auto">
+                    <Ellipse Grid.Column="0" Width="7" Height="7" VerticalAlignment="Center"
+                             Fill="#34D399" IsVisible="{Binding !IsUpdateCheckError}" />
+                    <Ellipse Grid.Column="0" Width="7" Height="7" VerticalAlignment="Center"
+                             Fill="#FB7185" IsVisible="{Binding IsUpdateCheckError}" />
+
+                    <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding UpdateStatusText}"
+                                   FontSize="12.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding LastCheckedText}"
+                                   FontFamily="{DynamicResource ThemeMonoFont}"
+                                   FontSize="10.5"
+                                   Foreground="{DynamicResource ThemeTextMutedBrush}"
+                                   IsVisible="{Binding LastCheckedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Classes="play-cta"
+                                Height="32"
+                                MinWidth="0"
+                                Padding="14,0"
+                                FontSize="12"
+                                Content="Скачать и установить"
+                                IsVisible="{Binding IsUpdateAvailable}"
+                                IsEnabled="{Binding !IsDownloadingUpdate}"
+                                Command="{Binding InstallUpdateCommand}" />
+                        <Button Classes="glass-btn"
+                                Height="30"
+                                Padding="11,0"
+                                FontSize="11.5"
+                                Content="Релизы GitHub ↗"
+                                IsVisible="{Binding IsUpdateCheckError}"
+                                Command="{Binding OpenReleasePageCommand}" />
+                    </StackPanel>
+
+                    <Button Grid.Column="5"
+                            Classes="caption-btn"
+                            Width="26"
+                            Height="26"
+                            Margin="6,0,0,0"
+                            ToolTip.Tip="Скрыть"
+                            IsVisible="{Binding !IsDownloadingUpdate}"
+                            Command="{Binding DismissUpdateBannerCommand}">
+                        <PathIcon Width="9" Height="9" Data="M6.4 5L12 10.6L17.6 5L19 6.4L13.4 12L19 17.6L17.6 19L12 13.4L6.4 19L5 17.6L10.6 12L5 6.4L6.4 5Z" />
+                    </Button>
+                </Grid>
+
+                <ProgressBar Classes="dl-progress"
+                             Height="4"
+                             Minimum="0"
+                             Maximum="100"
+                             Value="{Binding UpdateDownloadProgress}"
+                             IsVisible="{Binding IsDownloadingUpdate}" />
+            </StackPanel>
+        </Border>
+
         <!-- SETTINGS TAB BODY -->
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
             <StackPanel HorizontalAlignment="Stretch" Spacing="14" Margin="0,0,8,12">
 
                 <!-- ==================== TAB 1: GAME & JAVA ==================== -->
@@ -143,7 +250,6 @@
                         <StackPanel Spacing="14">
                             <Grid ColumnDefinitions="*,12,Auto">
                                 <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                    <TextBlock Text="СТУДИЯ ТЕМ И КАСТОМИЗАЦИЯ" Classes="eyebrow" />
                                     <TextBlock Text="Мои темы и Live-редактор" Classes="h2" FontSize="17" />
                                     <TextBlock Text="Создавайте темы с предпросмотром в реальном времени или перетащите .json / .dltheme.json файл сюда"
                                                Classes="caption" TextWrapping="Wrap" />
@@ -634,7 +740,6 @@
                 <Border Classes="studio-panel" Padding="22,20" IsVisible="{Binding IsTabDownloads}">
                     <StackPanel Spacing="18">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="СЕТЬ И ХРАНИЛИЩЕ" Classes="eyebrow" />
                             <TextBlock Text="{Binding Loc.SettingsDownloads}" Classes="h2" FontSize="17" />
                             <TextBlock Text="{Binding Loc.SettingsDownloadsSub}" Classes="caption" />
                         </StackPanel>
@@ -675,94 +780,116 @@
                 </Border>
 
                 <!-- ==================== TAB 4: LAUNCHER & UPDATES ==================== -->
-                <Border Classes="studio-panel" Padding="22,20" IsVisible="{Binding IsTabLauncher}">
-                    <StackPanel Spacing="16">
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="СИСТЕМА И ОБНОВЛЕНИЯ" Classes="eyebrow" />
-                            <TextBlock Text="{Binding Loc.SettingsLauncher}" Classes="h2" FontSize="17" />
-                            <TextBlock Text="{Binding Loc.SettingsLauncherSub}" Classes="caption" />
+                <StackPanel Spacing="14" IsVisible="{Binding IsTabLauncher}">
+
+                    <!-- PROMINENT VERSION & AUTO-UPDATE CARD (TOP OF LAUNCHER TAB) -->
+                    <Border Classes="studio-panel" Padding="22,20">
+                        <StackPanel Spacing="16">
+                            <Grid ColumnDefinitions="Auto,16,*,16,Auto">
+                                <Panel Grid.Column="0" Width="44" Height="44" VerticalAlignment="Center">
+                                    <Border CornerRadius="12" BoxShadow="0 6 18 0 #48000000" />
+                                    <controls:OrbitalLogoControl Width="44" Height="44" />
+                                </Panel>
+
+                                <StackPanel Grid.Column="2" Spacing="3" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                                        <TextBlock Text="DL Launcher" Classes="h2" FontSize="17" VerticalAlignment="Center" />
+                                        <Border Classes="neutral-badge" CornerRadius="999" Padding="9,3" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding CurrentVersionTag}"
+                                                       FontFamily="{DynamicResource ThemeMonoFont}"
+                                                       FontSize="11"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource ThemeAccentSecondaryBrush}" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding UpdateCardSubtitle}" Classes="caption" TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <Button Classes="play-cta"
+                                            Height="36"
+                                            MinWidth="0"
+                                            Padding="16,0"
+                                            FontSize="12.5"
+                                            Content="{Binding UpdateHeaderButtonText}"
+                                            IsEnabled="{Binding !IsCheckingUpdates}"
+                                            Command="{Binding HeaderUpdateActionCommand}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Separator Background="{DynamicResource ThemeDividerBrush}" Height="1" />
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Автопроверка обновлений лаунчера" FontWeight="SemiBold" />
+                                    <TextBlock Text="Проверяет GitHub Releases при запуске и в фоне каждые 45 минут — показывает окно обновления в 1 клик"
+                                               Classes="caption" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoCheckUpdates}" OnContent="Вкл" OffContent="Выкл" />
+                            </Grid>
+
+                            <WrapPanel Orientation="Horizontal">
+                                <Button Classes="glass-btn" Margin="0,0,8,0" Content="Релизы GitHub ↗" Command="{Binding OpenReleasePageCommand}" />
+                                <Button Classes="glass-btn" Margin="0,0,8,0" Content="Официальный сайт ↗" Command="{Binding OpenWebsiteCommand}" />
+                                <Button Classes="glass-btn" Margin="0,0,0,0" Content="Репозиторий GitHub ↗" Command="{Binding OpenGitHubRepoCommand}" />
+                            </WrapPanel>
                         </StackPanel>
+                    </Border>
 
-                        <Separator Background="{DynamicResource ThemeDividerBrush}" Height="1" />
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="Автозапуск вместе с системой" VerticalAlignment="Center" />
-                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoStartWithOs}" OnContent="Вкл" OffContent="Выкл" />
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="Автопроверка обновлений лаунчера" VerticalAlignment="Center" />
-                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoCheckUpdates}" OnContent="Вкл" OffContent="Выкл" />
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="Скрывать лаунчер после запуска игры" VerticalAlignment="Center" />
-                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding CloseLauncherOnGameStart}" OnContent="Вкл" OffContent="Выкл" />
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
+                    <!-- SYSTEM & BEHAVIOR SETTINGS -->
+                    <Border Classes="studio-panel" Padding="22,20">
+                        <StackPanel Spacing="16">
                             <StackPanel Spacing="2">
-                                <TextBlock Text="Сворачивать в системный трей" VerticalAlignment="Center" />
-                                <TextBlock Text="При сворачивании убирает окно в область уведомлений (0% нагрузки)" Classes="caption" />
+                                <TextBlock Text="{Binding Loc.SettingsLauncher}" Classes="h2" FontSize="17" />
+                                <TextBlock Text="{Binding Loc.SettingsLauncherSub}" Classes="caption" />
                             </StackPanel>
-                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding MinimizeToTray}" OnContent="Вкл" OffContent="Выкл" />
-                        </Grid>
 
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="Встроенный скин-движок (Vanilla + Моды)" FontWeight="Medium" />
-                                <TextBlock Text="Автоматическая подмена скинов через локальный сервер при запуске игры" Classes="caption" />
+                            <Separator Background="{DynamicResource ThemeDividerBrush}" Height="1" />
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Автозапуск вместе с системой" VerticalAlignment="Center" />
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoStartWithOs}" OnContent="Вкл" OffContent="Выкл" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Скрывать лаунчер после запуска игры" VerticalAlignment="Center" />
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding CloseLauncherOnGameStart}" OnContent="Вкл" OffContent="Выкл" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Сворачивать в системный трей" VerticalAlignment="Center" />
+                                    <TextBlock Text="При сворачивании убирает окно в область уведомлений (0% нагрузки)" Classes="caption" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding MinimizeToTray}" OnContent="Вкл" OffContent="Выкл" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Встроенный скин-движок (Vanilla + Моды)" FontWeight="Medium" />
+                                    <TextBlock Text="Автоматическая подмена скинов через локальный сервер при запуске игры" Classes="caption" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding EnableSkinInjection}" OnContent="Вкл" OffContent="Выкл" />
+                            </Grid>
+
+                            <Separator Background="{DynamicResource ThemeDividerBrush}" Height="1" />
+
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="CurseForge API Key (опционально для поиска CurseForge)" Classes="caption" />
+                                <TextBox Classes="dl-input" Watermark="Оставьте пустым для использования Modrinth" PasswordChar="•"
+                                         Text="{Binding CurseForgeApiKey}" />
                             </StackPanel>
-                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding EnableSkinInjection}" OnContent="Вкл" OffContent="Выкл" />
-                        </Grid>
 
-                        <Separator Background="{DynamicResource ThemeDividerBrush}" Height="1" />
-
-                        <StackPanel Spacing="5">
-                            <TextBlock Text="CurseForge API Key (опционально для поиска CurseForge)" Classes="caption" />
-                            <TextBox Classes="dl-input" Watermark="Оставьте пустым для использования Modrinth" PasswordChar="•"
-                                     Text="{Binding CurseForgeApiKey}" />
+                            <WrapPanel Orientation="Horizontal">
+                                <Button Classes="glass-btn" Margin="0,0,8,8" Content="Мастер настройки" Command="{Binding OpenOnboardingWizardCommand}" />
+                                <Button Classes="glass-btn" Margin="0,0,8,8" Content="{Binding Loc.OpenLogsFolder}" Command="{Binding OpenLogsFolderCommand}" />
+                                <Button Classes="ghost-btn" Margin="0,0,0,8" Foreground="#FB7185"
+                                        Content="{Binding Loc.ResetDefaults}"
+                                        Command="{Binding ResetDefaultsCommand}" />
+                            </WrapPanel>
                         </StackPanel>
-
-                        <WrapPanel Orientation="Horizontal">
-                            <Button Classes="glass-btn" Margin="0,0,8,8" Content="Мастер настройки" Command="{Binding OpenOnboardingWizardCommand}" />
-                            <Button Classes="glass-btn" Margin="0,0,8,8" Content="{Binding Loc.OpenLogsFolder}" Command="{Binding OpenLogsFolderCommand}" />
-                            <Button Classes="glass-btn" Margin="0,0,8,8" Content="Проверить обновления" IsEnabled="{Binding !IsCheckingUpdates}" Command="{Binding CheckUpdatesCommand}" />
-                            <Button Classes="glass-btn" Margin="0,0,8,8" Content="Релизы GitHub ↗" Command="{Binding OpenReleasePageCommand}" />
-                            <Button Classes="ghost-btn" Margin="0,0,0,8" Foreground="#FB7185"
-                                    Content="{Binding Loc.ResetDefaults}"
-                                    Command="{Binding ResetDefaultsCommand}" />
-                        </WrapPanel>
-
-                        <Border Classes="glass-subcard"
-                                Padding="14,11"
-                                IsVisible="{Binding UpdateStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                            <StackPanel Spacing="8">
-                                <TextBlock Text="{Binding UpdateStatusText}"
-                                           FontSize="12.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
-                                           TextWrapping="Wrap" />
-                                <ProgressBar Classes="dl-progress"
-                                             Height="4"
-                                             Minimum="0"
-                                             Maximum="100"
-                                             Value="{Binding UpdateDownloadProgress}"
-                                             IsVisible="{Binding IsDownloadingUpdate}" />
-                                <Button Classes="play-cta"
-                                        Height="36"
-                                        MinWidth="0"
-                                        HorizontalAlignment="Left"
-                                        Padding="16,0"
-                                        FontSize="12.5"
-                                        Content="Скачать и установить обновление"
-                                        IsVisible="{Binding IsUpdateAvailable}"
-                                        IsEnabled="{Binding !IsDownloadingUpdate}"
-                                        Command="{Binding InstallUpdateCommand}" />
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </Border>
+                    </Border>
+                </StackPanel>
 
                 <!-- ==================== TAB 5: ABOUT ==================== -->
                 <Border Classes="bezel-outer" IsVisible="{Binding IsTabAbout}">
@@ -772,15 +899,53 @@
                                 <Border CornerRadius="22" BoxShadow="0 10 30 0 #48000000" />
                                 <controls:OrbitalLogoControl Width="92" Height="92" />
                             </Panel>
-                            <StackPanel Grid.Column="2" Spacing="6">
-                                <TextBlock Text="DL LAUNCHER" Classes="eyebrow" />
-                                <TextBlock Text="{Binding AppVersion}" Classes="h1" FontSize="20" />
-                                <TextBlock Text="{Binding AuthorCredit}" FontSize="13.5" Foreground="{DynamicResource ThemeAccentSecondaryBrush}" FontWeight="SemiBold" />
-                                <TextBlock Text="Чистая кроссплатформенная архитектура на C# (.NET 8) + Avalonia UI + CommunityToolkit.Mvvm. Спроектировано с фокусом на скорость, атмосферу и современную эстетику."
+                            <StackPanel Grid.Column="2" Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                    <TextBlock Text="DL Launcher" Classes="h1" FontSize="22" VerticalAlignment="Center" />
+                                    <Border Classes="neutral-badge" CornerRadius="999" Padding="10,4" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding CurrentVersionTag}"
+                                                   FontFamily="{DynamicResource ThemeMonoFont}"
+                                                   FontSize="11.5"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="#34D399" />
+                                    </Border>
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding RuntimeSummary}"
+                                           FontFamily="{DynamicResource ThemeMonoFont}"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource ThemeTextMutedBrush}" />
+
+                                <TextBlock Text="{Binding AuthorCredit}"
+                                           FontSize="13.5"
+                                           Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
+                                           FontWeight="SemiBold" />
+
+                                <TextBlock Text="Чистая кроссплатформенная архитектура на C# (.NET 8) + Avalonia UI. 16 живых тем, 3D-скины, автообновление через GitHub Releases и шаринг модпаков .dlpack."
                                            Classes="caption"
                                            TextWrapping="Wrap" />
-                                <Border Classes="glass-subcard" Padding="12,9" Margin="0,6,0,0">
+
+                                <WrapPanel Orientation="Horizontal" Margin="0,4,0,2">
+                                    <Button Classes="play-cta" Height="36" MinWidth="0" Padding="16,0" FontSize="12.5" Margin="0,0,8,8"
+                                            Content="{Binding UpdateHeaderButtonText}"
+                                            IsEnabled="{Binding !IsCheckingUpdates}"
+                                            Command="{Binding HeaderUpdateActionCommand}" />
+                                    <Button Classes="glass-btn" Height="36" Padding="14,0" FontSize="12.5" Margin="0,0,8,8"
+                                            Content="Официальный сайт ↗"
+                                            ToolTip.Tip="{Binding WebsiteUrlDisplay}"
+                                            Command="{Binding OpenWebsiteCommand}" />
+                                    <Button Classes="glass-btn" Height="36" Padding="14,0" FontSize="12.5" Margin="0,0,8,8"
+                                            Content="GitHub ↗"
+                                            Command="{Binding OpenGitHubRepoCommand}" />
+                                    <Button Classes="glass-btn" Height="36" Padding="14,0" FontSize="12.5" Margin="0,0,0,8"
+                                            Content="Релизы ↗"
+                                            Command="{Binding OpenReleasePageCommand}" />
+                                </WrapPanel>
+
+                                <Border Classes="glass-subcard" Padding="12,10">
                                     <StackPanel Spacing="4">
+                                        <TextBlock Text="{Binding WebsiteUrlDisplay, StringFormat='Сайт: {0}'}"
+                                                   Classes="mono-meta" FontSize="11" TextWrapping="Wrap" />
                                         <TextBlock Text="{Binding ConfigPathDisplay, StringFormat='Конфиг: {0}'}"
                                                    Classes="mono-meta" FontSize="11" TextWrapping="Wrap" />
                                         <TextBlock Text="Лицензии компонентов: Avalonia UI (MIT) • CommunityToolkit.Mvvm (MIT) • Mojang / Fabric / Quilt / Forge / NeoForge APIs"
@@ -791,7 +956,6 @@
                         </Grid>
                     </Border>
                 </Border>
-
             </StackPanel>
         </ScrollViewer>
     </Grid>
