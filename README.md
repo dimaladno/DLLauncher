@@ -121,7 +121,7 @@
 2. Запустите мастер установки — он создаст **идеально чистую папку всего из 3 элементов** (`DLLauncher.exe`, `data/`, `game/`), без свалки файлов в корне, и при обновлении сохранит все ваши миры, моды и аккаунты.
 
 <p align="center">
-  <img src="assets/screenshots/feature-windows-setup.png" alt="DL Launcher Windows Setup v3.2" width="76%" />
+  <img src="assets/screenshots/feature-windows-setup.png" alt="DL Launcher Windows Setup v4.0" width="76%" />
 </p>
 
 > **Если Windows SmartScreen показывает предупреждение «Система защитила ваш компьютер»:** это стандартно для бесплатных Open Source приложений без платного EV-сертификата. Нажмите **«Подробнее» → «Выполнить в любом случае»** (или проверьте исходный код и соберите лаунчер сами ниже).

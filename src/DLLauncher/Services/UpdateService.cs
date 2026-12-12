@@ -41,7 +41,7 @@ public sealed class UpdateService : IDisposable
         get
         {
             var v = Assembly.GetExecutingAssembly().GetName().Version;
-            return v is null ? new Version(4, 0, 0) : new Version(v.Major, v.Minor, Math.Max(0, v.Build));
+            return v is null ? new Version(4, 0, 1) : new Version(v.Major, v.Minor, Math.Max(0, v.Build));
         }
     }
 
