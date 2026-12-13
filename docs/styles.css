@@ -1693,3 +1693,326 @@ html, body { width: 100%; overflow-x: hidden; }
     #skin3dCanvas { height: 280px; }
     .ll-workspace { padding: 14px 16px 16px; }
 }
+/* ==========================================================================
+   FULL 7-TAB INTERACTIVE LAUNCHER SIMULATOR STYLES
+   ========================================================================== */
+.ll-logo-btn { padding: 0; background: none; border: 0; cursor: pointer; display: grid; place-items: center; }
+.ll-nav-item { cursor: pointer; }
+.ll-rail-bottom { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.ll-nav-sm { width: 32px; height: 32px; }
+.ll-avatar { cursor: pointer; border: 0; transition: transform 0.25s var(--ease); }
+.ll-avatar:hover { transform: scale(1.08); }
+
+.ll-win-title {
+    font-family: var(--font-display);
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.ll-theme-pill { cursor: pointer; transition: border-color 0.25s ease; }
+.ll-theme-pill:hover { border-color: var(--ll-accent); }
+.ll-dot-accent { border: 0; padding: 0; cursor: pointer; }
+
+.ll-workspace {
+    position: relative;
+    overflow: hidden;
+}
+
+.ll-views-layer, .ll-view { position: relative; }
+
+.ll-view {
+    display: none;
+    height: 100%;
+    flex-direction: column;
+    justify-content: space-between;
+    animation: tabFade 0.32s var(--ease);
+}
+
+.ll-view.is-active {
+    display: flex;
+}
+
+@keyframes tabFade {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Persistent 3D Canvas Stage positioned dynamically across Play & Skins tabs */
+.ll-shared-3d {
+    position: absolute;
+    z-index: 5;
+    top: 48px;
+    right: 26px;
+    bottom: 84px;
+    width: 47%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: left 0.45s var(--ease), right 0.45s var(--ease), width 0.45s var(--ease), bottom 0.45s var(--ease), opacity 0.25s ease;
+}
+
+.ll-shared-3d[data-mode="skins"] {
+    right: auto;
+    left: 24px;
+    bottom: 24px;
+    width: 43%;
+}
+
+.ll-shared-3d[data-mode="hidden"] {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+}
+
+.ll-profile-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #E2E8F0;
+    margin-bottom: 10px;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.ll-profile-btn:hover { background: rgba(255, 255, 255, 0.12); border-color: var(--ll-accent); }
+
+.ll-dock-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    color: #94A3B8;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+.ll-dock-icon:hover { background: rgba(255, 255, 255, 0.08); color: #FFFFFF; }
+
+/* Sub-views shared header & segmented tabs */
+.ll-subhead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0 14px;
+}
+
+.ll-subhead > span { font-family: var(--font-display); font-size: 0.96rem; font-weight: 600; }
+
+.ll-mods-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 10px 0 14px;
+    flex-wrap: wrap;
+}
+
+.ll-mods-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.ll-seg-bar {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    gap: 3px;
+}
+
+.ll-seg {
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #94A3B8;
+    transition: all 0.2s ease;
+}
+
+.ll-seg:hover { color: #FFFFFF; }
+.ll-seg.is-on {
+    background: color-mix(in srgb, var(--ll-accent) 20%, transparent);
+    color: var(--ll-accent);
+}
+
+.ll-mini-cta {
+    padding: 7px 14px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--ll-accent), var(--ll-accent2));
+    color: #05070D;
+    font-size: 0.76rem;
+    font-weight: 700;
+    transition: transform 0.2s ease, filter 0.2s ease;
+}
+.ll-mini-cta:hover { transform: translateY(-1px); filter: brightness(1.08); }
+
+.ll-mini-btn {
+    padding: 7px 12px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #E2E8F0;
+    font-size: 0.76rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+.ll-mini-btn:hover { border-color: var(--ll-accent); color: #FFFFFF; }
+.ll-mini-btn.is-on {
+    background: color-mix(in srgb, var(--ll-accent) 22%, transparent);
+    border-color: var(--ll-accent);
+    color: var(--ll-accent);
+}
+
+/* Mods List */
+.ll-mods-list {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    padding-bottom: 6px;
+}
+
+.ll-mod-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(12, 17, 29, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: border-color 0.2s ease;
+}
+.ll-mod-row:hover { border-color: rgba(255, 255, 255, 0.18); }
+
+.ll-mod-info { min-width: 0; }
+.ll-mod-info strong { display: block; font-size: 0.88rem; color: #F8FAFC; }
+.ll-mod-info span { font-size: 0.76rem; color: #94A3B8; }
+
+/* Skins Wardrobe Panel (right half) */
+.ll-skins-layout {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: 18px;
+    height: 100%;
+    padding-top: 12px;
+}
+
+.ll-skins-panel {
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    border-radius: 16px;
+    background: rgba(10, 15, 26, 0.76);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.ll-panel-title {
+    font-family: var(--font-display);
+    font-size: 0.94rem;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.ll-angle-row { display: flex; gap: 6px; margin-bottom: 12px; }
+
+.ll-skin-presets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: auto;
+}
+
+.ll-skin-card {
+    text-align: left;
+    padding: 11px 12px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: all 0.2s ease;
+}
+.ll-skin-card strong { display: block; font-size: 0.82rem; color: #F8FAFC; }
+.ll-skin-card span { font-size: 0.7rem; color: #94A3B8; }
+.ll-skin-card:hover { border-color: rgba(255, 255, 255, 0.2); }
+.ll-skin-card.is-on {
+    background: color-mix(in srgb, var(--ll-accent) 16%, transparent);
+    border-color: var(--ll-accent);
+}
+
+/* Accounts / Server / Settings Cards */
+.ll-acc-list { flex: 1; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.ll-acc-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 15px;
+    border-radius: 12px;
+    background: rgba(12, 17, 29, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ll-acc-row.is-active { border-color: var(--ll-accent); }
+.ll-acc-left { display: flex; align-items: center; gap: 12px; }
+.ll-acc-badge {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--cyan);
+}
+
+.ll-srv-grid, .ll-set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.ll-srv-card, .ll-set-card {
+    padding: 14px;
+    border-radius: 13px;
+    background: rgba(12, 17, 29, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ll-srv-card small { display: block; font-size: 0.72rem; color: #64748B; margin-bottom: 8px; }
+.ll-srv-console {
+    flex: 1;
+    margin: 0;
+    padding: 14px;
+    border-radius: 12px;
+    background: rgba(4, 6, 12, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.55;
+    color: #CBD5E1;
+    overflow: auto;
+}
+
+.ll-ver-badge {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(52, 211, 153, 0.14);
+    color: var(--emerald);
+}
+
+.ll-set-row { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 10px; }
+.ll-range { width: 100%; accent-color: var(--ll-accent); cursor: pointer; }
+.ll-set-themes { display: flex; flex-wrap: wrap; gap: 6px; }
+
+@media (max-width: 860px) {
+    .ll-shared-3d { position: static; width: 100%; height: auto; margin-top: 8px; }
+    .ll-shared-3d[data-mode="skins"] { width: 100%; }
+    .ll-skins-layout, .ll-srv-grid, .ll-set-grid { grid-template-columns: 1fr; }
+    .ll-skin-spacer-left { display: none; }
+}
+/* Clean top-aligned flex layout for secondary simulator tabs (no center void) */
+.ll-view:not([data-view="play"]) { justify-content: flex-start; gap: 12px; }
+.ll-skins-layout { height: auto; align-items: start; }
+.ll-skin-presets { margin-top: 6px; }
+.ll-subhead { margin: 6px 0 4px; }
+.ll-mods-head { margin: 6px 0 4px; }
+.ll-mods-list, .ll-acc-list, .ll-srv-console { flex: 0 1 auto; max-height: 410px; }

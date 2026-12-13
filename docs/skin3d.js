@@ -29,6 +29,11 @@ window.DLSkin3D = (() => {
             name: 'Crimson Ronin',
             hoodDark: '#1C1317', hoodMid: '#2D1D24', hoodLight: '#442B35', hoodRim: '#6B3447',
             face: '#100B0D', eye: '#FB7185', wrapDark: '#25171D', wrapLight: '#3B232D', accent: '#F43F5E'
+        },
+        sentinel: {
+            name: 'Golden Sentinel',
+            hoodDark: '#1C160C', hoodMid: '#2F2413', hoodLight: '#4E3B1D', hoodRim: '#8C6828',
+            face: '#120E08', eye: '#FBBF24', wrapDark: '#261D0F', wrapLight: '#3E2E16', accent: '#F59E0B'
         }
     };
 
@@ -252,6 +257,8 @@ window.DLSkin3D = (() => {
         let pitch = -0.11;
         let spinSpeed = 0.35;
         let isAutoSpin = false;
+        let isSlim = false;
+        let camBiasYaw = -0.36;
         let isWalking = true;
         let isDragging = false;
         let lastX = 0, lastY = 0;
@@ -301,7 +308,7 @@ window.DLSkin3D = (() => {
                 yaw += spinSpeed * dt;
             } else if (!isDragging) {
                 // Smooth subtle sway around showcase 3/4 pose + head/body follow mouse
-                const targetYaw = -0.36 + Math.sin(time * 0.7) * 0.14 + lookX * 0.34;
+                const targetYaw = camBiasYaw + Math.sin(time * 0.7) * 0.12 + lookX * 0.34;
                 yaw += (targetYaw - yaw) * Math.min(1, dt * 4);
                 const targetPitch = -0.11 + lookY * 0.12;
                 pitch += (targetPitch - pitch) * Math.min(1, dt * 4);
@@ -354,18 +361,20 @@ window.DLSkin3D = (() => {
                 right: [0,8,8,8], front: [8,8,8,8], left: [16,8,8,8], back: [24,8,8,8]
             }, headMat, [0, -10 + bob, 0], camMat);
 
-            // Right Arm (pivots from shoulder y = -5)
+            // Right Arm (supports Classic 4px & Slim 3px)
+            const armW = isSlim ? 3 : 4;
+            const armOffsetX = isSlim ? 5.5 : 6;
             const rArmRot = matRotX(armSwing);
-            const rArmPos = addV([6, -5 + bob, 0], applyMat(rArmRot, [0, 5, 0]));
-            buildBoxFaces(faces, skinTex, 4, 12, 4, {
+            const rArmPos = addV([armOffsetX, -5 + bob, 0], applyMat(rArmRot, [0, 5, 0]));
+            buildBoxFaces(faces, skinTex, armW, 12, 4, {
                 top: [44,16,4,4], bottom: [48,16,4,4],
                 right: [40,20,4,12], front: [44,20,4,12], left: [48,20,4,12], back: [52,20,4,12]
             }, rArmRot, rArmPos, camMat);
 
             // Left Arm
             const lArmRot = matRotX(-armSwing);
-            const lArmPos = addV([-6, -5 + bob, 0], applyMat(lArmRot, [0, 5, 0]));
-            buildBoxFaces(faces, skinTex, 4, 12, 4, {
+            const lArmPos = addV([-armOffsetX, -5 + bob, 0], applyMat(lArmRot, [0, 5, 0]));
+            buildBoxFaces(faces, skinTex, armW, 12, 4, {
                 top: [36,48,4,4], bottom: [40,48,4,4],
                 right: [32,52,4,12], front: [36,52,4,12], left: [40,52,4,12], back: [44,52,4,12]
             }, lArmRot, lArmPos, camMat);
@@ -420,6 +429,10 @@ window.DLSkin3D = (() => {
             },
             toggleWalk() { isWalking = !isWalking; return isWalking; },
             toggleSpin() { isAutoSpin = !isAutoSpin; return isAutoSpin; },
+            setSpin(on) { isAutoSpin = !!on; return isAutoSpin; },
+            setAngle(y, p) { isAutoSpin = false; camBiasYaw = y; yaw = y; if (typeof p === 'number') pitch = p; },
+            setSlim(slim) { isSlim = !!slim; return isSlim; },
+            resize() { resize(); },
             getThemes() { return THEMES; }
         };
     }
