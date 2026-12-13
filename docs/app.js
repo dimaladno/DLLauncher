@@ -100,28 +100,113 @@
         })();
     }
 
-    // 4. Hero Quick-Theme Dots + 3D Tilt on Preview Frame
-    const heroImg = $('heroPreviewImg');
+        // 4. Live 3D Skin & Interactive Mini-Launcher Engine
+    const skinEngine = window.DLSkin3D?.mount('skin3dCanvas');
+    const liveLauncher = $('heroTiltFrame');
+    const THEME_META = {
+        midnight: 'Obsidian Prism', borealis: 'Borealis', crimson: 'Cyber Crimson',
+        sakura: 'Sakura Noir', emerald: 'Emerald Void', gold: 'Obsidian Gold', amethyst: 'Amethyst Noir'
+    };
+
     const heroDots = [...document.querySelectorAll('#heroQuickThemes .qt-dot')];
     heroDots.forEach(dot => dot.addEventListener('click', () => {
-        if (dot.classList.contains('is-active')) return;
+        const key = dot.dataset.theme;
+        if (!key) return;
         heroDots.forEach(d => d.classList.remove('is-active'));
         dot.classList.add('is-active');
-        root.style.setProperty('--hero-glow', dot.dataset.glow || 'rgba(56,189,248,0.3)');
-        if (heroImg) {
-            heroImg.classList.add('is-switching');
-            const next = new Image();
-            next.onload = () => {
-                heroImg.src = dot.dataset.img;
-                heroImg.classList.remove('is-switching');
-            };
-            next.onerror = () => {
-                heroImg.src = dot.dataset.img;
-                heroImg.classList.remove('is-switching');
-            };
-            next.src = dot.dataset.img;
+        const palette = skinEngine?.setTheme(key);
+        if (palette && liveLauncher) {
+            liveLauncher.style.setProperty('--ll-accent', palette.accent);
+            liveLauncher.style.setProperty('--ll-accent2', palette.accent2);
+            liveLauncher.style.setProperty('--ll-bg1', palette.bg1);
+            liveLauncher.style.setProperty('--ll-bg2', palette.bg2);
+            root.style.setProperty('--hero-glow', palette.glow);
         }
+        if ($('llThemeBadge')) $('llThemeBadge').textContent = THEME_META[key] || key;
     }));
+
+    $('btnSkinWalk')?.addEventListener('click', (e) => {
+        const on = skinEngine?.toggleWalk();
+        e.currentTarget.classList.toggle('is-on', !!on);
+    });
+
+    $('btnSkinSpin')?.addEventListener('click', (e) => {
+        const on = skinEngine?.toggleSpin();
+        e.currentTarget.classList.toggle('is-on', !!on);
+    });
+
+    const skinsOrder = [['shadow', 'Reaper'], ['prism', 'Prism'], ['crimson', 'Ronin']];
+    let skinIdx = 0;
+    $('btnSkinNext')?.addEventListener('click', () => {
+        skinIdx = (skinIdx + 1) % skinsOrder.length;
+        const [k, label] = skinsOrder[skinIdx];
+        skinEngine?.setSkin(k);
+        if ($('lblSkinName')) $('lblSkinName').textContent = label;
+    });
+
+    const versOrder = ['26.2', '1.21.4', '1.20.1', '1.16.5'];
+    let verIdx = 0;
+    $('btnCycleVer')?.addEventListener('click', () => {
+        verIdx = (verIdx + 1) % versOrder.length;
+        const v = versOrder[verIdx];
+        if ($('llVersionText')) $('llVersionText').textContent = v;
+        if ($('dockVerVal')) $('dockVerVal').textContent = `${v} ▾`;
+    });
+
+    const loadersOrder = ['Fabric', 'NeoForge', 'Forge', 'OptiFine', 'Vanilla'];
+    let loaderIdx = 0;
+    $('btnCycleLoader')?.addEventListener('click', () => {
+        loaderIdx = (loaderIdx + 1) % loadersOrder.length;
+        const l = loadersOrder[loaderIdx];
+        if ($('llLoaderText')) $('llLoaderText').textContent = l;
+        if ($('dockLoaderVal')) $('dockLoaderVal').innerHTML = `<i class="ll-loader-dot-sm"></i>${l} ▾`;
+    });
+
+    let demoLaunching = false;
+    $('btnDemoPlay')?.addEventListener('click', () => {
+        if (demoLaunching) return;
+        demoLaunching = true;
+        const wrap = $('llProgressWrap');
+        const fill = $('llProgressFill');
+        const msg = $('llProgressMsg');
+        const btnLbl = $('lblDemoPlay');
+        if (wrap) wrap.hidden = false;
+        if (btnLbl) btnLbl.textContent = 'ЗАПУСК…';
+
+        const steps = [
+            [24, 'Проверка Java 25…'],
+            [56, 'Загрузка библиотек Fabric…'],
+            [88, 'Инжект 3D-скина и плаща…'],
+            [100, 'Minecraft запущен ✓']
+        ];
+        steps.forEach(([pct, text], idx) => {
+            setTimeout(() => {
+                if (fill) fill.style.width = `${pct}%`;
+                if (msg) msg.textContent = text;
+                if ($('llLaunchStatus') && pct === 100) $('llLaunchStatus').textContent = '● В игре';
+                if (idx === steps.length - 1) {
+                    setTimeout(() => {
+                        demoLaunching = false;
+                        if (wrap) wrap.hidden = true;
+                        if (fill) fill.style.width = '0%';
+                        if (btnLbl) btnLbl.textContent = '▶ ИГРАТЬ';
+                        if ($('llLaunchStatus')) $('llLaunchStatus').textContent = '';
+                    }, 1800);
+                }
+            }, idx * 480);
+        });
+    });
+
+    // Cursor border spotlight on Bento & Download cards
+    if (fine && !reduce) {
+        document.querySelectorAll('.bento-card, .dl-card').forEach(card => {
+            card.addEventListener('pointermove', (e) => {
+                const r = card.getBoundingClientRect();
+                card.style.setProperty('--mx', `${(e.clientX - r.left).toFixed(1)}px`);
+                card.style.setProperty('--my', `${(e.clientY - r.top).toFixed(1)}px`);
+            });
+        });
+    }
 
     function attachTilt(el, maxDeg = 4.5) {
         if (!el || !fine || reduce) return;
@@ -133,7 +218,7 @@
         });
         el.addEventListener('mouseleave', () => { el.style.transform = ''; });
     }
-    attachTilt($('heroTiltFrame'), 3.8);
+    attachTilt($('heroTiltFrame'), 1.8);
     attachTilt($('theatreCard'), 3.2);
 
     // 5. Showcase Interactive Pills (smooth fade/scale transition)
