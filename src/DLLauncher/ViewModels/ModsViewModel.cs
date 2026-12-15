@@ -20,6 +20,8 @@ public sealed partial class ModsViewModel : ViewModelBase
     private readonly ModpackService _modpackService;
     private readonly Action<string, string, WarningSeverity> _notify;
     private CancellationTokenSource? _searchCts;
+    private CancellationTokenSource? _reloadCts;
+    private readonly SemaphoreSlim _reloadLock = new(1, 1);
 
     public ObservableCollection<LaunchProfile> Profiles { get; } = [];
 
@@ -27,6 +29,7 @@ public sealed partial class ModsViewModel : ViewModelBase
     private LaunchProfile _activeProfile = LaunchProfile.CreateDefault();
 
     public ObservableCollection<InstalledMod> InstalledMods { get; } = [];
+    public ObservableCollection<InstalledMod> FilteredInstalledMods { get; } = [];
     public ObservableCollection<ModDependencyWarning> Warnings { get; } = [];
     public ObservableCollection<RemoteModItem> SearchResults { get; } = [];
     public ObservableCollection<CuratedModpackPreset> CuratedModpacks { get; } = [];
@@ -72,7 +75,53 @@ public sealed partial class ModsViewModel : ViewModelBase
     public bool IsCatMagic => SelectedCategory == "magic";
 
     public bool HasNoInstalledMods => !IsLoadingInstalled && InstalledMods.Count == 0;
+    public bool HasNoFilteredInstalledMods => !IsLoadingInstalled && InstalledMods.Count > 0 && FilteredInstalledMods.Count == 0;
     public string InstalledTabLabel => InstalledMods.Count > 0 ? $"Установленные ({InstalledMods.Count})" : "Установленные";
+    public string CuratedPacksTabLabel => $"Сборки ({CuratedModpacks.Count})";
+
+    // Installed content search, category filter, sorting & safe delete confirmation
+    [ObservableProperty] private string _installedSearchQuery = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsInstFilterAll))]
+    [NotifyPropertyChangedFor(nameof(IsInstFilterMod))]
+    [NotifyPropertyChangedFor(nameof(IsInstFilterResourcePack))]
+    [NotifyPropertyChangedFor(nameof(IsInstFilterShader))]
+    [NotifyPropertyChangedFor(nameof(IsInstFilterDatapack))]
+    private string _installedTypeFilter = "All";
+
+    [ObservableProperty] private string _installedSortBy = "По имени";
+    public IReadOnlyList<string> InstalledSortOptions { get; } = ["По имени", "Сначала вкл.", "По размеру", "По типу"];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSortDownloads))]
+    [NotifyPropertyChangedFor(nameof(IsSortUpdated))]
+    [NotifyPropertyChangedFor(nameof(IsSortNewest))]
+    private string _onlineSortBy = "downloads";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPendingDelete))]
+    [NotifyPropertyChangedFor(nameof(PendingDeletePrompt))]
+    private InstalledMod? _pendingDeleteMod;
+
+    public bool IsInstFilterAll => InstalledTypeFilter == "All";
+    public bool IsInstFilterMod => InstalledTypeFilter == "Mod";
+    public bool IsInstFilterResourcePack => InstalledTypeFilter == "ResourcePack";
+    public bool IsInstFilterShader => InstalledTypeFilter == "Shader";
+    public bool IsInstFilterDatapack => InstalledTypeFilter == "Datapack";
+
+    public bool IsSortDownloads => OnlineSortBy == "downloads";
+    public bool IsSortUpdated => OnlineSortBy == "updated";
+    public bool IsSortNewest => OnlineSortBy == "newest";
+
+    public bool HasPendingDelete => PendingDeleteMod is not null;
+    public string PendingDeletePrompt => PendingDeleteMod is null
+        ? string.Empty
+        : $"Удалить «{PendingDeleteMod.Name}» ({PendingDeleteMod.FileName}) с диска?";
+
+    partial void OnInstalledSearchQueryChanged(string value) => ApplyInstalledFilter();
+    partial void OnInstalledTypeFilterChanged(string value) => ApplyInstalledFilter();
+    partial void OnInstalledSortByChanged(string value) => ApplyInstalledFilter();
 
     [ObservableProperty]
     private bool _isLoadingInstalled;
@@ -121,7 +170,8 @@ public sealed partial class ModsViewModel : ViewModelBase
                         ?? LaunchProfile.CreateDefault();
 
         await ReloadInstalledAsync();
-        if (SearchResults.Count == 0)
+        MarkInstalledSearchHits();
+            if (SearchResults.Count == 0)
             await SearchOnlineModsAsync();
     }
 
@@ -245,15 +295,36 @@ public sealed partial class ModsViewModel : ViewModelBase
     [RelayCommand]
     private async Task ReloadInstalledAsync()
     {
+        var previous = Interlocked.Exchange(ref _reloadCts, new CancellationTokenSource());
+        try { previous?.Cancel(); previous?.Dispose(); } catch { /* ignore */ }
+        var ct = _reloadCts!.Token;
+
+        try
+        {
+            await _reloadLock.WaitAsync(ct);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
         IsLoadingInstalled = true;
         try
         {
-            var mods = await _modService.ScanInstalledModsAsync(ActiveProfile);
+            var mods = await _modService.ScanInstalledModsAsync(ActiveProfile, ct);
+            if (ct.IsCancellationRequested) return;
+
             InstalledMods.Clear();
             foreach (var m in mods)
                 InstalledMods.Add(m);
 
+            ApplyInstalledFilter();
+            MarkInstalledSearchHits();
             RebuildWarnings();
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by a newer profile/reload request
         }
         catch (Exception ex)
         {
@@ -264,7 +335,9 @@ public sealed partial class ModsViewModel : ViewModelBase
         {
             IsLoadingInstalled = false;
             OnPropertyChanged(nameof(HasNoInstalledMods));
+            OnPropertyChanged(nameof(HasNoFilteredInstalledMods));
             OnPropertyChanged(nameof(InstalledTabLabel));
+            _reloadLock.Release();
         }
     }
 
@@ -277,15 +350,56 @@ public sealed partial class ModsViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void SetInstalledTypeFilter(string filter)
+    {
+        if (!string.IsNullOrWhiteSpace(filter))
+            InstalledTypeFilter = filter;
+    }
+
+    [RelayCommand]
+    private async Task SetOnlineSortAsync(string sortKey)
+    {
+        if (string.IsNullOrWhiteSpace(sortKey) || string.Equals(OnlineSortBy, sortKey, StringComparison.OrdinalIgnoreCase))
+            return;
+        OnlineSortBy = sortKey;
+        await SearchOnlineModsAsync();
+    }
+
+    [RelayCommand]
+    private void RequestDeleteMod(InstalledMod? mod)
+    {
+        PendingDeleteMod = mod;
+    }
+
+    [RelayCommand]
+    private void CancelDeleteMod()
+    {
+        PendingDeleteMod = null;
+    }
+
+    [RelayCommand]
+    private async Task ConfirmDeleteModAsync()
+    {
+        var mod = PendingDeleteMod;
+        if (mod is null) return;
+        PendingDeleteMod = null;
+        await DeleteModAsync(mod);
+    }
+
+    [RelayCommand]
     private async Task DeleteModAsync(InstalledMod? mod)
     {
         if (mod is null) return;
         await _modService.DeleteModAsync(mod);
         InstalledMods.Remove(mod);
-        RebuildWarnings();
+        ApplyInstalledFilter();
+        ApplyInstalledFilter();
+            MarkInstalledSearchHits();
+            RebuildWarnings();
+        MarkInstalledSearchHits();
         OnPropertyChanged(nameof(HasNoInstalledMods));
         OnPropertyChanged(nameof(InstalledTabLabel));
-        _notify("Мод удалён", mod.Name, WarningSeverity.Info);
+        _notify("Файл удалён", mod.Name, WarningSeverity.Info);
     }
 
     [RelayCommand]
@@ -319,6 +433,7 @@ public sealed partial class ModsViewModel : ViewModelBase
                 SearchSource,
                 SelectedContentType,
                 SelectedCategory,
+                sortBy: OnlineSortBy,
                 ct: token);
 
             token.ThrowIfCancellationRequested();
@@ -327,6 +442,7 @@ public sealed partial class ModsViewModel : ViewModelBase
             foreach (var h in hits)
                 SearchResults.Add(h);
 
+            MarkInstalledSearchHits();
             if (SearchResults.Count == 0)
                 StatusMessage = $"По запросу ничего не найдено для {ActiveProfile.MinecraftVersion} ({ActiveProfile.PrimaryLoader}).";
         }
@@ -487,5 +603,51 @@ public sealed partial class ModsViewModel : ViewModelBase
         foreach (var w in list)
             Warnings.Add(w);
         OnPropertyChanged(nameof(HasWarnings));
+    }
+
+    public void ApplyInstalledFilter()
+    {
+        IEnumerable<InstalledMod> q = InstalledMods;
+
+        if (!string.Equals(InstalledTypeFilter, "All", StringComparison.OrdinalIgnoreCase) &&
+            Enum.TryParse<ModContentType>(InstalledTypeFilter, true, out var filterType))
+        {
+            q = q.Where(m => m.ContentType == filterType);
+        }
+
+        if (!string.IsNullOrWhiteSpace(InstalledSearchQuery))
+        {
+            var term = InstalledSearchQuery.Trim();
+            q = q.Where(m =>
+                m.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                m.FileName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                m.Description.Contains(term, StringComparison.OrdinalIgnoreCase));
+        }
+
+        q = InstalledSortBy switch
+        {
+            "Сначала вкл." => q.OrderByDescending(m => m.IsEnabled).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase),
+            "По размеру" => q.OrderByDescending(m => m.FileSizeBytes).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase),
+            "По типу" => q.OrderBy(m => m.ContentType).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase),
+            _ => q.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
+        };
+
+        FilteredInstalledMods.Clear();
+        foreach (var item in q)
+            FilteredInstalledMods.Add(item);
+
+        OnPropertyChanged(nameof(HasNoFilteredInstalledMods));
+    }
+
+    private void MarkInstalledSearchHits()
+    {
+        if (SearchResults.Count == 0) return;
+        foreach (var hit in SearchResults)
+        {
+            hit.IsInstalled = InstalledMods.Any(m =>
+                m.ContentType == hit.ContentType &&
+                (!string.IsNullOrWhiteSpace(hit.Slug) && (m.FileName.Contains(hit.Slug, StringComparison.OrdinalIgnoreCase) || m.ModId.Equals(hit.Slug, StringComparison.OrdinalIgnoreCase)) ||
+                 !string.IsNullOrWhiteSpace(hit.Title) && m.Name.Contains(hit.Title, StringComparison.OrdinalIgnoreCase)));
+        }
     }
 }

@@ -121,4 +121,45 @@ public partial class SettingsView : UserControl
         if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } path)
             vm.GameDirectory = path;
     }
+
+    private async void OnExportSettingsBackupClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SettingsViewModel vm) return;
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is null) return;
+
+        var saved = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Экспорт резервной копии настроек DL Launcher",
+            SuggestedFileName = $"dl-launcher-backup-{DateTime.Now:yyyyMMdd}.json",
+            DefaultExtension = "json",
+            FileTypeChoices =
+            [
+                new FilePickerFileType("Резервная копия настроек (JSON)") { Patterns = ["*.json"] }
+            ]
+        });
+
+        if (saved?.TryGetLocalPath() is { } path)
+            await vm.ExportSettingsBackupAsync(path);
+    }
+
+    private async void OnImportSettingsBackupClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SettingsViewModel vm) return;
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is null) return;
+
+        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Восстановление настроек из резервной копии (.json)",
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new FilePickerFileType("Резервная копия настроек (JSON)") { Patterns = ["*.json"] }
+            ]
+        });
+
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
+            await vm.ImportSettingsBackupAsync(path);
+    }
 }

@@ -881,12 +881,43 @@
                             </StackPanel>
 
                             <WrapPanel Orientation="Horizontal">
+                                <Button Classes="glass-btn" Margin="0,0,8,8" Content="Экспорт настроек" Click="OnExportSettingsBackupClick" />
+                                <Button Classes="glass-btn" Margin="0,0,8,8" Content="Восстановить бэкап" Click="OnImportSettingsBackupClick" />
+                                <Button Classes="glass-btn" Margin="0,0,8,8" Content="Проверить целостность"
+                                        IsEnabled="{Binding !IsCheckingIntegrity}"
+                                        Command="{Binding RunIntegrityCheckCommand}" />
                                 <Button Classes="glass-btn" Margin="0,0,8,8" Content="Мастер настройки" Command="{Binding OpenOnboardingWizardCommand}" />
                                 <Button Classes="glass-btn" Margin="0,0,8,8" Content="{Binding Loc.OpenLogsFolder}" Command="{Binding OpenLogsFolderCommand}" />
                                 <Button Classes="ghost-btn" Margin="0,0,0,8" Foreground="#FB7185"
                                         Content="{Binding Loc.ResetDefaults}"
-                                        Command="{Binding ResetDefaultsCommand}" />
+                                        Command="{Binding RequestResetDefaultsCommand}" />
                             </WrapPanel>
+
+                            <!-- Integrity Check Status -->
+                            <Border Classes="glass-subcard" Padding="12,9" IsVisible="{Binding HasIntegrityStatus}">
+                                <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                                    <Ellipse Width="7" Height="7" Fill="#34D399" IsVisible="{Binding !HasIntegrityIssues}" VerticalAlignment="Center" />
+                                    <Ellipse Width="7" Height="7" Fill="#FBBF24" IsVisible="{Binding HasIntegrityIssues}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding IntegrityStatusText}" FontSize="12" Foreground="{DynamicResource ThemeTextPrimaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Safe 2-Step Reset Confirmation -->
+                            <Border Background="{DynamicResource ThemeDangerSoftBrush}"
+                                    BorderBrush="{DynamicResource ThemeDangerBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="12"
+                                    Padding="14,10"
+                                    IsVisible="{Binding IsConfirmingResetDefaults}">
+                                <Grid ColumnDefinitions="*,12,Auto,8,Auto">
+                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="Сбросить все настройки до значений по умолчанию?" FontSize="12.5" FontWeight="SemiBold" Foreground="#FDA4AF" />
+                                        <TextBlock Text="Ваши миры, моды и сохранённые скины на диске останутся нетронутыми." Classes="caption" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Classes="glass-btn" Padding="12,6" FontSize="12" Content="Отмена" Command="{Binding CancelResetDefaultsCommand}" />
+                                    <Button Grid.Column="4" Classes="danger-btn" Padding="14,6" FontSize="12" Content="Сбросить" Command="{Binding ConfirmResetDefaultsCommand}" />
+                                </Grid>
+                            </Border>
                         </StackPanel>
                     </Border>
                 </StackPanel>

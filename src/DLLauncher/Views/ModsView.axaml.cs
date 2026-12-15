@@ -89,4 +89,13 @@ public partial class ModsView : UserControl
         if (localPaths.Count > 0)
             await vm.HandleDroppedFilesAsync(localPaths);
     }
+
+    private void OnSearchBoxKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && DataContext is ModsViewModel vm)
+        {
+            e.Handled = true;
+            _ = vm.SearchOnlineModsCommand.ExecuteAsync(null);
+        }
+    }
 }

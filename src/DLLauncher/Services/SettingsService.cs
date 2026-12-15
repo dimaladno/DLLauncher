@@ -144,25 +144,45 @@ public sealed class SettingsService : ISettingsService
 
             if (!File.Exists(ConfigFilePath))
             {
-                Config = new LauncherConfig();
-                Config.Game.GameDirectory = DefaultGameDirectory;
-                NormalizeConfig();
-                await SaveInternalAsync(ct);
+                if (await TryRestoreFromBackupInternalAsync(ct))
+                {
+                    NormalizeConfig();
+                    await SaveInternalAsync(ct);
+                }
+                else
+                {
+                    Config = new LauncherConfig();
+                    Config.Game.GameDirectory = DefaultGameDirectory;
+                    NormalizeConfig();
+                    await SaveInternalAsync(ct);
+                }
                 return;
             }
 
             var json = await File.ReadAllTextAsync(ConfigFilePath, ct);
             var loaded = JsonSerializer.Deserialize<LauncherConfig>(json, JsonOptions);
-            Config = loaded ?? new LauncherConfig();
+            if (loaded is null)
+                throw new InvalidDataException("Empty config.json payload.");
+
+            Config = loaded;
+            var migrated = NormalizeConfig();
+            if (migrated)
+                await SaveInternalAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            LauncherLogger.Current?.Warn("Settings", $"Повреждён config.json ({ex.Message}) — сохраняем копию и пробуем восстановить из резервной копии.");
+            QuarantineCorruptedConfig();
+
+            if (!await TryRestoreFromBackupInternalAsync(ct))
+            {
+                Config = new LauncherConfig();
+                Config.Game.GameDirectory = DefaultGameDirectory;
+            }
 
             NormalizeConfig();
-        }
-        catch
-        {
-            Config = new LauncherConfig();
-            Config.Game.GameDirectory = DefaultGameDirectory;
-            NormalizeConfig();
             EnsureDirectories();
+            try { await SaveInternalAsync(ct); } catch { /* non-fatal */ }
         }
         finally
         {
@@ -170,6 +190,37 @@ public sealed class SettingsService : ISettingsService
         }
 
         SettingsChanged?.Invoke(this, Config);
+    }
+
+    private void QuarantineCorruptedConfig()
+    {
+        try
+        {
+            if (File.Exists(ConfigFilePath))
+            {
+                var quarantine = $"{ConfigFilePath}.corrupted.{DateTime.UtcNow:yyyyMMddHHmmss}";
+                File.Copy(ConfigFilePath, quarantine, overwrite: true);
+            }
+        }
+        catch { /* ignore */ }
+    }
+
+    private async Task<bool> TryRestoreFromBackupInternalAsync(CancellationToken ct)
+    {
+        var bakPath = ConfigFilePath + ".bak";
+        if (!File.Exists(bakPath)) return false;
+        try
+        {
+            var bakJson = await File.ReadAllTextAsync(bakPath, ct);
+            var restored = JsonSerializer.Deserialize<LauncherConfig>(bakJson, JsonOptions);
+            if (restored is null) return false;
+            Config = restored;
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public async Task SaveAsync(CancellationToken ct = default)
@@ -223,12 +274,124 @@ public sealed class SettingsService : ISettingsService
         return dir;
     }
 
+    public async Task ExportBackupAsync(string destinationPath, CancellationToken ct = default)
+    {
+        await _ioLock.WaitAsync(ct);
+        try
+        {
+            NormalizeConfig();
+            var dir = Path.GetDirectoryName(destinationPath);
+            if (!string.IsNullOrWhiteSpace(dir))
+                Directory.CreateDirectory(dir);
+            var savedKey = Config.Launcher.CurseForgeApiKey;
+            try
+            {
+                Config.Launcher.CurseForgeApiKey = string.Empty;
+                var json = JsonSerializer.Serialize(Config, JsonOptions);
+                await File.WriteAllTextAsync(destinationPath, json, ct);
+            }
+            finally
+            {
+                Config.Launcher.CurseForgeApiKey = savedKey;
+            }
+        }
+        finally
+        {
+            _ioLock.Release();
+        }
+    }
+
+    public async Task<(bool Success, string Message)> ImportBackupAsync(string sourcePath, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath))
+            return (false, "Файл резервной копии не найден.");
+
+        var fi = new FileInfo(sourcePath);
+        if (fi.Length == 0 || fi.Length > 2 * 1024 * 1024)
+            return (false, "Некорректный размер файла резервной копии (ожидается до 2 МБ).");
+
+        LauncherConfig? imported;
+        try
+        {
+            var json = await File.ReadAllTextAsync(sourcePath, ct);
+            imported = JsonSerializer.Deserialize<LauncherConfig>(json, JsonOptions);
+            if (imported is null || imported.Game is null || imported.Appearance is null)
+                return (false, "Файл не является корректной резервной копией настроек DL Launcher.");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Не удалось прочитать JSON резервной копии: {ex.Message}");
+        }
+
+        await _ioLock.WaitAsync(ct);
+        try
+        {
+            // Keep pre-restore backup before replacing live config
+            if (File.Exists(ConfigFilePath))
+                File.Copy(ConfigFilePath, ConfigFilePath + ".pre-restore.bak", overwrite: true);
+
+            Config = imported;
+            NormalizeConfig();
+            await SaveInternalAsync(ct);
+        }
+        finally
+        {
+            _ioLock.Release();
+        }
+
+        SettingsChanged?.Invoke(this, Config);
+        return (true, $"Настройки восстановлены ({Config.Profiles.Count} проф., {Config.Accounts.Count} акк.).");
+    }
+
+    public Task<string> RunIntegrityCheckAsync(CancellationToken ct = default)
+    {
+        return Task.Run(() =>
+        {
+            EnsureDirectories();
+            var issues = new System.Collections.Generic.List<string>();
+            var gameDir = string.IsNullOrWhiteSpace(Config.Game.GameDirectory) ? DefaultGameDirectory : Config.Game.GameDirectory;
+
+            if (!File.Exists(ConfigFilePath) || new FileInfo(ConfigFilePath).Length < 10)
+                issues.Add("config.json отсутствует или пуст");
+
+            var checkedArchives = 0;
+            foreach (var sub in new[] { "mods", "resourcepacks", "shaderpacks", "datapacks" })
+            {
+                var folder = Path.Combine(gameDir, sub);
+                if (!Directory.Exists(folder)) continue;
+                foreach (var file in Directory.EnumerateFiles(folder))
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (!file.EndsWith(".jar", StringComparison.OrdinalIgnoreCase) &&
+                        !file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    checkedArchives++;
+                    if (new FileInfo(file).Length == 0)
+                        issues.Add($"пустой файл {sub}/{Path.GetFileName(file)}");
+                }
+            }
+
+            if (issues.Count == 0)
+                return $"Целостность в порядке: конфиг, папки и {checkedArchives} архив(ов) модов/ресурс-паков проверены без ошибок.";
+
+            return $"Обнаружено проблем: {issues.Count} ({string.Join("; ", issues.Take(4))}).";
+        }, ct);
+    }
+
     private async Task SaveInternalAsync(CancellationToken ct)
     {
         EnsureDirectories();
         var tempPath = ConfigFilePath + ".tmp";
         var json = JsonSerializer.Serialize(Config, JsonOptions);
         await File.WriteAllTextAsync(tempPath, json, ct);
+
+        if (File.Exists(ConfigFilePath))
+        {
+            try { File.Copy(ConfigFilePath, ConfigFilePath + ".bak", overwrite: true); }
+            catch { /* non-fatal */ }
+        }
+
         File.Move(tempPath, ConfigFilePath, overwrite: true);
     }
 
@@ -289,7 +452,7 @@ public sealed class SettingsService : ISettingsService
         if (!Config.Appearance.HasAppliedHardwarePreset && Config.Appearance.AutoDetectHardware)
         {
             var hw = HardwareProfileService.Detect();
-            if (hw.RecommendLowEndMode)
+            if (hw.RecommendLowEndMode || hw.SystemReducedMotion)
             {
                 Config.Appearance.LowGpuMode = true;
                 Config.Appearance.BlurEnabled = false;

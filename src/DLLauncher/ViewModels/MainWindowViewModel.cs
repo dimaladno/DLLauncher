@@ -59,6 +59,13 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly Action? _shutdownApp;
     private UpdateCheckResult? _pendingUpdate;
     private System.Threading.CancellationTokenSource? _updateCts;
+    private bool _hasAppliedAppearanceOnce;
+    private string? _lastAppliedCustomThemeId;
+    private ThemeType _lastAppliedTheme;
+    private double _lastAppliedOpacity;
+    private bool _lastAppliedBlur;
+    private UiDensity _lastAppliedDensity;
+    private FontPreset _lastAppliedFont;
 
     private readonly Lazy<AccountsViewModel> _accountsLazy;
     private readonly Lazy<ModsViewModel> _modsLazy;
@@ -401,6 +408,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     [RelayCommand]
     private void ToggleSidebar() => IsSidebarCollapsed = !IsSidebarCollapsed;
+
+    [RelayCommand]
+    private void OpenWebsite() => UpdateService.OpenUrl(UpdateService.WebsiteUrl);
 
     [RelayCommand]
     private async Task SelectSidebarProfileAsync(object? param)
@@ -862,20 +872,39 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         TargetFps = cfg.Appearance.TargetFps;
 
         LocalizationService.Instance.SetLanguage(cfg.Appearance.Language);
-        _themeService.ApplyThemeById(
-            cfg.Appearance.CustomThemeId,
-            cfg.Appearance.Theme,
-            cfg.Appearance.CardOpacity,
-            cfg.Appearance.BlurEnabled,
-            cfg.Appearance.Density,
-            out _);
-        if (string.IsNullOrWhiteSpace(cfg.Appearance.CustomThemeId))
-            _themeService.ApplyFontPreset(cfg.Appearance.FontPreset);
-        OnPropertyChanged(nameof(CurrentThemeShortName));
-        OnPropertyChanged(nameof(AllThemes));
-        RebuildQuickThemeItems();
+        var appearanceChanged = !_hasAppliedAppearanceOnce
+            || !string.Equals(_lastAppliedCustomThemeId, cfg.Appearance.CustomThemeId, StringComparison.OrdinalIgnoreCase)
+            || _lastAppliedTheme != cfg.Appearance.Theme
+            || Math.Abs(_lastAppliedOpacity - cfg.Appearance.CardOpacity) > 0.001
+            || _lastAppliedBlur != cfg.Appearance.BlurEnabled
+            || _lastAppliedDensity != cfg.Appearance.Density
+            || _lastAppliedFont != cfg.Appearance.FontPreset;
+
+        if (appearanceChanged)
+        {
+            _themeService.ApplyThemeById(
+                cfg.Appearance.CustomThemeId,
+                cfg.Appearance.Theme,
+                cfg.Appearance.CardOpacity,
+                cfg.Appearance.BlurEnabled,
+                cfg.Appearance.Density,
+                out _);
+            if (string.IsNullOrWhiteSpace(cfg.Appearance.CustomThemeId))
+                _themeService.ApplyFontPreset(cfg.Appearance.FontPreset);
+
+            _hasAppliedAppearanceOnce = true;
+            _lastAppliedCustomThemeId = cfg.Appearance.CustomThemeId;
+            _lastAppliedTheme = cfg.Appearance.Theme;
+            _lastAppliedOpacity = cfg.Appearance.CardOpacity;
+            _lastAppliedBlur = cfg.Appearance.BlurEnabled;
+            _lastAppliedDensity = cfg.Appearance.Density;
+            _lastAppliedFont = cfg.Appearance.FontPreset;
+
+            OnPropertyChanged(nameof(CurrentThemeShortName));
+            OnPropertyChanged(nameof(AllThemes));
+            RebuildQuickThemeItems();
+        }
         RebuildSidebarProfiles();
-        PlayVm.Profiles.CollectionChanged += (_, _) => Dispatcher.UIThread.Post(RebuildSidebarProfiles);
 
         Accounts.Clear();
         foreach (var a in cfg.Accounts)

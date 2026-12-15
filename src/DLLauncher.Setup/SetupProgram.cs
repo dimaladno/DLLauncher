@@ -19,7 +19,7 @@ namespace DLLauncher.Setup
 {
     internal static class SetupProgram
     {
-        public const string VersionText = "4.0.2";
+        public const string VersionText = "4.1.0";
 
         [DllImport("shell32.dll")]
         internal static extern void SHChangeNotify(int wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);

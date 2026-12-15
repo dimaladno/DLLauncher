@@ -22,6 +22,9 @@ public interface ISettingsService
     Task LoadAsync(CancellationToken ct = default);
     Task SaveAsync(CancellationToken ct = default);
     Task ResetToDefaultsAsync(CancellationToken ct = default);
+    Task ExportBackupAsync(string destinationPath, CancellationToken ct = default);
+    Task<(bool Success, string Message)> ImportBackupAsync(string sourcePath, CancellationToken ct = default);
+    Task<string> RunIntegrityCheckAsync(CancellationToken ct = default);
     string GetProfileDirectory(LaunchProfile profile);
 }
 
@@ -199,6 +202,7 @@ public interface IModService
         ModSearchSource source,
         ModContentType contentType = ModContentType.Mod,
         string? category = null,
+        string sortBy = "downloads",
         CancellationToken ct = default);
     Task<(bool Success, int InstalledCount, string Message)> DownloadAndInstallModAsync(LaunchProfile profile, RemoteModItem mod, CancellationToken ct = default);
     Task<(int InstalledCount, string Summary)> InstallFpsBoostPackAsync(LaunchProfile profile, CancellationToken ct = default);

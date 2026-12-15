@@ -10,18 +10,27 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using DLLauncher.Services;
 
 namespace DLLauncher.Controls;
 
 /// <summary>
 /// Lightweight async cached thumbnail renderer for Modrinth / CurseForge content icons
-/// with a refined rounded squircle clip and stylized monogram fallback.
+/// with bounded FIFO cache and zero per-frame brush/pen allocations.
 /// </summary>
 public sealed class RemoteImageControl : Control
 {
+    private const int MaxCachedIcons = 160;
     private static readonly HttpClient SharedHttp = CreateHttpClient();
     private static readonly ConcurrentDictionary<string, Bitmap?> MemoryCache = new(StringComparer.Ordinal);
+    private static readonly ConcurrentQueue<string> CacheOrder = new();
     private static readonly ConcurrentDictionary<string, Task<Bitmap?>> InFlight = new(StringComparer.Ordinal);
+
+    private static readonly IBrush ImageBackingBrush = new SolidColorBrush(Color.FromArgb(240, 15, 20, 32));
+    private static readonly IBrush FallbackTextBrush = new SolidColorBrush(Color.FromArgb(230, 241, 245, 249));
+    private static readonly IPen BorderPen = new Pen(new SolidColorBrush(Color.FromArgb(38, 255, 255, 255)), 1.0);
+    private static readonly Typeface FallbackTypeface = new("Manrope, Inter, Segoe UI, sans-serif", FontStyle.Normal, FontWeight.Bold);
+    private static readonly IBrush[] FallbackTileBrushes = BuildFallbackBrushes();
 
     public static readonly StyledProperty<string?> SourceUrlProperty =
         AvaloniaProperty.Register<RemoteImageControl, string?>(nameof(SourceUrl));
@@ -32,23 +41,9 @@ public sealed class RemoteImageControl : Control
     public static readonly StyledProperty<double> CornerRadiusProperty =
         AvaloniaProperty.Register<RemoteImageControl, double>(nameof(CornerRadius), 10.0);
 
-    public string? SourceUrl
-    {
-        get => GetValue(SourceUrlProperty);
-        set => SetValue(SourceUrlProperty, value);
-    }
-
-    public string FallbackText
-    {
-        get => GetValue(FallbackTextProperty);
-        set => SetValue(FallbackTextProperty, value);
-    }
-
-    public double CornerRadius
-    {
-        get => GetValue(CornerRadiusProperty);
-        set => SetValue(CornerRadiusProperty, value);
-    }
+    public string? SourceUrl { get => GetValue(SourceUrlProperty); set => SetValue(SourceUrlProperty, value); }
+    public string FallbackText { get => GetValue(FallbackTextProperty); set => SetValue(FallbackTextProperty, value); }
+    public double CornerRadius { get => GetValue(CornerRadiusProperty); set => SetValue(CornerRadiusProperty, value); }
 
     private Bitmap? _bitmap;
     private string? _activeUrl;
@@ -60,10 +55,38 @@ public sealed class RemoteImageControl : Control
         CornerRadiusProperty.Changed.AddClassHandler<RemoteImageControl>((c, _) => c.InvalidateVisual());
     }
 
+    private static IBrush[] BuildFallbackBrushes()
+    {
+        Color[] tints =
+        [
+            Color.FromRgb(37, 99, 235),
+            Color.FromRgb(16, 185, 129),
+            Color.FromRgb(139, 92, 246),
+            Color.FromRgb(14, 165, 233),
+            Color.FromRgb(245, 158, 11)
+        ];
+        var arr = new IBrush[tints.Length];
+        for (var i = 0; i < tints.Length; i++)
+        {
+            var t = tints[i];
+            arr[i] = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                GradientStops =
+                [
+                    new GradientStop(Color.FromArgb(110, t.R, t.G, t.B), 0.0),
+                    new GradientStop(Color.FromArgb(220, 15, 23, 42), 1.0)
+                ]
+            };
+        }
+        return arr;
+    }
+
     private static HttpClient CreateHttpClient()
     {
         var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("DLLauncher/2.1 (by dimaladno)");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd($"DLLauncher/{UpdateService.CurrentVersionString} (by dimaladno)");
         return http;
     }
 
@@ -71,6 +94,13 @@ public sealed class RemoteImageControl : Control
     {
         base.OnAttachedToVisualTree(e);
         OnSourceUrlChanged();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _activeUrl = null;
+        _bitmap = null;
     }
 
     private void OnSourceUrlChanged()
@@ -102,9 +132,12 @@ public sealed class RemoteImageControl : Control
         try
         {
             var bmp = await InFlight.GetOrAdd(url, FetchBitmapAsync);
-            if (MemoryCache.Count > 180)
-                MemoryCache.Clear();
-            MemoryCache[url] = bmp;
+            if (MemoryCache.TryAdd(url, bmp))
+            {
+                CacheOrder.Enqueue(url);
+                while (MemoryCache.Count > MaxCachedIcons && CacheOrder.TryDequeue(out var oldest))
+                    MemoryCache.TryRemove(oldest, out _);
+            }
             InFlight.TryRemove(url, out _);
 
             if (string.Equals(_activeUrl, url, StringComparison.Ordinal))
@@ -154,50 +187,27 @@ public sealed class RemoteImageControl : Control
         {
             if (_bitmap is not null)
             {
-                var bgBrush = new SolidColorBrush(Color.FromArgb(200, 15, 20, 32));
-                context.FillRectangle(bgBrush, rect);
+                context.FillRectangle(ImageBackingBrush, rect);
                 context.DrawImage(_bitmap, rect);
             }
             else
             {
                 var hash = StringComparer.OrdinalIgnoreCase.GetHashCode(FallbackText ?? "DL");
-                var hueTint = (Math.Abs(hash) % 5) switch
-                {
-                    0 => Color.FromRgb(37, 99, 235),
-                    1 => Color.FromRgb(16, 185, 129),
-                    2 => Color.FromRgb(139, 92, 246),
-                    3 => Color.FromRgb(14, 165, 233),
-                    _ => Color.FromRgb(245, 158, 11)
-                };
+                context.FillRectangle(FallbackTileBrushes[Math.Abs(hash) % FallbackTileBrushes.Length], rect);
 
-                var fallbackBrush = new LinearGradientBrush
-                {
-                    StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                    EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                    GradientStops =
-                    [
-                        new GradientStop(Color.FromArgb(95, hueTint.R, hueTint.G, hueTint.B), 0.0),
-                        new GradientStop(Color.FromArgb(40, 15, 23, 42), 1.0)
-                    ]
-                };
-                context.FillRectangle(fallbackBrush, rect);
-
-                var label = BuildInitials(FallbackText);
                 var ft = new FormattedText(
-                    label,
+                    BuildInitials(FallbackText),
                     CultureInfo.CurrentCulture,
                     FlowDirection.LeftToRight,
-                    new Typeface("Manrope, Inter, Segoe UI, sans-serif", FontStyle.Normal, FontWeight.Bold),
+                    FallbackTypeface,
                     Math.Clamp(bounds.Height * 0.34, 11, 22),
-                    new SolidColorBrush(Color.FromArgb(220, 241, 245, 249)));
+                    FallbackTextBrush);
 
                 context.DrawText(ft, new Point((bounds.Width - ft.Width) * 0.5, (bounds.Height - ft.Height) * 0.5));
             }
         }
 
-        // Crisp 1px inner-bezel hairline border
-        var borderPen = new Pen(new SolidColorBrush(Color.FromArgb(38, 255, 255, 255)), 1.0);
-        context.DrawRectangle(null, borderPen, rect.Deflate(0.5), radius, radius);
+        context.DrawRectangle(null, BorderPen, rect.Deflate(0.5), radius, radius);
     }
 
     private static string BuildInitials(string? text)

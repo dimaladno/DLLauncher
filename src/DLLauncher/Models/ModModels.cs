@@ -41,6 +41,7 @@ public sealed class InstalledMod
     public string Name { get; set; } = string.Empty;
     public string Version { get; set; } = "Unknown";
     public string Description { get; set; } = string.Empty;
+    public ModContentType ContentType { get; set; } = ModContentType.Mod;
     public LoaderType? DetectedLoader { get; set; }
     public bool IsEnabled { get; set; } = true;
     public long FileSizeBytes { get; set; }
@@ -49,7 +50,16 @@ public sealed class InstalledMod
 
     public bool HasWarnings => Warnings.Count > 0;
 
-    public string LoaderLabel => DetectedLoader?.ToString() ?? "Unknown";
+    public string ContentTypeBadge => ContentType switch
+    {
+        ModContentType.ResourcePack => "Текстуры",
+        ModContentType.Shader => "Шейдер",
+        ModContentType.Datapack => "Датапак",
+        _ => "Мод"
+    };
+
+    public string LoaderLabel => ContentType == ModContentType.Mod ? (DetectedLoader?.ToString() ?? "Мод") : ContentTypeBadge;
+    public string VersionBadge => !string.IsNullOrWhiteSpace(Version) && !string.Equals(Version, "Unknown", StringComparison.OrdinalIgnoreCase) ? (ContentType != ModContentType.Mod || Version.StartsWith("v", StringComparison.OrdinalIgnoreCase) || Version.StartsWith("fmt ", StringComparison.OrdinalIgnoreCase) ? Version : $"v{Version}") : ContentTypeBadge;
 
     public string FormattedSize => FileSizeBytes switch
     {
@@ -72,6 +82,7 @@ public sealed class RemoteModItem
     public ModContentType ContentType { get; set; } = ModContentType.Mod;
     public List<string> Categories { get; set; } = [];
     public List<string> GameVersions { get; set; } = [];
+    public bool IsInstalled { get; set; }
 
     public string FormattedDownloads => Downloads switch
     {

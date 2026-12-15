@@ -22,7 +22,7 @@
                             <Button Classes="seg-item" Classes.active="{Binding IsModType}" Padding="11,5" FontSize="12" Content="Моды" Command="{Binding SelectContentTypeCommand}" CommandParameter="Mod" />
                             <Button Classes="seg-item" Classes.active="{Binding IsResourcePackType}" Padding="11,5" FontSize="12" Content="Текстуры" Command="{Binding SelectContentTypeCommand}" CommandParameter="ResourcePack" />
                             <Button Classes="seg-item" Classes.active="{Binding IsShaderType}" Padding="11,5" FontSize="12" Content="Шейдеры" Command="{Binding SelectContentTypeCommand}" CommandParameter="Shader" />
-                            <Button Classes="seg-item" Classes.active="{Binding IsPacksTab}" Padding="11,5" FontSize="12" Content="Сборки (6)" Command="{Binding SwitchTabCommand}" CommandParameter="packs" />
+                            <Button Classes="seg-item" Classes.active="{Binding IsPacksTab}" Padding="11,5" FontSize="12" Content="{Binding CuratedPacksTabLabel}" Command="{Binding SwitchTabCommand}" CommandParameter="packs" />
                             <Button Classes="seg-item" Classes.active="{Binding IsDatapackType}" Padding="11,5" FontSize="12" Content="Датапаки" Command="{Binding SelectContentTypeCommand}" CommandParameter="Datapack" />
                             <Button Classes="seg-item" Classes.active="{Binding IsInstalledTab}" Padding="11,5" FontSize="12" Content="{Binding InstalledTabLabel}" Command="{Binding SwitchTabCommand}" CommandParameter="installed" />
                         </StackPanel>
@@ -45,34 +45,44 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- Row 2: Search + Categories + Source Switcher (Browse tab) -->
-                <Grid ColumnDefinitions="*,10,Auto,10,Auto" IsVisible="{Binding IsBrowseTab}">
+                <!-- Row 2: Search + Categories + Sort + Source Switcher (Browse tab) -->
+                <Grid ColumnDefinitions="*,10,Auto,10,Auto,10,Auto" IsVisible="{Binding IsBrowseTab}">
                     <Grid Grid.Column="0" ColumnDefinitions="*,8,Auto">
                         <TextBox Grid.Column="0" Classes="dl-input" Padding="11,6" FontSize="12.5"
-                                 Watermark="Поиск (Sodium, Iris, JEI, Create, BSL, Complementary)…" Text="{Binding SearchQuery}" />
-                        <Button Grid.Column="2" Classes="glass-btn" Height="34" Padding="15,0" FontSize="12" Content="Найти" Command="{Binding SearchOnlineModsCommand}" />
+                                 Watermark="Поиск (Sodium, Iris, JEI, Create, BSL, Complementary)…"
+                                 Text="{Binding SearchQuery}" KeyDown="OnSearchBoxKeyDown" />
+                        <Button Grid.Column="2" Classes="glass-btn" Height="34" Padding="14,0" FontSize="12" Content="Найти" Command="{Binding SearchOnlineModsCommand}" />
                     </Grid>
 
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-                        <Button Classes="chip-btn" Classes.active="{Binding IsCatAll}" Padding="9,4" FontSize="11" Content="Топ" Command="{Binding SelectCategoryCommand}" CommandParameter="all" />
-                        <Button Classes="chip-btn" Classes.active="{Binding IsCatOpt}" Padding="9,4" FontSize="11" Content="FPS" Command="{Binding SelectCategoryCommand}" CommandParameter="optimization" />
-                        <Button Classes="chip-btn" Classes.active="{Binding IsCatAdv}" Padding="9,4" FontSize="11" Content="RPG" Command="{Binding SelectCategoryCommand}" CommandParameter="adventure" />
-                        <Button Classes="chip-btn" Classes.active="{Binding IsCatTech}" Padding="9,4" FontSize="11" Content="Техно" Command="{Binding SelectCategoryCommand}" CommandParameter="technology" />
-                        <Button Classes="chip-btn" Classes.active="{Binding IsCatMagic}" Padding="9,4" FontSize="11" Content="Магия" Command="{Binding SelectCategoryCommand}" CommandParameter="magic" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <Button Classes="chip-btn" Classes.active="{Binding IsCatAll}" Padding="8,4" FontSize="11" Content="Топ" Command="{Binding SelectCategoryCommand}" CommandParameter="all" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsCatOpt}" Padding="8,4" FontSize="11" Content="FPS" Command="{Binding SelectCategoryCommand}" CommandParameter="optimization" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsCatAdv}" Padding="8,4" FontSize="11" Content="RPG" Command="{Binding SelectCategoryCommand}" CommandParameter="adventure" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsCatTech}" Padding="8,4" FontSize="11" Content="Техно" Command="{Binding SelectCategoryCommand}" CommandParameter="technology" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsCatMagic}" Padding="8,4" FontSize="11" Content="Магия" Command="{Binding SelectCategoryCommand}" CommandParameter="magic" />
                     </StackPanel>
 
-                    <Border Grid.Column="4" Classes="segmented-track" CornerRadius="9" Padding="2.5" VerticalAlignment="Center">
+                    <Border Grid.Column="4" Classes="segmented-track" CornerRadius="9" Padding="2.5" VerticalAlignment="Center"
+                            ToolTip.Tip="Сортировка каталога">
                         <StackPanel Orientation="Horizontal" Spacing="2">
-                            <Button Classes="seg-item" Classes.active="{Binding IsModrinthSelected}" Padding="9,4" FontSize="11" Content="Modrinth" Command="{Binding SelectSourceCommand}" CommandParameter="Modrinth" />
-                            <Button Classes="seg-item" Classes.active="{Binding IsCurseForgeSelected}" Padding="9,4" FontSize="11" Content="CurseForge" Command="{Binding SelectSourceCommand}" CommandParameter="CurseForge" />
+                            <Button Classes="seg-item" Classes.active="{Binding IsSortDownloads}" Padding="8,4" FontSize="10.5" Content="Популярные" Command="{Binding SetOnlineSortCommand}" CommandParameter="downloads" />
+                            <Button Classes="seg-item" Classes.active="{Binding IsSortUpdated}" Padding="8,4" FontSize="10.5" Content="Свежие" Command="{Binding SetOnlineSortCommand}" CommandParameter="updated" />
+                            <Button Classes="seg-item" Classes.active="{Binding IsSortNewest}" Padding="8,4" FontSize="10.5" Content="Новые" Command="{Binding SetOnlineSortCommand}" CommandParameter="newest" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="6" Classes="segmented-track" CornerRadius="9" Padding="2.5" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Classes="seg-item" Classes.active="{Binding IsModrinthSelected}" Padding="8,4" FontSize="10.5" Content="Modrinth" Command="{Binding SelectSourceCommand}" CommandParameter="Modrinth" />
+                            <Button Classes="seg-item" Classes.active="{Binding IsCurseForgeSelected}" Padding="8,4" FontSize="10.5" Content="CurseForge" Command="{Binding SelectSourceCommand}" CommandParameter="CurseForge" />
                         </StackPanel>
                     </Border>
                 </Grid>
 
-                <!-- Row 2 (alt): Active Profile selector bar on Installed / Packs tab -->
-                <Grid ColumnDefinitions="Auto,10,Auto,*" IsVisible="{Binding !IsBrowseTab}">
-                    <TextBlock Grid.Column="0" Text="ПРОФИЛЬ:" Classes="eyebrow" FontSize="9.5" VerticalAlignment="Center" />
-                    <ComboBox Grid.Column="2" Classes="dl-combo" MinWidth="200" Height="32" Padding="10,4"
+                <!-- Row 2 (alt): Profile + Unified Installed Search/Filter/Sort -->
+                <Grid ColumnDefinitions="Auto,10,*,10,Auto,10,Auto" IsVisible="{Binding !IsBrowseTab}">
+                    <ComboBox Grid.Column="0" Classes="dl-combo" MinWidth="170" Height="32" Padding="10,4"
+                              ToolTip.Tip="Активный профиль"
                               ItemsSource="{Binding Profiles}" SelectedItem="{Binding ActiveProfile}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="models:LaunchProfile">
@@ -80,6 +90,25 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
+
+                    <TextBox Grid.Column="2" Classes="dl-input" Padding="10,5" FontSize="12"
+                             Watermark="Фильтр установленных модов, текстур и шейдеров…"
+                             IsVisible="{Binding IsInstalledTab}"
+                             Text="{Binding InstalledSearchQuery}" />
+
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"
+                                IsVisible="{Binding IsInstalledTab}">
+                        <Button Classes="chip-btn" Classes.active="{Binding IsInstFilterAll}" Padding="8,4" FontSize="11" Content="Все" Command="{Binding SetInstalledTypeFilterCommand}" CommandParameter="All" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsInstFilterMod}" Padding="8,4" FontSize="11" Content="Моды" Command="{Binding SetInstalledTypeFilterCommand}" CommandParameter="Mod" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsInstFilterResourcePack}" Padding="8,4" FontSize="11" Content="Текстуры" Command="{Binding SetInstalledTypeFilterCommand}" CommandParameter="ResourcePack" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsInstFilterShader}" Padding="8,4" FontSize="11" Content="Шейдеры" Command="{Binding SetInstalledTypeFilterCommand}" CommandParameter="Shader" />
+                        <Button Classes="chip-btn" Classes.active="{Binding IsInstFilterDatapack}" Padding="8,4" FontSize="11" Content="Датапаки" Command="{Binding SetInstalledTypeFilterCommand}" CommandParameter="Datapack" />
+                    </StackPanel>
+
+                    <ComboBox Grid.Column="6" Classes="dl-combo" MinWidth="136" Height="32" Padding="10,4"
+                              IsVisible="{Binding IsInstalledTab}"
+                              ToolTip.Tip="Сортировка установленных"
+                              ItemsSource="{Binding InstalledSortOptions}" SelectedItem="{Binding InstalledSortBy}" />
                 </Grid>
             </StackPanel>
         </Border>
@@ -129,9 +158,16 @@
                                                            TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
 
-                                            <Button Grid.Column="4" Classes="glass-btn" Height="34" Padding="15,0" FontSize="12" VerticalAlignment="Center"
-                                                    Foreground="{DynamicResource ThemeAccentSecondaryBrush}" Content="Установить"
-                                                    Command="{Binding #ModsRoot.((vm:ModsViewModel)DataContext).InstallRemoteModCommand}" CommandParameter="{Binding}" />
+                                            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                <Border Background="{DynamicResource ThemeSuccessSoftBrush}" BorderBrush="{DynamicResource ThemeSuccessBorderBrush}"
+                                                        BorderThickness="1" CornerRadius="8" Padding="9,5" VerticalAlignment="Center"
+                                                        IsVisible="{Binding IsInstalled}">
+                                                    <TextBlock Text="✓ Установлен" FontSize="11" FontWeight="SemiBold" Foreground="#34D399" />
+                                                </Border>
+                                                <Button Classes="glass-btn" Height="34" Padding="15,0" FontSize="12" VerticalAlignment="Center"
+                                                        Foreground="{DynamicResource ThemeAccentSecondaryBrush}" Content="Установить"
+                                                        Command="{Binding #ModsRoot.((vm:ModsViewModel)DataContext).InstallRemoteModCommand}" CommandParameter="{Binding}" />
+                                            </StackPanel>
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -202,7 +238,7 @@
                 </ScrollViewer>
             </Grid>
 
-            <!-- 3. INSTALLED MODS TAB (KRUSH MODULE TOGGLE ROWS) -->
+            <!-- 3. UNIFIED INSTALLED CONTENT TAB (MODS + RESOURCEPACKS + SHADERS + DATAPACKS) -->
             <ScrollViewer IsVisible="{Binding IsInstalledTab}" VerticalScrollBarVisibility="Auto">
                 <StackPanel Spacing="10">
                     <Border Background="{DynamicResource ThemeDropZoneBrush}" BorderBrush="{DynamicResource ThemeAccentBorderBrush}"
@@ -211,6 +247,19 @@
                             <PathIcon Width="15" Height="15" Foreground="{DynamicResource ThemeAccentSecondaryBrush}" Data="M11 16V7.83L7.41 11.41L6 10L12 4L18 10L16.59 11.41L13 7.83V16H11ZM5 20V18H19V20H5Z" />
                             <TextBlock Text="{Binding Loc.ModsDropHint}" FontSize="12" Foreground="{DynamicResource ThemeTextSecondaryBrush}" VerticalAlignment="Center" />
                         </StackPanel>
+                    </Border>
+
+                    <!-- SAFE 2-STEP DELETE CONFIRMATION BAR (ZERO ACCIDENTAL FILE LOSS) -->
+                    <Border Background="{DynamicResource ThemeDangerSoftBrush}" BorderBrush="#66FB7185"
+                            BorderThickness="1" CornerRadius="11" Padding="14,10" IsVisible="{Binding HasPendingDelete}">
+                        <Grid ColumnDefinitions="*,12,Auto,8,Auto">
+                            <TextBlock Grid.Column="0" Text="{Binding PendingDeletePrompt}" FontSize="12.5" FontWeight="SemiBold"
+                                       Foreground="#FDA4AF" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            <Button Grid.Column="2" Classes="glass-btn" Height="32" Padding="12,0" FontSize="12"
+                                    Content="Отмена" Command="{Binding CancelDeleteModCommand}" />
+                            <Button Grid.Column="4" Classes="danger-btn" Height="32" Padding="14,0" FontSize="12"
+                                    Content="Удалить" Command="{Binding ConfirmDeleteModCommand}" />
+                        </Grid>
                     </Border>
 
                     <Border Background="{DynamicResource ThemeWarningSoftBrush}" BorderBrush="{DynamicResource ThemeWarningBorderBrush}"
@@ -228,17 +277,17 @@
                     </Border>
 
                     <Border Classes="studio-panel" Padding="28,36" IsVisible="{Binding HasNoInstalledMods}">
-                        <StackPanel Spacing="10" HorizontalAlignment="Center" MaxWidth="400">
+                        <StackPanel Spacing="10" HorizontalAlignment="Center" MaxWidth="420">
                             <Border Width="48" Height="48" CornerRadius="12" Background="{DynamicResource ThemeAccentSoftBrush}"
                                     BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" HorizontalAlignment="Center">
                                 <PathIcon Width="22" Height="22" Foreground="{DynamicResource ThemeAccentSecondaryBrush}"
                                           Data="M3.5 5.5A2 2 0 0 1 5.5 3.5H9.5A2 2 0 0 1 11.5 5.5V9.5A2 2 0 0 1 9.5 11.5H5.5A2 2 0 0 1 3.5 9.5V5.5ZM13.5 5.5A2 2 0 0 1 15.5 3.5H19.5A2 2 0 0 1 21.5 5.5V9.5A2 2 0 0 1 19.5 11.5H15.5A2 2 0 0 1 13.5 9.5V5.5ZM3.5 15.5A2 2 0 0 1 5.5 13.5H9.5A2 2 0 0 1 11.5 15.5V19.5A2 2 0 0 1 9.5 21.5H5.5A2 2 0 0 1 3.5 19.5V15.5ZM13.5 15.5A2 2 0 0 1 15.5 13.5H19.5A2 2 0 0 1 21.5 15.5V19.5A2 2 0 0 1 19.5 21.5H15.5A2 2 0 0 1 13.5 19.5V15.5Z" />
                             </Border>
-                            <TextBlock Text="В этом профиле пока нет модов" Classes="h2" HorizontalAlignment="Center" />
-                            <TextBlock Text="Перетащите .jar файлы сюда или установите готовые моды и сборки из каталога Modrinth в один клик."
+                            <TextBlock Text="В этом профиле пока нет установленного контента" Classes="h2" HorizontalAlignment="Center" TextAlignment="Center" />
+                            <TextBlock Text="Перетащите .jar моды, .zip ресурс-паки или шейдеры сюда — или установите из каталога Modrinth в один клик."
                                        Classes="caption" TextAlignment="Center" TextWrapping="Wrap" />
                             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,4,0,0">
-                                <Button Classes="play-cta" Height="36" MinWidth="0" Padding="16,0" FontSize="12.5" Content="Открыть каталог модов"
+                                <Button Classes="play-cta" Height="36" MinWidth="0" Padding="16,0" FontSize="12.5" Content="Открыть каталог"
                                         Command="{Binding SelectContentTypeCommand}" CommandParameter="Mod" />
                                 <Button Classes="glass-btn" Height="36" Padding="14,0" FontSize="12.5" Content="Готовые сборки"
                                         Command="{Binding SwitchTabCommand}" CommandParameter="packs" />
@@ -246,7 +295,12 @@
                         </StackPanel>
                     </Border>
 
-                    <ItemsControl ItemsSource="{Binding InstalledMods}" IsVisible="{Binding !HasNoInstalledMods}">
+                    <Border Classes="studio-panel" Padding="24,28" IsVisible="{Binding HasNoFilteredInstalledMods}">
+                        <TextBlock Text="По выбранному фильтру ничего не найдено — сбросьте поиск или выберите категорию «Все»."
+                                   Classes="caption" HorizontalAlignment="Center" TextAlignment="Center" />
+                    </Border>
+
+                    <ItemsControl ItemsSource="{Binding FilteredInstalledMods}" IsVisible="{Binding !HasNoInstalledMods}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="models:InstalledMod">
                                 <Border Classes="krush-row" Margin="0,0,0,8" Opacity="{Binding IsEnabled, Converter={x:Static conv:LauncherConverters.BoolToOpacity}}">
@@ -256,6 +310,9 @@
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" Foreground="{DynamicResource ThemeTextPrimaryBrush}" VerticalAlignment="Center" />
                                                 <Border Classes="badge" Padding="7,1" CornerRadius="6">
                                                     <TextBlock Text="{Binding LoaderLabel}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="10" Foreground="{DynamicResource ThemeAccentSecondaryBrush}" />
+                                                </Border>
+                                                <Border Classes="neutral-badge" Padding="6,1" CornerRadius="6">
+                                                    <TextBlock Text="{Binding VersionBadge}" FontFamily="{DynamicResource ThemeMonoFont}" FontSize="10" Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
                                                 </Border>
                                                 <TextBlock Text="{Binding FormattedSize}" Classes="mono-meta" FontSize="11" VerticalAlignment="Center" />
                                             </StackPanel>
@@ -273,7 +330,7 @@
                                         </Button>
 
                                         <Button Grid.Column="4" Classes="icon-btn" Width="32" Height="32" VerticalAlignment="Center" Foreground="#FB7185"
-                                                ToolTip.Tip="Удалить файл мода" Command="{Binding #ModsRoot.((vm:ModsViewModel)DataContext).DeleteModCommand}" CommandParameter="{Binding}">
+                                                ToolTip.Tip="Удалить файл (с подтверждением)" Command="{Binding #ModsRoot.((vm:ModsViewModel)DataContext).RequestDeleteModCommand}" CommandParameter="{Binding}">
                                             <PathIcon Width="12" Height="12" Data="M6 7H18L17 20H7L6 7ZM9 4H15L16 6H8L9 4Z" />
                                         </Button>
                                     </Grid>

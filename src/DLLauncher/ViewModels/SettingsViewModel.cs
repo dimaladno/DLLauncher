@@ -207,7 +207,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private bool _lowGpuMode;
     [ObservableProperty] private bool _autoDetectHardware = true;
     [ObservableProperty] private int _targetFps = 60;
-    [ObservableProperty] private double _cardOpacity = 0.85;
+    [ObservableProperty] private double _cardOpacity = 0.96;
     [ObservableProperty] private bool _blurEnabled = true;
 
     public string HardwareProfileSummary { get; } = HardwareProfileService.Detect().SummaryRu;
@@ -528,8 +528,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _isBinding = true;
         AutoDetectHardware = true;
         LowGpuMode = hw.RecommendLowEndMode;
-        BlurEnabled = !hw.RecommendLowEndMode;
-        AnimationsEnabled = !hw.RecommendLowEndMode;
+        BlurEnabled = !hw.RecommendLowEndMode && !hw.SystemReducedMotion;
+        AnimationsEnabled = !hw.RecommendLowEndMode && !hw.SystemReducedMotion;
         TargetFps = hw.RecommendedTargetFps;
         _isBinding = false;
         await PersistAsync();
@@ -953,13 +953,92 @@ public sealed partial class SettingsViewModel : ViewModelBase
         catch { /* ignore */ }
     }
 
+    [ObservableProperty] private bool _isCheckingIntegrity;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasIntegrityStatus))]
+    private string _integrityStatusText = string.Empty;
+
+    [ObservableProperty] private bool _hasIntegrityIssues;
+    [ObservableProperty] private bool _isConfirmingResetDefaults;
+
+    public bool HasIntegrityStatus => !string.IsNullOrWhiteSpace(IntegrityStatusText);
+
     [RelayCommand]
-    private async Task ResetDefaultsAsync()
+    private async Task RunIntegrityCheckAsync()
     {
+        if (IsCheckingIntegrity) return;
+        IsCheckingIntegrity = true;
+        IntegrityStatusText = "Проверка конфигурации и архивов...";
+        HasIntegrityIssues = false;
+
+        try
+        {
+            var summary = await _settings.RunIntegrityCheckAsync();
+            var hasIssues = summary.StartsWith("Обнаружено проблем", StringComparison.OrdinalIgnoreCase);
+            HasIntegrityIssues = hasIssues;
+            IntegrityStatusText = summary;
+            _notify("Проверка целостности", summary, hasIssues ? WarningSeverity.Warning : WarningSeverity.Info);
+        }
+        catch (Exception ex)
+        {
+            HasIntegrityIssues = true;
+            IntegrityStatusText = $"Ошибка проверки целостности: {ex.Message}";
+            _notify("Проверка целостности", IntegrityStatusText, WarningSeverity.Warning);
+        }
+        finally
+        {
+            IsCheckingIntegrity = false;
+        }
+    }
+
+    public async Task ExportSettingsBackupAsync(string destinationPath)
+    {
+        try
+        {
+            await _settings.ExportBackupAsync(destinationPath);
+            var msg = $"Настройки сохранены в {System.IO.Path.GetFileName(destinationPath)}";
+            _notify("Резервная копия", msg, WarningSeverity.Info);
+        }
+        catch (Exception ex)
+        {
+            _notify("Резервная копия", $"Не удалось сохранить резервную копию: {ex.Message}", WarningSeverity.Warning);
+        }
+    }
+
+    public async Task ImportSettingsBackupAsync(string sourcePath)
+    {
+        var (ok, message) = await _settings.ImportBackupAsync(sourcePath);
+        if (ok)
+        {
+            LoadFromConfig();
+            _themeService.ApplyThemeById(SelectedCustomThemeId, SelectedTheme, CardOpacity, BlurEnabled, SelectedDensity, out _);
+            if (string.IsNullOrWhiteSpace(SelectedCustomThemeId))
+                _themeService.ApplyFontPreset(SelectedFontPreset);
+        }
+        _notify("Восстановление настроек", message, ok ? WarningSeverity.Info : WarningSeverity.Warning);
+    }
+
+    [RelayCommand]
+    private void RequestResetDefaults() => IsConfirmingResetDefaults = true;
+
+    [RelayCommand]
+    private void CancelResetDefaults() => IsConfirmingResetDefaults = false;
+
+    [RelayCommand]
+    private async Task ConfirmResetDefaultsAsync()
+    {
+        IsConfirmingResetDefaults = false;
         await _settings.ResetToDefaultsAsync();
         LoadFromConfig();
+        _themeService.ApplyThemeById(SelectedCustomThemeId, SelectedTheme, CardOpacity, BlurEnabled, SelectedDensity, out _);
+        if (string.IsNullOrWhiteSpace(SelectedCustomThemeId))
+            _themeService.ApplyFontPreset(SelectedFontPreset);
         _notify("Сброс настроек", "Все параметры восстановлены до значений по умолчанию.", WarningSeverity.Info);
     }
+
+    [RelayCommand]
+    private Task ResetDefaultsAsync() => ConfirmResetDefaultsAsync();
 
     public void SyncPendingUpdate(UpdateCheckResult? res)
     {

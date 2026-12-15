@@ -50,7 +50,7 @@ public sealed partial class ModService : IModService, IDisposable
         _settings = settings;
         _downloads = downloads;
         _http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("DLLauncher/1.0.0 (by dimaladno)");
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd($"DLLauncher/{UpdateService.CurrentVersionString} (by dimaladno)");
     }
 
     public string GetModsDirectory(LaunchProfile profile)
@@ -78,22 +78,44 @@ public sealed partial class ModService : IModService, IDisposable
     {
         return Task.Run<IReadOnlyList<InstalledMod>>(() =>
         {
+            var items = new List<InstalledMod>();
+
+            // 1. Mods (.jar / .jar.disabled)
             var modsDir = GetModsDirectory(profile);
-            var files = Directory.EnumerateFiles(modsDir)
+            foreach (var file in Directory.EnumerateFiles(modsDir)
                 .Where(f => f.EndsWith(".jar", StringComparison.OrdinalIgnoreCase) ||
                             f.EndsWith(".jar.disabled", StringComparison.OrdinalIgnoreCase))
-                .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
-            var mods = new List<InstalledMod>();
-            foreach (var file in files)
+                .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
             {
                 ct.ThrowIfCancellationRequested();
-                mods.Add(InspectModFile(file));
+                items.Add(InspectModFile(file));
             }
 
-            AnalyzeCompatibility(profile, mods);
-            return mods;
+            // 2. Resource packs, Shaders & Datapacks (.zip / .zip.disabled)
+            (ModContentType Type, string Folder)[] packFolders =
+            [
+                (ModContentType.ResourcePack, "resourcepacks"),
+                (ModContentType.Shader, "shaderpacks"),
+                (ModContentType.Datapack, "datapacks")
+            ];
+            var profileDir = _settings.GetProfileDirectory(profile);
+            foreach (var (contentType, folderName) in packFolders)
+            {
+                var dir = Path.Combine(profileDir, folderName);
+                if (!Directory.Exists(dir)) continue;
+
+                foreach (var file in Directory.EnumerateFiles(dir)
+                    .Where(f => f.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
+                                f.EndsWith(".zip.disabled", StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
+                {
+                    ct.ThrowIfCancellationRequested();
+                    items.Add(InspectPackArchive(file, contentType));
+                }
+            }
+
+            AnalyzeCompatibility(profile, items);
+            return items;
         }, ct);
     }
 
@@ -104,15 +126,25 @@ public sealed partial class ModService : IModService, IDisposable
             if (!File.Exists(mod.FullPath)) return null;
 
             string newPath;
-            if (mod.IsEnabled && mod.FullPath.EndsWith(".jar", StringComparison.OrdinalIgnoreCase))
+            if (mod.IsEnabled &&
+                (mod.FullPath.EndsWith(".jar", StringComparison.OrdinalIgnoreCase) ||
+                 mod.FullPath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)))
+            {
                 newPath = mod.FullPath + ".disabled";
-            else if (!mod.IsEnabled && mod.FullPath.EndsWith(".jar.disabled", StringComparison.OrdinalIgnoreCase))
+            }
+            else if (!mod.IsEnabled && mod.FullPath.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
+            {
                 newPath = mod.FullPath[..^".disabled".Length];
+            }
             else
+            {
                 return mod;
+            }
 
             File.Move(mod.FullPath, newPath, overwrite: true);
-            return InspectModFile(newPath);
+            return mod.ContentType == ModContentType.Mod
+                ? InspectModFile(newPath)
+                : InspectPackArchive(newPath, mod.ContentType);
         }, ct);
     }
 
@@ -174,12 +206,13 @@ public sealed partial class ModService : IModService, IDisposable
         ModSearchSource source,
         ModContentType contentType = ModContentType.Mod,
         string? category = null,
+        string sortBy = "downloads",
         CancellationToken ct = default)
     {
         if (source == ModSearchSource.CurseForge && contentType == ModContentType.Mod)
             return await SearchCurseForgeAsync(query, mcVersion, loader, ct);
 
-        return await SearchModrinthAsync(query, mcVersion, loader, contentType, category, ct);
+        return await SearchModrinthAsync(query, mcVersion, loader, contentType, category, sortBy, ct);
     }
 
     private async Task<IReadOnlyList<RemoteModItem>> SearchModrinthAsync(
@@ -188,6 +221,7 @@ public sealed partial class ModService : IModService, IDisposable
         LoaderType loader,
         ModContentType contentType,
         string? category,
+        string sortBy,
         CancellationToken ct)
     {
         try
@@ -215,8 +249,9 @@ public sealed partial class ModService : IModService, IDisposable
             if (!string.IsNullOrWhiteSpace(mcVersion))
                 facets.Add($"[\"versions:{mcVersion}\"]");
 
+            var safeSort = sortBy is "downloads" or "updated" or "newest" or "relevance" ? sortBy : "downloads";
             var facetsParam = "[" + string.Join(",", facets) + "]";
-            var url = $"{ModrinthApiBase}/search?query={Uri.EscapeDataString(query ?? string.Empty)}&facets={Uri.EscapeDataString(facetsParam)}&index=downloads&limit=24";
+            var url = $"{ModrinthApiBase}/search?query={Uri.EscapeDataString(query ?? string.Empty)}&facets={Uri.EscapeDataString(facetsParam)}&index={safeSort}&limit=24";
 
             var json = await _http.GetStringAsync(url, ct);
             using var doc = JsonDocument.Parse(json);
@@ -658,7 +693,7 @@ public sealed partial class ModService : IModService, IDisposable
         foreach (var mod in mods)
         {
             mod.Warnings.Clear();
-            if (!mod.IsEnabled) continue;
+            if (!mod.IsEnabled || mod.ContentType != ModContentType.Mod) continue;
 
             if (profile.PrimaryLoader == LoaderType.Vanilla)
             {
@@ -711,6 +746,50 @@ public sealed partial class ModService : IModService, IDisposable
         if (profileLoader == LoaderType.Quilt && modLoader == LoaderType.Fabric) return true;
         if (profileLoader == LoaderType.Forge && modLoader == LoaderType.OptiFine) return true;
         return false;
+    }
+
+    private static InstalledMod InspectPackArchive(string path, ModContentType contentType)
+    {
+        var fi = new FileInfo(path);
+        var isEnabled = path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+        var cleanBaseName = isEnabled
+            ? Path.GetFileNameWithoutExtension(path)
+            : Path.GetFileNameWithoutExtension(path[..^".disabled".Length]);
+
+        var item = new InstalledMod
+        {
+            FileName = fi.Name,
+            FullPath = path,
+            ModId = cleanBaseName.ToLowerInvariant(),
+            Name = cleanBaseName,
+            ContentType = contentType,
+            IsEnabled = isEnabled,
+            FileSizeBytes = fi.Length
+        };
+
+        try
+        {
+            using var zip = ZipFile.OpenRead(path);
+            if (zip.GetEntry("pack.mcmeta") is { } metaEntry)
+            {
+                using var sr = new StreamReader(metaEntry.Open());
+                using var doc = JsonDocument.Parse(sr.ReadToEnd());
+                if (doc.RootElement.TryGetProperty("pack", out var packObj))
+                {
+                    if (packObj.TryGetProperty("description", out var desc))
+                    {
+                        item.Description = desc.ValueKind == JsonValueKind.String
+                            ? desc.GetString() ?? string.Empty
+                            : desc.ToString();
+                    }
+                    if (packObj.TryGetProperty("pack_format", out var fmt) && fmt.ValueKind == JsonValueKind.Number)
+                        item.Version = $"fmt {fmt.GetInt32()}";
+                }
+            }
+        }
+        catch { /* fallback to filename */ }
+
+        return item;
     }
 
     private static InstalledMod InspectModFile(string path)

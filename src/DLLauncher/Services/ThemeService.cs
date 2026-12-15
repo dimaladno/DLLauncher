@@ -342,7 +342,7 @@ public sealed class ThemeService : IThemeService
                 : Math.Clamp(cardOpacity, 0.55, 0.98);
 
             var effectiveAlpha = blurEnabled
-                ? (byte)Math.Clamp(effectiveOpacity * 255.0, 228, 250)
+                ? (byte)Math.Clamp(effectiveOpacity * 255.0, 242, 255)
                 : (byte)255;
 
             var cardGlass = Color.FromArgb(effectiveAlpha, palette.CardColor.R, palette.CardColor.G, palette.CardColor.B);

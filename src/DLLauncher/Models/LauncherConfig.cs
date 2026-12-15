@@ -132,7 +132,7 @@ public sealed class AppearanceSettings
     public bool AutoDetectHardware { get; set; } = true;
     public bool HasAppliedHardwarePreset { get; set; } = false;
     public int TargetFps { get; set; } = 60;
-    public double CardOpacity { get; set; } = 0.85;
+    public double CardOpacity { get; set; } = 0.96;
     public bool BlurEnabled { get; set; } = true;
 }
 

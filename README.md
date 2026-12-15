@@ -2,7 +2,7 @@
   <img src="assets/screenshots/promo-hero-banner.png" alt="DL Launcher v4.0 Showcase" width="100%" />
 </p>
 
-<h1 align="center">DL Launcher v4.0</h1>
+<h1 align="center">DL Launcher v4.1</h1>
 
 <p align="center">
   <b>Современный, лёгкий и атмосферный лаунчер Minecraft на .NET 8 + Avalonia</b><br/>
@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-0F172A?style=flat-square" alt="Platforms" />
   <img src="https://img.shields.io/badge/.NET-8.0%20%2B%20Avalonia%2011-2563EB?style=flat-square" alt="Tech" />
   <img src="https://img.shields.io/badge/Themes-16%20Built--in%20%2B%20Custom%20JSON-EC4899?style=flat-square" alt="Themes" />
-  <img src="https://img.shields.io/badge/Tests-42%2F42%20Passing-10B981?style=flat-square" alt="Tests" />
+  <img src="https://img.shields.io/badge/Tests-50%2F50%20Passing-10B981?style=flat-square" alt="Tests" />
 </p>
 
 <p align="center">
@@ -87,10 +87,11 @@
 </table>
 
 ### Единый хаб контента и 3D-гардероб скинов
-* **Modrinth + CurseForge в одном окне** — моды, ресурс-паки, шейдеры, датапаки и готовые сборки.
+* **Единый раздел контента (Modrinth + CurseForge)** — моды, ресурс-паки, шейдеры, датапаки и готовые сборки с общим поиском, фильтрацией по типу, сортировкой, чтением `pack.mcmeta`, включением/отключением `.jar`/`.zip` и безопасным 2-шаговым удалением.
 * **FPS Boost в 1 клик** — автоустановка оптимизационного набора (`Sodium`, `Lithium`, `FerriteCore`, `Entity Culling`) + экспорт/импорт сборок `.dlpack`.
 * **3D-рендер скинов и плащей** — автоопределение `Slim (3px)` / `Classic (4px)`, вращение мышью, пресеты камеры, импорт по нику (Mojang / Ely.by) и Drag & Drop `.png`.
 * **4 типа аккаунтов** — `Offline`, `Microsoft` (Device Code OAuth), `Ely.by` и кастомный `Authlib-Injector`.
+* **Надёжность и резервное копирование** — автоматический `config.json.bak` с восстановлением при сбое, экспорт/импорт настроек (без утечки API-ключей), проверка целостности архивов и поддержка системного режима «Уменьшение движения».
 
 <table>
   <tr>
@@ -196,16 +197,43 @@ open "/Applications/DL Launcher.app"
 
 ---
 
-## Сборка и тесты из исходников
+## Структура проекта
 
-Требуется [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0):
+```text
+DLLauncher/
+├── src/
+│   ├── DLLauncher/                  # Основное приложение (.NET 8 + Avalonia 11)
+│   │   ├── Assets/                  # Логотип DL, шрифты, 16 JSON-тем
+│   │   ├── Controls/                # 3D-скин, логотип, фон частиц, кэш иконок
+│   │   ├── Models/                  # Конфигурация, профили, моды, аккаунты
+│   │   ├── Services/                # Загрузчики, Modrinth/CF, обновления, .dlpack, бэкапы
+│   │   ├── ViewModels/              # MVVM-логика всех 7 разделов
+│   │   └── Views/                   # AXAML-интерфейс и диалоговые окна
+│   └── DLLauncher.Setup/            # Нативный графический установщик Windows
+├── tests/
+│   └── DLLauncher.Tests/            # 50 модульных тестов xUnit
+├── docs/                            # Официальный сайт (GitHub Pages)
+├── .github/workflows/               # CI/CD релизы (Win / Linux / macOS) и Pages
+├── CHANGELOG.md                     # История изменений
+└── README.md
+```
+
+## Требования
+
+- **Запуск готовой сборки:** Windows 10/11 (x64), Linux (x64) или macOS (Apple Silicon / Intel); для запуска Minecraft — Java 8 / 17 / 21 (подбирается автоматически).
+- **Сборка из исходников:** [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+
+## Сборка и тесты из исходников
 
 ```powershell
 git clone https://github.com/dimaladno/DLLauncher.git
 cd DLLauncher
 
-# Сборка со строгой проверкой предупреждений и запуск всех 42 тестов
+# Сборка со строгой проверкой предупреждений и запуск всех 50 тестов
 dotnet test DLLauncher.sln -c Release -p:TreatWarningsAsErrors=true
+
+# Запуск из исходников
+dotnet run --project src/DLLauncher/DLLauncher.csproj -c Release
 
 # Публикация единого компактного Release-файла для Windows x64
 dotnet publish src/DLLauncher/DLLauncher.csproj -c Release -r win-x64 `
