@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.Views;
 
@@ -18,9 +19,9 @@ public partial class CrashReportWindow : Window
     public CrashReportWindow(string detailsText, string logsDir)
     {
         InitializeComponent();
-        _detailsText = detailsText;
+        _detailsText = SensitiveDataRedactor.Redact(detailsText);
         _logsDir = logsDir;
-        ErrorDetailsBox.Text = detailsText;
+        ErrorDetailsBox.Text = _detailsText;
     }
 
     private async void OnCopyClick(object? sender, RoutedEventArgs e)
@@ -39,8 +40,8 @@ public partial class CrashReportWindow : Window
         {
             if (!string.IsNullOrWhiteSpace(_logsDir))
             {
-                Directory.CreateDirectory(_logsDir);
-                Process.Start(new ProcessStartInfo { FileName = _logsDir, UseShellExecute = true });
+                // Open logs safely
+                UrlSecurityGuard.SafeOpenDirectory(_logsDir);
             }
         }
         catch { /* ignore */ }

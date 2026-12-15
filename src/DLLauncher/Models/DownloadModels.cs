@@ -7,6 +7,7 @@ public sealed class DownloadItem
     public string Url { get; set; } = string.Empty;
     public string DestinationPath { get; set; } = string.Empty;
     public string? ExpectedSha1 { get; set; }
+    public string? ExpectedSha256 { get; set; }
     public long ExpectedSize { get; set; }
     public string DisplayName { get; set; } = string.Empty;
 }

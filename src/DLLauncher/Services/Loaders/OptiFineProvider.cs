@@ -12,6 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DLLauncher.Models;
 using DLLauncher.Services.Interfaces;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.Services.Loaders;
 
@@ -45,7 +46,7 @@ public sealed partial class OptiFineProvider : ILoaderProvider, IDisposable
     public OptiFineProvider(IDownloadService downloads)
     {
         _downloads = downloads;
-        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        _http = UrlSecurityGuard.CreateSecureHttpClient(TimeSpan.FromSeconds(20), maxResponseContentBufferBytes: 8 * 1024 * 1024);
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) DLLauncher/1.0");
     }
 
@@ -173,18 +174,20 @@ public sealed partial class OptiFineProvider : ILoaderProvider, IDisposable
         }
 
         var directDownloadUrl = await ResolveOptiFineDownloadUrlAsync(selected, ct);
-        if (string.IsNullOrWhiteSpace(directDownloadUrl))
+        if (string.IsNullOrWhiteSpace(directDownloadUrl) || !UrlSecurityGuard.ValidateHttpsUrl(directDownloadUrl, allowLoopbackHttp: false))
         {
             return new LoaderInstallResult
             {
                 Success = false,
-                ErrorMessage = $"Не удалось получить прямую ссылку скачивания OptiFine {selected.LoaderVersion} с optifine.net."
+                ErrorMessage = $"Не удалось получить защищённую HTTPS-ссылку скачивания OptiFine {selected.LoaderVersion}."
             };
         }
 
-        var fileName = !string.IsNullOrWhiteSpace(selected.ExtraInfo)
-            ? selected.ExtraInfo
-            : $"OptiFine_{mcVersion}_{selected.LoaderVersion}.jar";
+        var fallbackName = $"OptiFine_{mcVersion}_{selected.LoaderVersion}.jar";
+        var fileName = !string.IsNullOrWhiteSpace(selected.ExtraInfo) &&
+                       PathSecurityGuard.IsSafeSingleFileName(selected.ExtraInfo, ".jar")
+            ? Path.GetFileName(selected.ExtraInfo)
+            : (PathSecurityGuard.IsSafeSingleFileName(fallbackName, ".jar") ? fallbackName : "OptiFine.jar");
 
         // Mode A: Stacked on top of Forge (Forge + OptiFine) -> place OptiFine JAR directly into profile mods/
         if (request.InstallAsSecondaryMod)
@@ -192,6 +195,8 @@ public sealed partial class OptiFineProvider : ILoaderProvider, IDisposable
             var modsDir = Path.Combine(request.ProfileDirectory, "mods");
             Directory.CreateDirectory(modsDir);
             var modDest = Path.Combine(modsDir, fileName);
+            if (!PathSecurityGuard.IsPathInside(modsDir, modDest))
+                return new LoaderInstallResult { Success = false, ErrorMessage = "Небезопасный путь для OptiFine мода." };
 
             await _downloads.DownloadFileAsync(new DownloadItem
             {
@@ -241,15 +246,24 @@ public sealed partial class OptiFineProvider : ILoaderProvider, IDisposable
                 e.Name.StartsWith("launchwrapper-of-", StringComparison.OrdinalIgnoreCase) &&
                 e.Name.EndsWith(".jar", StringComparison.OrdinalIgnoreCase));
 
-            if (lwEntry is not null)
+            if (lwEntry is not null &&
+                !PathSecurityGuard.IsUnixSymlinkEntry(lwEntry) &&
+                PathSecurityGuard.IsSafeSingleFileName(lwEntry.Name, ".jar") &&
+                lwEntry.Length is > 0 and <= 16 * 1024 * 1024)
             {
                 var lwVersion = lwEntry.Name["launchwrapper-of-".Length..^4];
-                bundledWrapperName = $"optifine:launchwrapper-of:{lwVersion}";
-                bundledWrapperRelPath = $"optifine/launchwrapper-of/{lwVersion}/{lwEntry.Name}";
-                var lwDest = Path.Combine(librariesDir, bundledWrapperRelPath.Replace('/', Path.DirectorySeparatorChar));
-                Directory.CreateDirectory(Path.GetDirectoryName(lwDest)!);
-                if (!File.Exists(lwDest))
-                    lwEntry.ExtractToFile(lwDest, overwrite: true);
+                if (PathSecurityGuard.IsSafeIdentifier(lwVersion, 48))
+                {
+                    bundledWrapperName = $"optifine:launchwrapper-of:{lwVersion}";
+                    bundledWrapperRelPath = $"optifine/launchwrapper-of/{lwVersion}/{lwEntry.Name}";
+                    var lwDest = Path.Combine(librariesDir, bundledWrapperRelPath.Replace('/', Path.DirectorySeparatorChar));
+                    if (PathSecurityGuard.IsPathInside(librariesDir, lwDest))
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(lwDest)!);
+                        if (!File.Exists(lwDest) && !PathSecurityGuard.ContainsReparsePointInTree(lwDest, librariesDir))
+                            lwEntry.ExtractToFile(lwDest, overwrite: true);
+                    }
+                }
             }
         }
         catch { /* fallback below */ }

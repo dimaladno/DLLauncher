@@ -1,4 +1,5 @@
 using System;
+using DLLauncher.Services.Security;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -813,7 +814,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         try
         {
             System.IO.Directory.CreateDirectory(_settings.ThemesDirectory);
-            Process.Start(new ProcessStartInfo { FileName = _settings.ThemesDirectory, UseShellExecute = true });
+            UrlSecurityGuard.SafeOpenDirectory(_settings.ThemesDirectory);
         }
         catch { /* ignore */ }
     }
@@ -948,7 +949,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         try
         {
-            Process.Start(new ProcessStartInfo { FileName = _settings.LogsDirectory, UseShellExecute = true });
+            UrlSecurityGuard.SafeOpenDirectory(_settings.LogsDirectory);
         }
         catch { /* ignore */ }
     }
@@ -961,6 +962,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty] private bool _hasIntegrityIssues;
     [ObservableProperty] private bool _isConfirmingResetDefaults;
+    [ObservableProperty] private bool _isRotatingVaultKey;
 
     public bool HasIntegrityStatus => !string.IsNullOrWhiteSpace(IntegrityStatusText);
 
@@ -969,16 +971,19 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         if (IsCheckingIntegrity) return;
         IsCheckingIntegrity = true;
-        IntegrityStatusText = "Проверка конфигурации и архивов...";
+        IntegrityStatusText = "Крипто-проверка EXE, HMAC, журнала и архивов...";
         HasIntegrityIssues = false;
 
         try
         {
-            var summary = await _settings.RunIntegrityCheckAsync();
-            var hasIssues = summary.StartsWith("Обнаружено проблем", StringComparison.OrdinalIgnoreCase);
+            var report = await _settings.RunDetailedIntegrityCheckAsync();
+            var hasIssues = !report.IsHealthy || report.HasCriticalTamper;
             HasIntegrityIssues = hasIssues;
-            IntegrityStatusText = summary;
-            _notify("Проверка целостности", summary, hasIssues ? WarningSeverity.Warning : WarningSeverity.Info);
+            IntegrityStatusText = report.Summary;
+            _notify(
+                report.HasCriticalTamper ? "КРИТИЧЕСКАЯ проверка целостности" : "Проверка целостности",
+                report.Summary,
+                report.HasCriticalTamper ? WarningSeverity.Error : (hasIssues ? WarningSeverity.Warning : WarningSeverity.Info));
         }
         catch (Exception ex)
         {
@@ -989,6 +994,32 @@ public sealed partial class SettingsViewModel : ViewModelBase
         finally
         {
             IsCheckingIntegrity = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task RotateVaultKeyAsync()
+    {
+        if (IsRotatingVaultKey) return;
+        IsRotatingVaultKey = true;
+        try
+        {
+            var version = await _settings.TokenStore.RotateVaultKeyAsync();
+            SecurityAuditService.Current?.Record("VAULT_KEY_ROTATED_UI", WarningSeverity.Info,
+                $"Vault master key rotated manually from Settings (keyVersion={version}).");
+            HasIntegrityIssues = false;
+            IntegrityStatusText = $"Ключ крипто-хранилища ротирован (версия ключа #{version}, токены перешифрованы).";
+            _notify("Безопасность хранилища", IntegrityStatusText, WarningSeverity.Info);
+        }
+        catch (Exception ex)
+        {
+            HasIntegrityIssues = true;
+            IntegrityStatusText = $"Не удалось выполнить ротацию ключа: {ex.Message}";
+            _notify("Безопасность хранилища", IntegrityStatusText, WarningSeverity.Warning);
+        }
+        finally
+        {
+            IsRotatingVaultKey = false;
         }
     }
 

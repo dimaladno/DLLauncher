@@ -211,10 +211,15 @@ DLLauncher/
 │   │   └── Views/                   # AXAML-интерфейс и диалоговые окна
 │   └── DLLauncher.Setup/            # Нативный графический установщик Windows
 ├── tests/
-│   └── DLLauncher.Tests/            # 56 модульных тестов xUnit
+│   └── DLLauncher.Tests/            # 64 модульных теста xUnit (вкл. SecurityOverhaulTests)
 ├── docs/                            # Официальный сайт (GitHub Pages)
 ├── .github/workflows/               # CI/CD релизы (Win / Linux / macOS) и Pages
-├── CHANGELOG.md                     # История изменений
+├── scripts/                     # Генерация ключей подписи и аудит безопасности
+├── SECURITY.md                  # Политика безопасности и проверка сборок
+├── SECURITY_AUDIT.md            # Отчёт о проведённом аудите
+├── SECURITY_ARCHITECTURE.md     # Многоуровневая архитектура защиты
+├── INCIDENT_RESPONSE.md         # План реагирования на инциденты
+├── CHANGELOG.md                 # История изменений
 └── README.md
 ```
 
@@ -229,8 +234,11 @@ DLLauncher/
 git clone https://github.com/dimaladno/DLLauncher.git
 cd DLLauncher
 
-# Сборка со строгой проверкой предупреждений и запуск всех 56 тестов
-dotnet test DLLauncher.sln -c Release -p:TreatWarningsAsErrors=true
+# Сборка со строгой проверкой предупреждений, NuGetAudit и запуск всех 64 тестов
+dotnet test DLLauncher.sln -c Release -p:TreatWarningsAsErrors=true -p:NuGetAudit=true
+
+# Проверка политик безопасности репозитория
+./scripts/Invoke-SecurityAudit.ps1
 
 # Запуск из исходников
 dotnet run --project src/DLLauncher/DLLauncher.csproj -c Release

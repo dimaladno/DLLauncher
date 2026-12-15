@@ -114,10 +114,8 @@ namespace DLLauncher.Setup
                 reportProgress(74f, "Проверка целостности SHA-256…", 2);
                 if (bytesWritten < 1024 * 1024)
                     throw new InvalidOperationException("Распакованный файл DLLauncher.exe повреждён (размер меньше 1 МБ).");
-                var mz = new byte[2];
-                using (var chk = File.OpenRead(tmpExe)) chk.Read(mz, 0, 2);
-                if (mz[0] != (byte)'M' || mz[1] != (byte)'Z')
-                    throw new InvalidOperationException("Распакованный файл не прошёл проверку заголовка PE (MZ).");
+                if (!IsValidPe64Executable(tmpExe))
+                    throw new InvalidOperationException("Распакованный файл не прошёл проверку 64-битного заголовка PE.");
 
                 string expectedSha256 = ComputeEmbeddedPayloadSha256();
                 if (!string.Equals(actualSha256, expectedSha256, StringComparison.OrdinalIgnoreCase))
@@ -146,6 +144,7 @@ namespace DLLauncher.Setup
                 }
 
                 result.PreservedUserData = WriteOrUpdateConfig(targetDir, dataDir, gameDir, opts);
+                WriteInstallerSecurityLog(dataDir, "INSTALL", "OK", "Installed DLLauncher v" + SetupProgram.VersionText + " sha256=" + actualSha256);
                 log(result.PreservedUserData
                     ? "      Существующий data\\config.json сохранён (аккаунты, профили и миры не тронуты)."
                     : "      Создан новый data\\config.json (тема: " + opts.ThemeKey + ").");

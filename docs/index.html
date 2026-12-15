@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>DL Launcher — Минималистичный лаунчер Minecraft</title>
     <meta name="description" content="DL Launcher — быстрый и лёгкий лаунчер Minecraft нового поколения на .NET 8 и Avalonia. Попробуй весь интерфейс прямо на сайте: 16 живых OLED-тем, 3D-скины, моды, модпаки .dlpack и сервер." />
     <link rel="canonical" href="https://dimaladno.github.io/DLLauncher/" />
@@ -32,9 +34,9 @@
       "author": { "@type": "Person", "name": "dimaladno", "url": "https://github.com/dimaladno" }
     }
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" referrerpolicy="no-referrer" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -408,6 +410,7 @@
                 </div>
                 <div class="rs-actions">
                     <a id="linkSha256" href="https://github.com/dimaladno/DLLauncher/releases/latest/download/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">SHA256SUMS.txt ↗</a>
+                    <a href="https://github.com/dimaladno/DLLauncher/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">Безопасность ↗</a>
                     <a id="linkSourceZip" href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">Исходный код ↗</a>
                     <a href="https://github.com/dimaladno/DLLauncher/releases" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">Все релизы ↗</a>
                 </div>
@@ -572,6 +575,7 @@
                 <a href="#faq">FAQ</a>
                 <a href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener noreferrer">GitHub</a>
                 <a href="https://github.com/dimaladno/DLLauncher/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+                <a href="https://github.com/dimaladno/DLLauncher/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a>
             </div>
         </div>
     </footer>

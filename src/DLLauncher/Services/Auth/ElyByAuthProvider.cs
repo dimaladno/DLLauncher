@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DLLauncher.Models;
 using DLLauncher.Services.Interfaces;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.Services.Auth;
 
@@ -40,8 +41,8 @@ public sealed class ElyByAuthProvider : IAuthProvider, IDisposable
 
     public ElyByAuthProvider(Action<string>? log = null)
     {
-        _log = log;
-        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
+        _log = log is null ? null : msg => log(SensitiveDataRedactor.Redact(msg));
+        _http = UrlSecurityGuard.CreateSecureHttpClient(TimeSpan.FromSeconds(25));
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("DLLauncher/1.0.0 (by dimaladno)");
     }
 
@@ -171,7 +172,7 @@ public sealed class ElyByAuthProvider : IAuthProvider, IDisposable
                           $"&scope={Uri.EscapeDataString("account_info minecraft_server_session")}" +
                           $"&state={state}";
 
-            Process.Start(new ProcessStartInfo { FileName = authUrl, UseShellExecute = true });
+            UrlSecurityGuard.SafeOpenExternalUrl(authUrl);
 
             var ctxTask = listener.GetContextAsync();
             using var reg = ct.Register(() => { try { listener.Stop(); } catch { } });

@@ -29,6 +29,9 @@ namespace DLLauncher.Setup
 
             try
             {
+                if (IsCriticalSystemPath(targetDir) || ContainsReparsePointInTree(targetDir, null))
+                    throw new InvalidOperationException("Операция восстановления отклонена: путь указывает на системный каталог или символическую ссылку.");
+
                 reportProgress(10f, "Проверка установленных компонентов…", 0);
                 log("[Repair 1/5] Диагностика установки в: " + targetDir);
                 StopRunningLauncher(log);
@@ -81,6 +84,8 @@ namespace DLLauncher.Setup
                         gz.CopyTo(fs);
                         exeSize = fs.Length;
                     }
+                    if (!IsValidPe64Executable(tmpExe))
+                        throw new InvalidOperationException("Восстановленный DLLauncher.exe не прошёл проверку 64-битного PE заголовка.");
                     var restoredSha = ComputeFileSha256(tmpExe);
                     if (!string.Equals(restoredSha, expectedSha, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidOperationException("Ошибка проверки SHA-256 при восстановлении DLLauncher.exe.");
@@ -184,6 +189,7 @@ namespace DLLauncher.Setup
                 result.Summary = result.RepairedItems > 0
                     ? string.Format("Восстановлено компонентов: {0}. Все миры, моды и профили сохранены.", result.RepairedItems)
                     : "Все файлы DL Launcher целостны (SHA-256 OK). Исправлений не потребовалось.";
+                WriteInstallerSecurityLog(dataDir, "REPAIR", "OK", "RepairedItems=" + result.RepairedItems + " sha256=" + expectedSha);
                 log("[DONE] " + result.Summary);
                 return result;
             }
@@ -215,6 +221,9 @@ namespace DLLauncher.Setup
 
             try
             {
+                if (IsCriticalSystemPath(targetDir) || IsReparsePoint(targetDir))
+                    throw new InvalidOperationException("Удаление остановлено: небезопасный системный путь или точка монтирования (junction/symlink).");
+
                 reportProgress(12f, "Остановка запущенных копий DL Launcher…");
                 log("[1/5] Остановка процессов DL Launcher…");
                 StopRunningLauncher(log);
@@ -270,7 +279,7 @@ namespace DLLauncher.Setup
                 var selfPath = Assembly.GetExecutingAssembly().Location;
                 foreach (var f in appFiles)
                 {
-                    if (File.Exists(f) && IsPathInside(targetDir, f) &&
+                    if (File.Exists(f) && IsPathInside(targetDir, f) && !IsReparsePoint(f) &&
                         !string.Equals(Path.GetFullPath(f), Path.GetFullPath(selfPath), StringComparison.OrdinalIgnoreCase))
                     {
                         File.Delete(f);
@@ -280,18 +289,23 @@ namespace DLLauncher.Setup
                 }
 
                 reportProgress(76f, fullPurgeLauncherData ? "Очистка настроек, кэша и логов лаунчера…" : "Сохранение пользовательских данных…");
-                if (fullPurgeLauncherData && Directory.Exists(dataDir) && IsPathInside(targetDir, dataDir))
+                if (fullPurgeLauncherData && Directory.Exists(dataDir) && IsPathInside(targetDir, dataDir) && !IsReparsePoint(dataDir))
                 {
                     log("[4/5] Полное удаление данных лаунчера в data\\ (папка game\\ сохраняется)…");
-                    string[] launcherDataSubDirs = new[] { "cache", "logs", "themes", "runtimes", "accounts", "skins", "wardrobe" };
+                    string[] launcherDataSubDirs = new[] { "cache", "logs", "themes", "runtimes", "accounts", "skins", "wardrobe", "staging" };
                     foreach (var sub in launcherDataSubDirs)
                     {
                         var subPath = Path.Combine(dataDir, sub);
                         if (Directory.Exists(subPath) && IsPathInside(dataDir, subPath))
                         {
+                            if (IsReparsePoint(subPath))
+                            {
+                                log("      Пропущена символическая ссылка/junction: " + subPath);
+                                continue;
+                            }
                             try
                             {
-                                Directory.Delete(subPath, true);
+                                SafeDeleteDirectoryWithoutReparse(subPath);
                                 result.RemovedItems.Add("data\\" + sub + "\\");
                                 log("      Удалена папка: " + subPath);
                             }
@@ -301,7 +315,7 @@ namespace DLLauncher.Setup
 
                     foreach (var file in Directory.GetFiles(dataDir))
                     {
-                        if (!IsPathInside(dataDir, file)) continue;
+                        if (!IsPathInside(dataDir, file) || IsReparsePoint(file)) continue;
                         if (string.Equals(Path.GetFullPath(file), Path.GetFullPath(selfPath), StringComparison.OrdinalIgnoreCase)) continue;
                         try
                         {
@@ -355,6 +369,8 @@ namespace DLLauncher.Setup
                 result.Summary = fullPurgeLauncherData
                     ? "DL Launcher и его настройки/кэш удалены. Ваши игровые миры и моды в game\\ сохранены."
                     : "DL Launcher удалён. Ваши настройки (data\\), миры и моды (game\\) сохранены.";
+                if (!fullPurgeLauncherData)
+                    WriteInstallerSecurityLog(dataDir, "UNINSTALL", "OK", "Standard uninstall completed (user data preserved).");
                 log("[DONE] " + result.Summary);
                 return result;
             }
@@ -400,17 +416,48 @@ namespace DLLauncher.Setup
                 try { File.Delete(candidate); } catch { }
         }
 
+        private static void SafeDeleteDirectoryWithoutReparse(string dir)
+        {
+            if (IsReparsePoint(dir)) return;
+            foreach (var sub in Directory.GetDirectories(dir))
+            {
+                if (IsReparsePoint(sub))
+                {
+                    Directory.Delete(sub, false); // remove only the link, never recurse into target!
+                }
+                else
+                {
+                    SafeDeleteDirectoryWithoutReparse(sub);
+                }
+            }
+            foreach (var f in Directory.GetFiles(dir))
+            {
+                if (!IsReparsePoint(f))
+                    File.Delete(f);
+            }
+            if (Directory.GetFileSystemEntries(dir).Length == 0)
+                Directory.Delete(dir, false);
+        }
+
         private static void ScheduleSelfDelete(string exePath)
         {
             try
             {
-                var cmd = string.Format("/c ping 127.0.0.1 -n 3 >nul & del /f /q \"{0}\" >nul 2>&1 & rmdir \"{1}\" >nul 2>&1",
-                    exePath, Path.GetDirectoryName(exePath));
-                Process.Start(new ProcessStartInfo
+                var dirPath = Path.GetDirectoryName(exePath);
+                if (ContainsCmdMetacharacters(exePath) || ContainsCmdMetacharacters(dirPath) || IsReparsePoint(exePath))
+                    return;
+
+                var psi = new ProcessStartInfo
                 {
-                    FileName = "cmd.exe", Arguments = cmd, UseShellExecute = false,
-                    CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden
-                });
+                    FileName = "cmd.exe",
+                    Arguments = "/c ping 127.0.0.1 -n 3 >nul & del /f /q \"%DL_UNINST_EXE%\" >nul 2>&1 & rmdir \"%DL_UNINST_DIR%\" >nul 2>&1",
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    WindowStyle = ProcessWindowStyle.Hidden
+                };
+                psi.EnvironmentVariables["DL_UNINST_EXE"] = exePath;
+                psi.EnvironmentVariables["DL_UNINST_DIR"] = dirPath ?? string.Empty;
+                Process.Start(psi);
             }
             catch { }
         }

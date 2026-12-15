@@ -10,6 +10,7 @@ using DLLauncher.Models;
 using DLLauncher.Services;
 using DLLauncher.Services.Auth;
 using DLLauncher.Services.Interfaces;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.ViewModels;
 
@@ -256,7 +257,7 @@ public sealed partial class AddAccountDialogViewModel : ViewModelBase
         try
         {
             var url = MicrosoftAuthProvider.BuildNativeAuthorizeUrl();
-            Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+            UrlSecurityGuard.SafeOpenExternalUrl(url);
             StatusMessage = "Войдите в Microsoft в открывшемся браузере и скопируйте ссылку из адресной строки (содержащую ?code=...).";
             ErrorMessage = string.Empty;
         }
@@ -272,7 +273,7 @@ public sealed partial class AddAccountDialogViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(DeviceVerificationUrl)) return;
         try
         {
-            Process.Start(new ProcessStartInfo { FileName = DeviceVerificationUrl, UseShellExecute = true });
+            UrlSecurityGuard.SafeOpenExternalUrl(DeviceVerificationUrl);
         }
         catch { /* ignore */ }
     }

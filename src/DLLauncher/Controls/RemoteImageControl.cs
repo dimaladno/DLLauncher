@@ -11,6 +11,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using DLLauncher.Services;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.Controls;
 
@@ -85,7 +86,8 @@ public sealed class RemoteImageControl : Control
 
     private static HttpClient CreateHttpClient()
     {
-        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        var http = UrlSecurityGuard.CreateSecureHttpClient(TimeSpan.FromSeconds(10), maxResponseContentBufferBytes: 2 * 1024 * 1024);
+        http.DefaultRequestHeaders.UserAgent.Clear();
         http.DefaultRequestHeaders.UserAgent.ParseAdd($"DLLauncher/{UpdateService.CurrentVersionString} (by dimaladno)");
         return http;
     }
@@ -160,6 +162,9 @@ public sealed class RemoteImageControl : Control
 
     private static async Task<Bitmap?> FetchBitmapAsync(string url)
     {
+        if (!UrlSecurityGuard.ValidateHttpsUrl(url, allowLoopbackHttp: false))
+            return null;
+
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));

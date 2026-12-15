@@ -1,4 +1,5 @@
 using System;
+using DLLauncher.Services.Security;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -506,12 +507,9 @@ public sealed partial class ModsViewModel : ViewModelBase
             {
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = "explorer.exe",
-                        Arguments = $"/select,\"{destinationPath}\"",
-                        UseShellExecute = true
-                    });
+                    var psi = new System.Diagnostics.ProcessStartInfo { FileName = "explorer.exe", UseShellExecute = false };
+                    psi.ArgumentList.Add("/select," + Path.GetFullPath(destinationPath));
+                    System.Diagnostics.Process.Start(psi);
                 }
                 catch { /* non-fatal */ }
             }
@@ -591,7 +589,7 @@ public sealed partial class ModsViewModel : ViewModelBase
         var dir = _modService.GetModsDirectory(ActiveProfile);
         try
         {
-            Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
+            UrlSecurityGuard.SafeOpenDirectory(dir);
         }
         catch { /* ignore */ }
     }

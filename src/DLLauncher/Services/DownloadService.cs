@@ -11,6 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DLLauncher.Models;
 using DLLauncher.Services.Interfaces;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.Services;
 
@@ -24,17 +25,10 @@ public sealed class DownloadService : IDownloadService, IDisposable
     public DownloadService(ISettingsService settings)
     {
         _settings = settings;
-        var handler = new SocketsHttpHandler
-        {
-            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
-            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-            MaxConnectionsPerServer = 32
-        };
-
-        _httpClient = new HttpClient(handler)
-        {
-            Timeout = TimeSpan.FromMinutes(5)
-        };
+        _httpClient = UrlSecurityGuard.CreateSecureHttpClient(
+            TimeSpan.FromMinutes(5),
+            maxConnectionsPerServer: 32,
+            maxResponseContentBufferBytes: 256L * 1024L * 1024L);
         _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"DLLauncher/{UpdateService.CurrentVersionString} (by dimaladno; Avalonia)");
     }
 
@@ -59,6 +53,12 @@ public sealed class DownloadService : IDownloadService, IDisposable
 
     public async Task<string> GetStringCachedAsync(string url, string cacheKey, TimeSpan maxAge, CancellationToken ct = default)
     {
+        if (!UrlSecurityGuard.ValidateHttpsUrl(url, allowLoopbackHttp: false))
+        {
+            SecurityAuditService.Current?.Record("UNSAFE_URL_BLOCKED", WarningSeverity.Warning, $"Blocked non-HTTPS metadata request: {SensitiveDataRedactor.Redact(url)}");
+            throw new InvalidOperationException("Разрешены только защищённые HTTPS-источники метаданных.");
+        }
+
         var metaCacheDir = Path.Combine(_settings.CacheDirectory, "meta");
         Directory.CreateDirectory(metaCacheDir);
         var safeKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(cacheKey)))[..16];
@@ -74,22 +74,34 @@ public sealed class DownloadService : IDownloadService, IDisposable
         try
         {
             var targetUrl = RewriteMirrorUrl(url);
+            if (!UrlSecurityGuard.ValidateHttpsUrl(targetUrl, allowLoopbackHttp: false))
+                targetUrl = url;
+
             var content = await NetworkResilience.ExecuteWithRetryAsync(
-                token => _httpClient.GetStringAsync(targetUrl, token),
+                async token =>
+                {
+                    using var resp = await _httpClient.GetAsync(targetUrl, token);
+                    resp.EnsureSuccessStatusCode();
+                    if (resp.RequestMessage?.RequestUri is { } finalUri &&
+                        !UrlSecurityGuard.ValidateHttpsUrl(finalUri.ToString(), allowLoopbackHttp: false))
+                    {
+                        throw new InvalidOperationException("Обнаружен небезопасный редирект метаданных на HTTP.");
+                    }
+                    return await resp.Content.ReadAsStringAsync(token);
+                },
                 maxAttempts: 3,
                 timeoutSeconds: 15,
                 ct: ct);
+
             await WriteFileAtomicAsync(cacheFile, content, ct);
             return content;
         }
         catch when (File.Exists(cacheFile))
         {
-            // Fallback to stale cache if offline or mirror temporarily fails
             return await File.ReadAllTextAsync(cacheFile, ct);
         }
         catch when (_settings.Config.Downloads.Mirror != DownloadMirror.Official)
         {
-            // Fallback to official upstream if mirror fails
             var content = await NetworkResilience.ExecuteWithRetryAsync(
                 token => _httpClient.GetStringAsync(url, token),
                 maxAttempts: 2,
@@ -116,6 +128,9 @@ public sealed class DownloadService : IDownloadService, IDisposable
 
     public async Task<byte[]> GetBytesAsync(string url, CancellationToken ct = default)
     {
+        if (!UrlSecurityGuard.ValidateHttpsUrl(url, allowLoopbackHttp: true))
+            throw new InvalidOperationException("Разрешены только HTTPS-соединения.");
+
         var targetUrl = RewriteMirrorUrl(url);
         try
         {
@@ -217,33 +232,48 @@ public sealed class DownloadService : IDownloadService, IDisposable
         Action<long> onDiscoveredSize,
         CancellationToken ct)
     {
-        var destDir = Path.GetDirectoryName(item.DestinationPath);
-        if (!string.IsNullOrWhiteSpace(destDir))
-            Directory.CreateDirectory(destDir);
-
-        // 1. Check if destination already exists and matches SHA1
-        if (File.Exists(item.DestinationPath))
+        if (!UrlSecurityGuard.ValidateHttpsUrl(item.Url, allowLoopbackHttp: false))
         {
-            if (string.IsNullOrWhiteSpace(item.ExpectedSha1) ||
-                await VerifySha1Async(item.DestinationPath, item.ExpectedSha1, ct))
+            SecurityAuditService.Current?.Record("UNSAFE_URL_BLOCKED", WarningSeverity.Warning, $"Blocked non-HTTPS file download: {SensitiveDataRedactor.Redact(item.Url)}");
+            throw new InvalidOperationException($"Заблокирована загрузка по незащищённому протоколу: {item.DisplayName}");
+        }
+
+        var fullDest = Path.GetFullPath(item.DestinationPath);
+        var destDir = Path.GetDirectoryName(fullDest);
+        if (!string.IsNullOrWhiteSpace(destDir))
+        {
+            Directory.CreateDirectory(destDir);
+            if (PathSecurityGuard.ContainsReparsePointInTree(destDir))
+                throw new IOException($"Обнаружена небезопасная символическая ссылка в пути загрузки: {item.DisplayName}");
+        }
+
+        // 1. Check if destination already exists and matches expected cryptographic hash
+        if (File.Exists(fullDest))
+        {
+            if (await VerifyExpectedHashesAsync(fullDest, item.ExpectedSha256, item.ExpectedSha1, ct))
             {
-                var existingLen = new FileInfo(item.DestinationPath).Length;
+                var existingLen = new FileInfo(fullDest).Length;
                 onBytes(existingLen);
                 return;
             }
         }
 
-        // 2. Check SHA1 content-addressed cache in %APPDATA%\DLLauncher\cache\objects
+        // 2. Check SHA1 content-addressed cache in data/cache/objects
         string? cachePath = null;
         if (!string.IsNullOrWhiteSpace(item.ExpectedSha1) && item.ExpectedSha1.Length >= 4)
         {
             var sha = item.ExpectedSha1.ToLowerInvariant();
-            cachePath = Path.Combine(_settings.CacheDirectory, "objects", sha[..2], sha);
-            if (File.Exists(cachePath) && await VerifySha1Async(cachePath, sha, ct))
+            if (PathSecurityGuard.IsSafeIdentifier(sha, 64))
             {
-                File.Copy(cachePath, item.DestinationPath, overwrite: true);
-                onBytes(new FileInfo(item.DestinationPath).Length);
-                return;
+                cachePath = Path.Combine(_settings.CacheDirectory, "objects", sha[..2], sha);
+                if (File.Exists(cachePath) &&
+                    await VerifySha1Async(cachePath, sha, ct) &&
+                    (string.IsNullOrWhiteSpace(item.ExpectedSha256) || await VerifySha256Async(cachePath, item.ExpectedSha256, ct)))
+                {
+                    File.Copy(cachePath, fullDest, overwrite: true);
+                    onBytes(new FileInfo(fullDest).Length);
+                    return;
+                }
             }
         }
 
@@ -253,10 +283,13 @@ public sealed class DownloadService : IDownloadService, IDisposable
             urlsToTry.Add(item.Url);
 
         Exception? lastException = null;
-        var tempPath = item.DestinationPath + ".part";
+        var tempPath = fullDest + ".part";
 
         foreach (var targetUrl in urlsToTry)
         {
+            if (!UrlSecurityGuard.ValidateHttpsUrl(targetUrl, allowLoopbackHttp: false))
+                continue;
+
             for (var attempt = 0; attempt < 3; attempt++)
             {
                 try
@@ -265,6 +298,12 @@ public sealed class DownloadService : IDownloadService, IDisposable
                     reqCts.CancelAfter(TimeSpan.FromSeconds(45));
                     using var response = await _httpClient.GetAsync(targetUrl, HttpCompletionOption.ResponseHeadersRead, reqCts.Token);
                     response.EnsureSuccessStatusCode();
+
+                    if (response.RequestMessage?.RequestUri is { } finalUri &&
+                        !UrlSecurityGuard.ValidateHttpsUrl(finalUri.ToString(), allowLoopbackHttp: false))
+                    {
+                        throw new InvalidOperationException($"Redirect downgraded download to non-HTTPS URL for {item.DisplayName}");
+                    }
 
                     if (response.Content.Headers.ContentLength is { } contentLen && contentLen > 0)
                         onDiscoveredSize(contentLen);
@@ -281,13 +320,21 @@ public sealed class DownloadService : IDownloadService, IDisposable
                         }
                     }
 
+                    if (!string.IsNullOrWhiteSpace(item.ExpectedSha256) &&
+                        !await VerifySha256Async(tempPath, item.ExpectedSha256, ct))
+                    {
+                        SecurityAuditService.Current?.Record("DOWNLOAD_HASH_MISMATCH", WarningSeverity.Warning, $"SHA-256 mismatch for downloaded asset '{item.DisplayName}'.");
+                        throw new InvalidDataException($"SHA-256 mismatch for {item.DisplayName}");
+                    }
+
                     if (!string.IsNullOrWhiteSpace(item.ExpectedSha1) &&
                         !await VerifySha1Async(tempPath, item.ExpectedSha1, ct))
                     {
+                        SecurityAuditService.Current?.Record("DOWNLOAD_HASH_MISMATCH", WarningSeverity.Warning, $"SHA-1 mismatch for downloaded asset '{item.DisplayName}'.");
                         throw new InvalidDataException($"SHA1 mismatch for {item.DisplayName}");
                     }
 
-                    File.Move(tempPath, item.DestinationPath, overwrite: true);
+                    File.Move(tempPath, fullDest, overwrite: true);
 
                     if (cachePath is not null)
                     {
@@ -295,7 +342,7 @@ public sealed class DownloadService : IDownloadService, IDisposable
                         Directory.CreateDirectory(cacheDir);
                         try
                         {
-                            File.Copy(item.DestinationPath, cachePath, overwrite: true);
+                            File.Copy(fullDest, cachePath, overwrite: true);
                         }
                         catch
                         {
@@ -318,6 +365,16 @@ public sealed class DownloadService : IDownloadService, IDisposable
         throw new IOException($"Failed to download {item.DisplayName} from {item.Url}", lastException);
     }
 
+    private async Task<bool> VerifyExpectedHashesAsync(string filePath, string? expectedSha256, string? expectedSha1, CancellationToken ct)
+    {
+        if (!File.Exists(filePath)) return false;
+        if (!string.IsNullOrWhiteSpace(expectedSha256) && !await VerifySha256Async(filePath, expectedSha256, ct))
+            return false;
+        if (!string.IsNullOrWhiteSpace(expectedSha1) && !await VerifySha1Async(filePath, expectedSha1, ct))
+            return false;
+        return true;
+    }
+
     public async Task<bool> VerifySha1Async(string filePath, string? expectedSha1, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(expectedSha1))
@@ -330,6 +387,20 @@ public sealed class DownloadService : IDownloadService, IDisposable
         var hashBytes = await SHA1.HashDataAsync(stream, ct);
         var actual = Convert.ToHexString(hashBytes);
         return string.Equals(actual, expectedSha1.Trim(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static async Task<bool> VerifySha256Async(string filePath, string? expectedSha256, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(expectedSha256))
+            return File.Exists(filePath);
+
+        if (!File.Exists(filePath))
+            return false;
+
+        await using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, useAsync: true);
+        var hashBytes = await SHA256.HashDataAsync(stream, ct);
+        var actual = Convert.ToHexString(hashBytes);
+        return string.Equals(actual, expectedSha256.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
     public long GetCacheSizeBytes()

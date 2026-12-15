@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DLLauncher.Models;
 using DLLauncher.Services.Interfaces;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.Services.Loaders;
 
@@ -16,7 +17,6 @@ namespace DLLauncher.Services.Loaders;
 public sealed class LiteLoaderProvider : ILoaderProvider
 {
     private const string ManifestUrl = "https://dl.liteloader.com/versions/versions.json";
-    private const string LegacyHttpManifestUrl = "http://dl.liteloader.com/versions/versions.json";
 
     private readonly IDownloadService _downloads;
 
@@ -42,14 +42,7 @@ public sealed class LiteLoaderProvider : ILoaderProvider
         }
         catch
         {
-            try
-            {
-                json = await _downloads.GetStringCachedAsync(LegacyHttpManifestUrl, "liteloader-versions", TimeSpan.FromHours(12), ct);
-            }
-            catch
-            {
-                return [];
-            }
+            return [];
         }
 
         var results = new List<LoaderVersionInfo>();
@@ -66,6 +59,14 @@ public sealed class LiteLoaderProvider : ILoaderProvider
                           repoProp.TryGetProperty("url", out var urlProp)
                 ? urlProp.GetString() ?? "https://dl.liteloader.com/versions/"
                 : "https://dl.liteloader.com/versions/";
+            if (Uri.TryCreate(repoUrl, UriKind.Absolute, out var repoUri) &&
+                string.Equals(repoUri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(repoUri.Host, "dl.liteloader.com", StringComparison.OrdinalIgnoreCase))
+            {
+                repoUrl = new UriBuilder(repoUri) { Scheme = Uri.UriSchemeHttps, Port = -1 }.Uri.ToString();
+            }
+            if (!UrlSecurityGuard.ValidateHttpsUrl(repoUrl, allowLoopbackHttp: false))
+                repoUrl = "https://dl.liteloader.com/versions/";
 
             if (mcObj.TryGetProperty("artefacts", out var artefacts) &&
                 artefacts.TryGetProperty("com.mumfrey:liteloader", out var llGroup))

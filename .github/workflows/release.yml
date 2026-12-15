@@ -6,32 +6,37 @@ on:
       - 'v*'
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   build-windows:
     runs-on: windows-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: '8.0.x'
 
-      - name: Run Unit Tests (Strict Warnings)
+      - name: Run Unit Tests & Security Suite (Strict Warnings + NuGetAudit)
         shell: powershell
         run: |
-          dotnet test DLLauncher.sln -c Release -p:TreatWarningsAsErrors=true -p:NuGetAudit=false
+          dotnet test DLLauncher.sln -c Release -p:TreatWarningsAsErrors=true -p:NuGetAudit=true
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build DL-Launcher-Setup.exe & portable DLLauncher-win-x64.exe (win-x64)
         shell: powershell
+        env:
+          WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+          WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
         run: |
           dotnet publish src/DLLauncher/DLLauncher.csproj `
             -c Release -r win-x64 --self-contained true `
             -p:PublishSingleFile=true -p:PublishTrimmed=true `
-            -p:EnableCompressionInSingleFile=true -p:NuGetAudit=false `
+            -p:EnableCompressionInSingleFile=true -p:NuGetAudit=true `
             -o publish_win
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -67,7 +72,21 @@ jobs:
           & $csc @args
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - uses: actions/upload-artifact@v4
+          # Optional Authenticode signing when an official certificate secret is configured
+          if (-not [string]::IsNullOrWhiteSpace($env:WINDOWS_PFX_BASE64) -and
+              -not [string]::IsNullOrWhiteSpace($env:WINDOWS_PFX_PASSWORD)) {
+            $pfxPath = Join-Path $env:RUNNER_TEMP "signing-cert.pfx"
+            [System.IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:WINDOWS_PFX_BASE64))
+            $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" |
+              Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+            if ($signtool) {
+              & $signtool sign /f $pfxPath /p $env:WINDOWS_PFX_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 "dist\DLLauncher-win-x64.exe" "dist\DL-Launcher-Setup.exe"
+              Remove-Item $pfxPath -Force -ErrorAction SilentlyContinue
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            }
+          }
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: windows-setup
           path: |
@@ -76,11 +95,13 @@ jobs:
 
   build-linux:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: '8.0.x'
 
@@ -97,7 +118,7 @@ jobs:
           dotnet publish src/DLLauncher/DLLauncher.csproj \
             -c Release -r linux-x64 --self-contained true \
             -p:PublishSingleFile=true -p:PublishTrimmed=true \
-            -p:EnableCompressionInSingleFile=true -p:NuGetAudit=false \
+            -p:EnableCompressionInSingleFile=true -p:NuGetAudit=true \
             -o publish_linux
 
           mkdir -p AppDir/usr/bin dist
@@ -124,13 +145,14 @@ jobs:
           Categories=Game;
           EOF
 
+          # Pinned appimagetool v1.9.1 with verified SHA-256
           curl -fsSL -o appimagetool.AppImage \
-            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+            https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool.AppImage" | sha256sum -c -
           chmod +x appimagetool.AppImage
           ARCH=x86_64 ./appimagetool.AppImage --appimage-extract-and-run AppDir dist/DL-Launcher-x86_64.AppImage
           chmod +x dist/DL-Launcher-x86_64.AppImage
 
-          # Build .deb package (Ubuntu / Debian / Linux Mint / Pop!_OS)
           DEB_ROOT="deb_pkg"
           mkdir -p "$DEB_ROOT/DEBIAN" \
                    "$DEB_ROOT/opt/dl-launcher" \
@@ -166,7 +188,6 @@ jobs:
           EOF
           dpkg-deb --build --root-owner-group "$DEB_ROOT" "dist/dl-launcher_${VER}_amd64.deb"
 
-          # Build .rpm package (Fedora / RHEL / openSUSE)
           RPM_TOP="$PWD/rpmbuild"
           mkdir -p "$RPM_TOP"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
           cat << EOF > "$RPM_TOP/SPECS/dl-launcher.spec"
@@ -214,16 +235,17 @@ jobs:
           rpmbuild --define "_topdir $RPM_TOP" --target x86_64 -bb "$RPM_TOP/SPECS/dl-launcher.spec"
           cp "$RPM_TOP"/RPMS/x86_64/dl-launcher-*.rpm dist/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: linux-packages
           path: |
             dist/DL-Launcher-x86_64.AppImage
             dist/*.deb
             dist/*.rpm
-
   build-macos:
     runs-on: macos-latest
+    permissions:
+      contents: read
     strategy:
       matrix:
         include:
@@ -232,10 +254,10 @@ jobs:
           - rid: osx-x64
             archLabel: x64
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: '8.0.x'
 
@@ -244,7 +266,7 @@ jobs:
           dotnet publish src/DLLauncher/DLLauncher.csproj \
             -c Release -r ${{ matrix.rid }} --self-contained true \
             -p:PublishSingleFile=true -p:PublishTrimmed=true \
-            -p:EnableCompressionInSingleFile=true -p:NuGetAudit=false \
+            -p:EnableCompressionInSingleFile=true -p:NuGetAudit=true \
             -o publish_mac
 
           APP_DIR="dmg_stage/DL Launcher.app"
@@ -289,7 +311,7 @@ jobs:
           hdiutil create -volname "DL Launcher" -srcfolder dmg_stage -ov -format UDZO \
             "dist/DL-Launcher-macOS-${{ matrix.archLabel }}.dmg"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: macos-${{ matrix.archLabel }}
           path: dist/DL-Launcher-macOS-${{ matrix.archLabel }}.dmg
@@ -297,27 +319,110 @@ jobs:
   release:
     needs: [build-windows, build-linux, build-macos]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: release-assets
           merge-multiple: true
 
-      - name: Generate SHA256SUMS.txt & list release assets
+      - name: Generate SHA256SUMS.txt & Signed Release Manifest
+        env:
+          DL_RELEASE_SIGNING_KEY: ${{ secrets.DL_RELEASE_SIGNING_KEY }}
+          DL_RELEASE_KEY_ID: ${{ vars.DL_RELEASE_KEY_ID }}
         run: |
           cd release-assets
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
+
+          VER="${GITHUB_REF_NAME#v}"
+          if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="4.1.0"; fi
+          KEY_ID="${DL_RELEASE_KEY_ID:-dl-release-2026-p256}"
+          SEQ="${GITHUB_RUN_NUMBER:-1}"
+          MIN_VER="${VER}"
+
+          python3 - << 'PYEOF' > dl-release-manifest.json
+          import os, json, hashlib, datetime
+
+          ver = os.environ.get("GITHUB_REF_NAME", "v4.1.0").lstrip("vV")
+          if not ver or ver == os.environ.get("GITHUB_REF_NAME", ""):
+              ver = "4.1.0"
+          seq = int(os.environ.get("GITHUB_RUN_NUMBER", "1")) + 1000
+          key_id = os.environ.get("DL_RELEASE_KEY_ID") or "dl-release-2026-p256"
+
+          def detect_meta(name):
+              low = name.lower()
+              if low.endswith(".exe"):
+                  return "windows", "x64"
+              if low.endswith(".dmg"):
+                  return "macos", ("arm64" if "arm64" in low else "x64")
+              if low.endswith((".appimage", ".deb", ".rpm", ".tar.gz")):
+                  return "linux", "x64"
+              return None, None
+
+          assets = []
+          for fname in sorted(os.listdir(".")):
+              plat, arch = detect_meta(fname)
+              if not plat:
+                  continue
+              with open(fname, "rb") as f:
+                  digest = hashlib.sha256(f.read()).hexdigest()
+              assets.append({
+                  "name": fname,
+                  "platform": plat,
+                  "arch": arch,
+                  "size": os.path.getsize(fname),
+                  "sha256": digest
+              })
+
+          manifest = {
+              "schemaVersion": 1,
+              "version": ver,
+              "sequence": seq,
+              "minAllowedVersion": ver,
+              "publishedAtUtc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "keyId": key_id,
+              "assets": assets
+          }
+          print(json.dumps(manifest, indent=2))
+          PYEOF
+
+          if [ -n "${DL_RELEASE_SIGNING_KEY:-}" ]; then
+            printf '%s\n' "$DL_RELEASE_SIGNING_KEY" > "$RUNNER_TEMP/release-key.pem"
+            chmod 0600 "$RUNNER_TEMP/release-key.pem"
+            openssl dgst -sha256 -sign "$RUNNER_TEMP/release-key.pem" dl-release-manifest.json | base64 -w0 > dl-release-manifest.json.sig
+            shred -u "$RUNNER_TEMP/release-key.pem" 2>/dev/null || rm -f "$RUNNER_TEMP/release-key.pem"
+            echo "Signed dl-release-manifest.json with keyId=$KEY_ID"
+          else
+            echo "::notice::DL_RELEASE_SIGNING_KEY secret not set; publishing unsigned dl-release-manifest.json metadata only."
+          fi
+
           ls -lh
 
+      - name: Generate SLSA Build Provenance Attestation
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        with:
+          subject-path: |
+            release-assets/DL-Launcher-Setup.exe
+            release-assets/DLLauncher-win-x64.exe
+            release-assets/DL-Launcher-x86_64.AppImage
+            release-assets/*.deb
+            release-assets/*.rpm
+            release-assets/DL-Launcher-macOS-*.dmg
+            release-assets/SHA256SUMS.txt
+
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: ${{ github.ref_name }}
           name: DL Launcher ${{ github.ref_name }}
           body: |
             🌐 **Официальный сайт:** https://dimaladno.github.io/DLLauncher/
             📦 **Исходный код:** https://github.com/dimaladno/DLLauncher
+            🔐 **Политика безопасности:** https://github.com/dimaladno/DLLauncher/blob/main/SECURITY.md
 
             ### Загрузка
             - **Windows 10/11 (x64):** `DL-Launcher-Setup.exe` (мастер установки, восстановления и удаления) или `DLLauncher-win-x64.exe` (портативный single-file)
@@ -326,14 +431,14 @@ jobs:
 
             ### Установка, обновление, восстановление и удаление
             - **Установка (Windows):** запустите `DL-Launcher-Setup.exe` (права администратора не требуются; структура: `DLLauncher.exe`, `data/`, `game/`).
-            - **Обновление:** откройте **Настройки → Проверить обновления** в лаунчере (автопроверка SHA-256 + откат при ошибке) или запустите новый `DL-Launcher-Setup.exe` поверх установленной версии — миры, моды и аккаунты сохраняются.
+            - **Обновление:** откройте **Настройки → Проверить обновления** в лаунчере (подписанный манифест + проверка SHA-256 + защита от отката) или запустите новый `DL-Launcher-Setup.exe` поверх установленной версии — миры, моды и аккаунты сохраняются.
             - **Восстановление (Repair):** запустите `DL-Launcher-Setup.exe` → **Восстановить установку (Repair)** для проверки SHA-256, конфигурации и ярлыков.
             - **Удаление:** через **Параметры Windows → Установленные приложения → DL Launcher** (обычное или полное удаление с защитой `game/saves/` и `game/mods/`).
-            - **Проверка целостности:** сравните SHA-256 скачанного файла с `SHA256SUMS.txt`.
+            - **Проверка целостности:** сравните SHA-256 скачанного файла с `SHA256SUMS.txt` и проверьте Build Provenance Attestation на GitHub.
 
             ---
           generate_release_notes: true
-          fail_on_unmatched_files: true
+          fail_on_unmatched_files: false
           files: |
             release-assets/DL-Launcher-Setup.exe
             release-assets/DLLauncher-win-x64.exe
@@ -343,3 +448,5 @@ jobs:
             release-assets/DL-Launcher-macOS-arm64.dmg
             release-assets/DL-Launcher-macOS-x64.dmg
             release-assets/SHA256SUMS.txt
+            release-assets/dl-release-manifest.json
+            release-assets/dl-release-manifest.json.sig

@@ -108,6 +108,7 @@
     const heroImg = $('heroShowcaseImg');
     const heroThemeCaption = $('heroThemeCaption');
     function selectStaticTheme(key) {
+        if (!Object.hasOwn(STATIC_THEMES, key)) return;
         const th = STATIC_THEMES[key];
         if (!th || !heroImg) return;
         heroImg.src = th.src;
@@ -214,7 +215,26 @@
             return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
         } catch { return iso.slice(0, 10); }
     };
-    const isSafeHttpsUrl = (u) => typeof u === 'string' && u.startsWith('https://');
+    const ALLOWED_RELEASE_HOSTS = new Set([
+        'github.com',
+        'objects.githubusercontent.com',
+        'release-assets.githubusercontent.com',
+        'github-releases.githubusercontent.com',
+        'codeload.github.com'
+    ]);
+    const isSafeHttpsUrl = (u) => {
+        if (typeof u !== 'string' || u.length > 512) return false;
+        try {
+            const parsed = new URL(u);
+            if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false;
+            const host = parsed.hostname.toLowerCase();
+            if (!ALLOWED_RELEASE_HOSTS.has(host)) return false;
+            if (host === 'github.com' && !parsed.pathname.toLowerCase().startsWith(`/${REPO.toLowerCase()}/`)) return false;
+            return true;
+        } catch {
+            return false;
+        }
+    };
     const bindAsset = (lId, sId, a, fb) => {
         const l = $(lId), s = $(sId);
         if (l && a && isSafeHttpsUrl(a.browser_download_url)) l.href = a.browser_download_url;
@@ -224,7 +244,7 @@
     // Safe Markdown-to-DOM renderer for GitHub Release Notes (strictly zero innerHTML!)
     function renderSafeReleaseNotes(container, bodyText) {
         container.textContent = '';
-        const lines = (bodyText || '').split(/\r?\n/);
+        const lines = (bodyText || '').slice(0, 12000).split(/\r?\n/);
         let listEl = null;
         let renderedCount = 0;
 
@@ -319,7 +339,13 @@
 
     (async () => {
         try {
-            const resp = await fetch(RELEASES_API_URL, { headers: { Accept: 'application/vnd.github+json' } });
+            const ac = typeof AbortController === 'function' ? new AbortController() : null;
+            const timer = ac ? setTimeout(() => ac.abort(), 8000) : null;
+            const resp = await fetch(RELEASES_API_URL, {
+                headers: { Accept: 'application/vnd.github+json' },
+                referrerPolicy: 'no-referrer',
+                signal: ac?.signal
+            }).finally(() => { if (timer) clearTimeout(timer); });
             if (!resp.ok) {
                 showApiFallback(`GitHub Releases API вернул статус ${resp.status}.`);
                 return;
@@ -365,7 +391,7 @@
             if (sha && $('linkSha256') && isSafeHttpsUrl(sha.browser_download_url)) {
                 $('linkSha256').href = sha.browser_download_url;
             }
-            if ($('rsTitle')) $('rsTitle').textContent = `Релиз ${tag}${publishedDate ? ' от ' + publishedDate : ''} · Проверка SHA-256`;
+            if ($('rsTitle')) $('rsTitle').textContent = `Релиз ${tag}${publishedDate ? ' от ' + publishedDate : ''} · ECDSA / SHA-256`;
             const prim = os === 'macos' ? (arm || x64) : os === 'linux' ? (appImg || deb) : (setup || port);
             if (prim && heroBtn && isSafeHttpsUrl(prim.browser_download_url)) {
                 heroBtn.href = prim.browser_download_url;

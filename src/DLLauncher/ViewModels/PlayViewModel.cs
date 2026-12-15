@@ -1,4 +1,5 @@
 using System;
+using DLLauncher.Services.Security;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -291,11 +292,7 @@ public sealed partial class PlayViewModel : ViewModelBase
         try
         {
             var dir = _settings.GetProfileDirectory(SelectedProfile);
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = dir,
-                UseShellExecute = true
-            });
+            UrlSecurityGuard.SafeOpenDirectory(dir);
         }
         catch { /* ignore */ }
     }
@@ -725,11 +722,7 @@ public sealed partial class PlayViewModel : ViewModelBase
         {
             var dir = System.IO.Path.Combine(_settings.GetProfileDirectory(SelectedProfile), "screenshots");
             System.IO.Directory.CreateDirectory(dir);
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = dir,
-                UseShellExecute = true
-            });
+            UrlSecurityGuard.SafeOpenDirectory(dir);
         }
         catch { /* ignore */ }
     }

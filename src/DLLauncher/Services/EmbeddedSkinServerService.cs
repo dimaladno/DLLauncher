@@ -11,6 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DLLauncher.Models;
 using DLLauncher.Services.Interfaces;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.Services;
 
@@ -37,16 +38,30 @@ public sealed class EmbeddedSkinServerService : IDisposable
         _texturesDir = Path.Combine(settings.CacheDirectory, "skins");
         Directory.CreateDirectory(_texturesDir);
 
-        var keyPath = Path.Combine(settings.AppDataRoot, "yggdrasil-key.pem");
+        var legacyKeyPath = Path.Combine(settings.AppDataRoot, "yggdrasil-key.pem");
         _rsa = RSA.Create(2048);
         try
         {
-            if (File.Exists(keyPath))
-                _rsa.ImportFromPem(File.ReadAllText(keyPath));
+            const string vaultKeyName = "skinserver:rsa-pkcs8";
+            var storedB64 = Task.Run(() => settings.TokenStore.GetSecretAsync(vaultKeyName)).GetAwaiter().GetResult();
+            if (!string.IsNullOrWhiteSpace(storedB64))
+            {
+                _rsa.ImportPkcs8PrivateKey(Convert.FromBase64String(storedB64), out _);
+            }
+            else if (File.Exists(legacyKeyPath))
+            {
+                _rsa.ImportFromPem(File.ReadAllText(legacyKeyPath));
+                var pk8B64 = Convert.ToBase64String(_rsa.ExportPkcs8PrivateKey());
+                Task.Run(() => settings.TokenStore.SaveSecretAsync(vaultKeyName, pk8B64)).GetAwaiter().GetResult();
+                try { File.Delete(legacyKeyPath); } catch { /* ignore */ }
+            }
             else
-                File.WriteAllText(keyPath, _rsa.ExportPkcs8PrivateKeyPem());
+            {
+                var pk8B64 = Convert.ToBase64String(_rsa.ExportPkcs8PrivateKey());
+                Task.Run(() => settings.TokenStore.SaveSecretAsync(vaultKeyName, pk8B64)).GetAwaiter().GetResult();
+            }
         }
-        catch { /* keep ephemeral RSA key if disk write restricted */ }
+        catch { /* keep ephemeral RSA key if vault unavailable */ }
 
         _publicKeyPem = _rsa.ExportSubjectPublicKeyInfoPem();
     }
@@ -95,6 +110,8 @@ public sealed class EmbeddedSkinServerService : IDisposable
     {
         var req = ctx.Request;
         var resp = ctx.Response;
+        resp.Headers["X-Content-Type-Options"] = "nosniff";
+        resp.Headers["Cache-Control"] = "no-store";
         var path = (req.Url?.AbsolutePath ?? "/").TrimEnd('/');
         if (string.IsNullOrEmpty(path)) path = "/";
 
@@ -166,8 +183,14 @@ public sealed class EmbeddedSkinServerService : IDisposable
             // 3. Yggdrasil Username -> UUID bulk lookup
             if (path.Equals("/yggdrasil/api/profiles/minecraft", StringComparison.OrdinalIgnoreCase) && req.HttpMethod == "POST")
             {
-                using var sr = new StreamReader(req.InputStream, Encoding.UTF8);
-                var names = JsonSerializer.Deserialize<List<string>>(await sr.ReadToEndAsync()) ?? [];
+                if (req.ContentLength64 > 64 * 1024)
+                {
+                    resp.StatusCode = 413;
+                    resp.Close();
+                    return;
+                }
+                var bodyJson = await ReadBoundedTextAsync(req.InputStream, 64 * 1024);
+                var names = (JsonSerializer.Deserialize<List<string>>(bodyJson) ?? []).Take(32);
                 var matches = new List<object>();
                 foreach (var n in names)
                 {
@@ -182,11 +205,23 @@ public sealed class EmbeddedSkinServerService : IDisposable
             // 4. Serve raw PNG texture (/textures/{id}.png)
             if (path.StartsWith("/textures/", StringComparison.OrdinalIgnoreCase))
             {
-                var fileKey = Path.GetFileNameWithoutExtension(path["/textures/".Length..]);
-                var acc = FindAccount(fileKey);
+                var rawKey = Path.GetFileNameWithoutExtension(path["/textures/".Length..]);
+                if (!PathSecurityGuard.IsSafeIdentifier(rawKey, 64))
+                {
+                    resp.StatusCode = 400;
+                    resp.Close();
+                    return;
+                }
+                var acc = FindAccount(rawKey);
                 var pngPath = acc is not null
                     ? ResolveLocalPngForAccount(acc)
-                    : Path.Combine(_texturesDir, $"{fileKey}.png");
+                    : Path.Combine(_texturesDir, $"{rawKey}.png");
+                if (pngPath is not null && acc is null && !PathSecurityGuard.IsPathInside(_texturesDir, pngPath))
+                {
+                    resp.StatusCode = 403;
+                    resp.Close();
+                    return;
+                }
 
                 if (pngPath is not null && File.Exists(pngPath))
                 {
@@ -270,6 +305,20 @@ public sealed class EmbeddedSkinServerService : IDisposable
 
         var cached = Path.Combine(_texturesDir, $"{acc.Uuid}.png");
         return File.Exists(cached) ? cached : null;
+    }
+
+    private static async Task<string> ReadBoundedTextAsync(Stream stream, int maxBytes)
+    {
+        using var ms = new MemoryStream();
+        var buf = new byte[4096];
+        int read;
+        while ((read = await stream.ReadAsync(buf)) > 0)
+        {
+            if (ms.Length + read > maxBytes)
+                throw new InvalidDataException("Request payload exceeds limit.");
+            ms.Write(buf, 0, read);
+        }
+        return Encoding.UTF8.GetString(ms.ToArray());
     }
 
     private static async Task WriteJsonAsync(HttpListenerResponse resp, int status, object payload)

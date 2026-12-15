@@ -30,6 +30,12 @@ public interface ISecureTokenStore
     Task SaveTokensAsync(string accountId, AuthTokens tokens, CancellationToken ct = default);
     Task<AuthTokens?> GetTokensAsync(string accountId, CancellationToken ct = default);
     Task DeleteTokensAsync(string accountId, CancellationToken ct = default);
+
+    Task SaveSecretAsync(string secretKey, string secretValue, CancellationToken ct = default);
+    Task<string?> GetSecretAsync(string secretKey, CancellationToken ct = default);
+    Task DeleteSecretAsync(string secretKey, CancellationToken ct = default);
+    Task<byte[]> GetOrCreateIntegrityKeyAsync(CancellationToken ct = default);
+    Task<int> RotateVaultKeyAsync(CancellationToken ct = default);
 }
 
 /// <summary>

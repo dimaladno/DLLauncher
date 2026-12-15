@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DLLauncher.Models;
 using DLLauncher.Services.Interfaces;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.Services.Auth;
 
@@ -29,8 +30,8 @@ public sealed class CustomAuthlibAuthProvider : IAuthProvider, IDisposable
 
     public CustomAuthlibAuthProvider(Action<string>? log = null)
     {
-        _log = log;
-        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
+        _log = log is null ? null : msg => log(SensitiveDataRedactor.Redact(msg));
+        _http = UrlSecurityGuard.CreateSecureHttpClient(TimeSpan.FromSeconds(25));
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("DLLauncher/1.0.0 (by dimaladno)");
     }
 
@@ -49,8 +50,9 @@ public sealed class CustomAuthlibAuthProvider : IAuthProvider, IDisposable
             rawUrl = "https://" + rawUrl;
         }
 
-        if (!Uri.TryCreate(rawUrl, UriKind.Absolute, out var baseUri))
-            return AuthResult.Fail("Некорректный формат URL Authlib-сервера.");
+        if (!UrlSecurityGuard.ValidateHttpsUrl(rawUrl, allowLoopbackHttp: true) ||
+            !Uri.TryCreate(rawUrl, UriKind.Absolute, out var baseUri))
+            return AuthResult.Fail("Authlib-сервер должен использовать защищённый HTTPS (HTTP разрешён только для localhost).");
 
         if (string.IsNullOrWhiteSpace(login) || string.IsNullOrWhiteSpace(password))
             return AuthResult.Fail("Введите логин и пароль.");
@@ -332,7 +334,8 @@ public sealed class CustomAuthlibAuthProvider : IAuthProvider, IDisposable
             if (resp.Headers.TryGetValues("X-Authlib-Injector-API-Location", out var values))
             {
                 var location = values.FirstOrDefault();
-                if (!string.IsNullOrWhiteSpace(location) && Uri.TryCreate(baseUri, location, out var resolved))
+                if (!string.IsNullOrWhiteSpace(location) && Uri.TryCreate(baseUri, location, out var resolved) &&
+                    UrlSecurityGuard.ValidateHttpsUrl(resolved.ToString(), allowLoopbackHttp: true))
                     return resolved.ToString().TrimEnd('/');
             }
         }

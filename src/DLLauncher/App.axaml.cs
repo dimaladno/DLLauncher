@@ -40,6 +40,8 @@ public partial class App : Application
         var sw = Stopwatch.StartNew();
         var settingsService = new SettingsService();
         var logger = new LauncherLogger(settingsService.LogsDirectory);
+        var securityAudit = new SecurityAuditService(settingsService.LogsDirectory);
+        securityAudit.Record("LAUNCHER_START", Models.WarningSeverity.Info, $"DL Launcher v{UpdateService.CurrentVersionString} initialized.");
         logger.Info("Startup", $"Инициализация DL Launcher v{UpdateService.CurrentVersionString}...");
 
         SplashWindow? splash = null;
@@ -67,7 +69,7 @@ public partial class App : Application
             ];
 
             var loaderService = new LoaderService(providers);
-            var tokenStore = new SecureTokenStore(settingsService);
+            var tokenStore = settingsService.TokenStore;
 
             void AuthLog(string line) => logger.Info("Auth", line);
 
@@ -90,7 +92,7 @@ public partial class App : Application
             var gameLaunchService = new GameLaunchService(settingsService, versionService, loaderService, javaService, authService, skinService, logger);
             var modService = new ModService(settingsService, downloadService);
             var modpackService = new ModpackService(settingsService);
-            var updateService = new UpdateService();
+            var updateService = new UpdateService(settingsService, tokenStore);
 
             desktop.Exit += (_, _) =>
             {

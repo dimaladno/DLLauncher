@@ -2,6 +2,25 @@
 
 Все заметные изменения в **DL Launcher** документируются в этом файле.
 
+## [4.1.1 / Security Overhaul] — Комплексная многоуровневая защита экосистемы
+
+### Безопасность обновлений, целостность и криптография (`Services/Security/`)
+- **Подписанные манифесты обновлений (`ReleaseManifestVerifier`):** fail-closed верификация `dl-release-manifest.json` + `.sig` (ECDSA NIST P-256 SHA-256), поддержка ротации и отзыва ключей (`DefaultRevokedKeyIds`), защита от отката и повторного воспроизведения (`data/security-state.json` с HMAC-SHA256), проверка PE/ELF-заголовка и SHA-256; устранена командная инъекция в скриптах самообновления (`UpdateService`).
+- **Защита секретов и шифрование (`SecureTokenStore`, `SecurityCryptoService`, `SettingsService`):** формат хранилища `DLV2` (Windows DPAPI + AES-256-GCM с отдельным ключом `data/vault.key` `0600` на Linux/macOS), ротация ключей в 1 клик (`Настройки → Лаунчер → Ротация ключей хранилища`), перенос `CurseForgeApiKey` и RSA-ключа скин-сервера в `tokens.vault`, проверка целостности `config.json.hmac`, шифрованные резервные копии `.dlbackup` (PBKDF2 600 000 итераций + AES-256-GCM).
+- **Проверка целостности и журнал аудита (`AppIntegrityService`, `SecurityAuditService`):** сверка SHA-256 `DLLauncher.exe` с `install-manifest.json`, pre-launch проверка SHA-1 игрового клиента и `IsSafeJavaMainClass`, хеш-цепочный журнал событий `data/logs/security.jsonl` с автоматическим редактированием токенов (`SensitiveDataRedactor`).
+
+### Безопасность сети, модов, Java и авторизации
+- **Сетевой транспорт (`UrlSecurityGuard`):** принудительный TLS 1.2/1.3 и online revocation check, блокировка удалённого HTTP и `UserInfo` для Authlib / LiteLoader / картинок / загрузок, защита `EmbeddedSkinServerService` (лимит POST 64 КБ, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`).
+- **Анти-брутфорс (`AuthRateLimiter`):** скользящее окно 5 неудачных попыток / 3 мин с экспоненциальной блокировкой 15–240 с.
+- **Безопасные моды, модпаки и Java (`PathSecurityGuard`, `ModService`, `ModpackService`, `JavaService`, `SkinService`):** закрыта уязвимость записи файлов по произвольному удалённому имени из API Modrinth/CurseForge и OptiFine; добавлены побайтовые лимиты против zip-бомб, блокировка `.exe`/скриптов и UNIX-симлинков (`0xA000`) при импорте `.dlpack`/`.mrpack`, проверка `SHA-256` модов модпака, официальный SHA-256 Adoptium для Java и `checksums.sha256` для `authlib-injector.jar`; заменено `.cmd`-автозапуска на HKCU `Run`.
+
+### Установщик, сайт и CI/CD
+- **`DL-Launcher-Setup.exe` / Uninstaller (`src/DLLauncher.Setup/`):** запрет критических системных путей и NTFS junction/симлинков (`SafeDeleteDirectoryWithoutReparse`), проверка 64-битного PE64-заголовка, устранение подстановки пути в `ScheduleSelfDelete`, журнал `data/logs/installer-security.log`.
+- **Официальный сайт (`docs/`):** строгий `<meta Content-Security-Policy>` (`script-src 'self'`), белый список хостов `ALLOWED_RELEASE_HOSTS`, `AbortController` таймаут, `docs/.well-known/security.txt` и `docs/_headers`.
+- **CI/CD и зависимости:** исправлен `CVE-2026-39959` (`Tmds.DBus.Protocol` `0.21.3`), включён `NuGetAudit=true`, все actions в workflows закреплены по 40-символьному SHA, минимальные права, добавлены CodeQL SAST (`security.yml`), Dependabot, `actions/attest-build-provenance`, `scripts/New-ReleaseSigningKey.ps1` и `scripts/Invoke-SecurityAudit.ps1`.
+- **Документация и тесты:** добавлены `SECURITY.md`, `SECURITY_AUDIT.md`, `SECURITY_ARCHITECTURE.md`, `INCIDENT_RESPONSE.md` и 8 комплексных сценариев безопасности в `SecurityOverhaulTests.cs` (**64/64** тестов).
+
+---
 ## [4.1.0] — Total Overhaul (ветка `feature/launcher-overhaul`)
 
 ### Единый раздел модов, ресурс-паков, шейдеров и датапаков

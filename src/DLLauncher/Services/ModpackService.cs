@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DLLauncher.Models;
 using DLLauncher.Services.Interfaces;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.Services;
 
@@ -234,14 +235,27 @@ public sealed class ModpackService
                 return (false, null, 0, "Файл не является корректным .dlpack или .mrpack (нет манифеста).");
             }
 
-            if (manifest is null || string.IsNullOrWhiteSpace(manifest.MinecraftVersion))
-                return (false, null, 0, "Повреждённый манифест модпака.");
+            if (manifest is null || !PathSecurityGuard.IsSafeIdentifier(manifest.MinecraftVersion, 64))
+                return (false, null, 0, "Повреждённый или небезопасный манифест модпака.");
 
-            var baseName = string.IsNullOrWhiteSpace(manifest.PackName)
+            if (!string.IsNullOrWhiteSpace(manifest.PrimaryLoaderVersion) &&
+                !PathSecurityGuard.IsSafeIdentifier(manifest.PrimaryLoaderVersion, 64))
+            {
+                return (false, null, 0, "Некорректная версия загрузчика в манифесте модпака.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(manifest.SecondaryLoaderVersion) &&
+                !PathSecurityGuard.IsSafeIdentifier(manifest.SecondaryLoaderVersion, 64))
+            {
+                return (false, null, 0, "Некорректная версия дополнительного загрузчика в модпаке.");
+            }
+
+            var rawBase = string.IsNullOrWhiteSpace(manifest.PackName)
                 ? Path.GetFileNameWithoutExtension(dlPackPath)
                 : manifest.PackName.Trim();
+            var baseName = new string(rawBase.Where(c => !char.IsControl(c)).Take(48).ToArray()).Trim();
+            if (string.IsNullOrWhiteSpace(baseName)) baseName = "Imported Modpack";
 
-            // Create unique profile name so existing user profiles aren't overwritten unexpectedly
             var finalName = baseName;
             var idx = 2;
             while (_settings.Config.Profiles.Any(p => string.Equals(p.Name, finalName, StringComparison.OrdinalIgnoreCase)))
@@ -254,52 +268,63 @@ public sealed class ModpackService
             {
                 Id = packId,
                 Name = finalName,
-                MinecraftVersion = manifest.MinecraftVersion,
+                MinecraftVersion = manifest.MinecraftVersion.Trim(),
                 PrimaryLoader = manifest.PrimaryLoader,
-                PrimaryLoaderVersion = manifest.PrimaryLoaderVersion,
+                PrimaryLoaderVersion = manifest.PrimaryLoaderVersion?.Trim(),
                 SecondaryLoader = manifest.SecondaryLoader,
-                SecondaryLoaderVersion = manifest.SecondaryLoaderVersion,
-                CustomMaxRamMb = manifest.RecommendedRamMb > 0 ? manifest.RecommendedRamMb : null,
+                SecondaryLoaderVersion = manifest.SecondaryLoaderVersion?.Trim(),
+                CustomMaxRamMb = manifest.RecommendedRamMb > 0 ? Math.Clamp(manifest.RecommendedRamMb, 512, 65536) : null,
                 ProfileDirectoryName = packId
             };
 
             var targetRoot = Path.GetFullPath(_settings.GetProfileDirectory(newProfile));
-            if (!targetRoot.EndsWith(Path.DirectorySeparatorChar))
-                targetRoot += Path.DirectorySeparatorChar;
-            Directory.CreateDirectory(targetRoot);
+            var (extracted, blocked, _) = await PathSecurityGuard.ExtractArchiveSafelyAsync(
+                zip,
+                targetRoot,
+                stripPrefix: "overrides/",
+                entryFilter: e => e.FullName.StartsWith("overrides/", StringComparison.OrdinalIgnoreCase),
+                maxTotalBytes: MaxTotalExtractedBytes,
+                maxEntryBytes: MaxSingleOverrideFileBytes,
+                maxEntries: 8192,
+                blockExecutables: true,
+                ct: ct);
 
-            var extracted = 0;
-            long extractedBytes = 0;
-            foreach (var entry in zip.Entries)
+            // Verify SHA-256 of extracted mods declared in manifest.Mods
+            if (manifest.Mods is { Count: > 0 })
             {
-                ct.ThrowIfCancellationRequested();
-                if (string.IsNullOrEmpty(entry.Name)) continue; // directory entry
-                if (!entry.FullName.StartsWith("overrides/", StringComparison.OrdinalIgnoreCase)) continue;
-                if (entry.Length < 0 || extractedBytes + entry.Length > MaxTotalExtractedBytes) continue;
+                var modsDir = Path.Combine(targetRoot, "mods");
+                foreach (var modEntry in manifest.Mods)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (!PathSecurityGuard.IsSafeSingleFileName(modEntry.FileName, ".jar", ".disabled"))
+                        return (false, null, 0, $"Небезопасное имя мода в манифесте модпака: {modEntry.FileName}");
 
-                var relPath = entry.FullName["overrides/".Length..].Replace('/', Path.DirectorySeparatorChar);
-                if (Path.IsPathRooted(relPath)) continue;
-                var destPath = Path.GetFullPath(Path.Combine(targetRoot, relPath));
-
-                // ZipSlip traversal protection
-                if (!destPath.StartsWith(targetRoot, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                var parentDir = Path.GetDirectoryName(destPath);
-                if (!string.IsNullOrWhiteSpace(parentDir))
-                    Directory.CreateDirectory(parentDir);
-
-                entry.ExtractToFile(destPath, overwrite: true);
-                extractedBytes += entry.Length;
-                extracted++;
+                    if (!string.IsNullOrWhiteSpace(modEntry.Sha256) && modEntry.Sha256.Trim().Length == 64)
+                    {
+                        var modPath = Path.Combine(modsDir, modEntry.FileName);
+                        if (File.Exists(modPath))
+                        {
+                            var actualSha = await ComputeSha256Async(modPath, ct);
+                            if (!actualSha.Equals(modEntry.Sha256.Trim(), StringComparison.OrdinalIgnoreCase))
+                            {
+                                try { File.Delete(modPath); } catch { }
+                                SecurityAuditService.Current?.Record("MODPACK_HASH_MISMATCH", WarningSeverity.Error,
+                                    $"Modpack import aborted: SHA-256 mismatch for '{modEntry.FileName}'.");
+                                return (false, null, 0,
+                                    $"Нарушена контрольная сумма SHA-256 файла «{modEntry.FileName}» — импорт прерван.");
+                            }
+                        }
+                    }
+                }
             }
 
             _settings.Config.Profiles.Add(newProfile);
             _settings.Config.SelectedProfileId = newProfile.Id;
             await _settings.SaveAsync(ct);
 
+            var blockedNote = blocked > 0 ? $" (заблокировано опасных/выходящих записей: {blocked})" : string.Empty;
             return (true, newProfile, extracted,
-                $"Модпак «{finalName}» ({manifest.MinecraftVersion} / {manifest.PrimaryLoader}) импортирован ({extracted} файлов)!");
+                $"Модпак «{finalName}» ({newProfile.MinecraftVersion} / {newProfile.PrimaryLoader}) импортирован ({extracted} файлов){blockedNote}!");
         }
         catch (Exception ex)
         {

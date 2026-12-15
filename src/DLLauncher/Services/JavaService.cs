@@ -5,11 +5,13 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using DLLauncher.Models;
 using DLLauncher.Services.Interfaces;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.Services;
 
@@ -303,37 +305,68 @@ public sealed partial class JavaService : IJavaService
         }
 
         var arch = RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "aarch64" : "x64";
-        var downloadUrl = $"https://api.adoptium.net/v3/binary/latest/{targetMajor}/ga/windows/{arch}/jre/hotspot/normal/eclipse";
+        var metadataUrl = $"https://api.adoptium.net/v3/assets/latest/{targetMajor}/hotspot?architecture={arch}&image_type=jre&os=windows&vendor=eclipse";
         var archivePath = Path.Combine(_settings.CacheDirectory, $"temurin-jre-{targetMajor}-{arch}.zip");
 
-        onLog?.Invoke($"[DL Launcher] Совместимая Java {targetMajor} не найдена — автоматически скачиваю портативную Eclipse Temurin JRE {targetMajor} (~45 МБ)...");
+        onLog?.Invoke($"[DL Launcher] Совместимая Java {targetMajor} не найдена — запрашиваю проверенную сборку Eclipse Temurin JRE {targetMajor}...");
 
         try
         {
+            var metaJson = await _downloads.GetStringCachedAsync(metadataUrl, $"adoptium-jre-{targetMajor}-{arch}", TimeSpan.FromHours(6), ct);
+            using var metaDoc = JsonDocument.Parse(metaJson);
+            if (metaDoc.RootElement.ValueKind != JsonValueKind.Array || metaDoc.RootElement.GetArrayLength() == 0)
+            {
+                onLog?.Invoke($"[DL Launcher] Не найдены метаданные Adoptium для Java {targetMajor}.");
+                return null;
+            }
+
+            var pkg = metaDoc.RootElement[0].GetProperty("binary").GetProperty("package");
+            var downloadUrl = pkg.GetProperty("link").GetString();
+            var expectedSha256 = pkg.TryGetProperty("checksum", out var chkEl) ? chkEl.GetString() : null;
+            var expectedSize = pkg.TryGetProperty("size", out var szEl) ? szEl.GetInt64() : 0;
+
+            if (string.IsNullOrWhiteSpace(downloadUrl) ||
+                !UrlSecurityGuard.ValidateHttpsUrl(downloadUrl, allowLoopbackHttp: false) ||
+                string.IsNullOrWhiteSpace(expectedSha256) ||
+                expectedSha256.Trim().Length != 64)
+            {
+                onLog?.Invoke($"[DL Launcher] Некорректная контрольная сумма SHA-256 или ссылка Adoptium для Java {targetMajor}.");
+                return null;
+            }
+
             Directory.CreateDirectory(runtimeDir);
 
             await _downloads.DownloadFileAsync(new DownloadItem
             {
                 Url = downloadUrl,
                 DestinationPath = archivePath,
+                ExpectedSha256 = expectedSha256.Trim(),
+                ExpectedSize = expectedSize,
                 DisplayName = $"Eclipse Temurin Java {targetMajor} JRE"
             }, progress, ct);
 
-            onLog?.Invoke($"[DL Launcher] Распаковка Java {targetMajor} в {runtimeDir}...");
+            onLog?.Invoke($"[DL Launcher] Безопасная распаковка Java {targetMajor} (ZipSlip/SHA-256 проверены) в {runtimeDir}...");
 
-            await Task.Run(() =>
+            if (Directory.Exists(runtimeDir))
             {
-                // Clean any partial previous extraction
-                if (Directory.Exists(runtimeDir))
+                foreach (var sub in Directory.EnumerateDirectories(runtimeDir))
                 {
-                    foreach (var sub in Directory.EnumerateDirectories(runtimeDir))
-                    {
-                        try { Directory.Delete(sub, recursive: true); } catch { /* ignore */ }
-                    }
+                    try { Directory.Delete(sub, recursive: true); } catch { /* ignore */ }
                 }
-                Directory.CreateDirectory(runtimeDir);
-                ZipFile.ExtractToDirectory(archivePath, runtimeDir, overwriteFiles: true);
-            }, ct);
+            }
+            Directory.CreateDirectory(runtimeDir);
+
+            using (var zip = ZipFile.OpenRead(archivePath))
+            {
+                await PathSecurityGuard.ExtractArchiveSafelyAsync(
+                    zip,
+                    runtimeDir,
+                    maxTotalBytes: 400L * 1024 * 1024,
+                    maxEntryBytes: 128L * 1024 * 1024,
+                    maxEntries: 12000,
+                    blockExecutables: false,
+                    ct: ct);
+            }
 
             try { File.Delete(archivePath); } catch { /* ignore */ }
 

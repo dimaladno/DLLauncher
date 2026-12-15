@@ -1,0 +1,6 @@
+Contact: https://github.com/dimaladno/DLLauncher/security/advisories/new
+Contact: https://github.com/dimaladno/DLLauncher/blob/main/SECURITY.md
+Canonical: https://dimaladno.github.io/DLLauncher/.well-known/security.txt
+Policy: https://github.com/dimaladno/DLLauncher/blob/main/SECURITY.md
+Preferred-Languages: ru, en
+Expires: 2027-12-31T23:59:59.000Z

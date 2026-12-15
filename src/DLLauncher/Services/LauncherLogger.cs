@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.Services;
 
@@ -64,7 +65,8 @@ public sealed class LauncherLogger
     {
         if (string.IsNullOrWhiteSpace(message)) return;
 
-        var entry = new LogEntry(DateTime.Now, level, category, message.TrimEnd());
+        var safeMessage = SensitiveDataRedactor.Redact(message.TrimEnd());
+        var entry = new LogEntry(DateTime.Now, level, category, safeMessage);
         lock (_sync)
         {
             _buffer.AddLast(entry);

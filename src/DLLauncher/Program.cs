@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher;
 
@@ -50,7 +51,8 @@ internal sealed class Program
                 : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DLLauncher", "data", "logs");
 
             Directory.CreateDirectory(logDir);
-            var line = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [FATAL] [{source}] {ex}{Environment.NewLine}";
+            var safeEx = SensitiveDataRedactor.Redact(ex.ToString());
+            var line = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [FATAL] [{source}] {safeEx}{Environment.NewLine}";
             File.AppendAllText(Path.Combine(logDir, "crash.log"), line);
         }
         catch

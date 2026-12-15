@@ -1,4 +1,5 @@
 using System;
+using DLLauncher.Services.Security;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
@@ -185,7 +186,7 @@ public sealed partial class SkinManagerViewModel : ViewModelBase
     {
         try
         {
-            Process.Start(new ProcessStartInfo { FileName = "https://ely.by/skins", UseShellExecute = true });
+            UrlSecurityGuard.SafeOpenExternalUrl("https://ely.by/skins");
         }
         catch { /* ignore */ }
     }

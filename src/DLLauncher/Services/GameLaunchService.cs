@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DLLauncher.Models;
 using DLLauncher.Services.Interfaces;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.Services;
 
@@ -140,6 +141,20 @@ public sealed class GameLaunchService : IGameLaunchService, IDisposable
             return false;
         }
 
+        // Pre-launch SHA-1 integrity verification of core vanilla JAR & resolved libraries
+        var vanillaTamperIssues = await AppIntegrityService.VerifyGameFilesSha1Async(
+            baseDetails,
+            _versions.ResolveLibraries(baseDetails),
+            gameDir,
+            ct);
+        if (vanillaTamperIssues.Count > 0)
+        {
+            SecurityAuditService.Current?.Record("GAME_FILES_INTEGRITY_FAILED", WarningSeverity.Error,
+                $"Blocked game launch due to SHA-1 mismatch in {string.Join(", ", vanillaTamperIssues.Take(3))}");
+            EmitLog($"[DL Launcher] КРИТИЧЕСКАЯ ОШИБКА: повреждён или подменён файл игры ({vanillaTamperIssues[0]}).");
+            return false;
+        }
+
         // 2. Install primary (+ optional secondary) mod loader
         EmitLog($"[DL Launcher] 2/4 Установка загрузчика {profile.PrimaryLoader}...");
         var loaderResult = await _loaders.InstallProfileLoadersAsync(
@@ -166,6 +181,14 @@ public sealed class GameLaunchService : IGameLaunchService, IDisposable
             : !string.IsNullOrWhiteSpace(loaderDetails?.MainClass)
                 ? loaderDetails.MainClass
                 : baseDetails.MainClass;
+
+        if (!PathSecurityGuard.IsSafeJavaMainClass(mainClass))
+        {
+            SecurityAuditService.Current?.Record("UNSAFE_MAIN_CLASS_BLOCKED", WarningSeverity.Error,
+                $"Rejected unsafe Java main class '{mainClass}'.");
+            EmitLog($"[DL Launcher] Некорректный или небезопасный MainClass: {mainClass}");
+            return false;
+        }
 
         // 4. Build deduplicated classpath & extract natives
         var librariesDir = Path.Combine(gameDir, "libraries");
@@ -343,13 +366,13 @@ public sealed class GameLaunchService : IGameLaunchService, IDisposable
         process.OutputDataReceived += (_, e) =>
         {
             if (e.Data is null) return;
-            WriteLogLine(e.Data);
+            WriteLogLine(SensitiveDataRedactor.Redact(e.Data));
             EmitLog(e.Data);
         };
         process.ErrorDataReceived += (_, e) =>
         {
             if (e.Data is null) return;
-            WriteLogLine("[ERR] " + e.Data);
+            WriteLogLine("[ERR] " + SensitiveDataRedactor.Redact(e.Data));
             EmitLog("[ERR] " + e.Data);
         };
         process.Exited += (_, _) =>
@@ -418,13 +441,14 @@ public sealed class GameLaunchService : IGameLaunchService, IDisposable
 
     private void EmitLog(string line)
     {
+        var safeLine = SensitiveDataRedactor.Redact(line);
         _logger?.Write(
-            line.Contains("[ERR]", StringComparison.OrdinalIgnoreCase) || line.Contains("Ошибка", StringComparison.OrdinalIgnoreCase)
+            safeLine.Contains("[ERR]", StringComparison.OrdinalIgnoreCase) || safeLine.Contains("Ошибка", StringComparison.OrdinalIgnoreCase)
                 ? LogLevel.Error
                 : LogLevel.Info,
             "Game",
-            line);
-        GameLogReceived?.Invoke(this, line);
+            safeLine);
+        GameLogReceived?.Invoke(this, safeLine);
     }
 
     public static int GetSafeSystemRamLimitMb()
@@ -523,9 +547,14 @@ public sealed class GameLaunchService : IGameLaunchService, IDisposable
                 if (ext is not (".dll" or ".so" or ".dylib" or ".jnilib"))
                     continue;
 
-                var safeFileName = Path.GetFileName(entry.Name);
-                if (string.IsNullOrWhiteSpace(safeFileName)) continue;
-                var dest = Path.Combine(targetDir, safeFileName);
+                if (PathSecurityGuard.IsUnixSymlinkEntry(entry) || entry.Length is <= 0 or > 32 * 1024 * 1024)
+                    continue;
+                if (!PathSecurityGuard.IsSafeSingleFileName(entry.Name, ".dll", ".so", ".dylib", ".jnilib"))
+                    continue;
+                var dest = Path.Combine(targetDir, Path.GetFileName(entry.Name));
+                if (!PathSecurityGuard.IsPathInside(targetDir, dest) ||
+                    PathSecurityGuard.ContainsReparsePointInTree(dest, targetDir))
+                    continue;
                 if (!File.Exists(dest))
                     entry.ExtractToFile(dest, overwrite: true);
             }

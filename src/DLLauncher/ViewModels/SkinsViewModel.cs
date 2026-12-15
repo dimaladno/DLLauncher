@@ -1,4 +1,5 @@
 using System;
+using DLLauncher.Services.Security;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -226,7 +227,7 @@ public sealed partial class SkinsViewModel : ViewModelBase
     [RelayCommand]
     private void OpenElySkins()
     {
-        try { Process.Start(new ProcessStartInfo { FileName = "https://ely.by/skins", UseShellExecute = true }); }
+        try { UrlSecurityGuard.SafeOpenExternalUrl("https://ely.by/skins"); }
         catch { /* ignore */ }
     }
 }

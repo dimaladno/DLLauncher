@@ -1,4 +1,5 @@
 using System;
+using DLLauncher.Services.Security;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
@@ -67,7 +68,7 @@ public sealed partial class LogsViewModel : ViewModelBase
         try
         {
             System.IO.Directory.CreateDirectory(_settings.LogsDirectory);
-            Process.Start(new ProcessStartInfo { FileName = _settings.LogsDirectory, UseShellExecute = true });
+            UrlSecurityGuard.SafeOpenDirectory(_settings.LogsDirectory);
         }
         catch { /* ignore */ }
     }

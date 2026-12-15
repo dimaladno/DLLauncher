@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DLLauncher.Models;
 using DLLauncher.Services.Interfaces;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.Services;
 
@@ -102,8 +103,14 @@ public sealed class VersionService : IVersionService
 
     public async Task<VersionDetailsDto?> GetVersionDetailsAsync(string versionId, CancellationToken ct = default)
     {
-        var versionsDir = Path.Combine(_settings.Config.Game.GameDirectory, "versions", versionId);
-        var localJsonPath = Path.Combine(versionsDir, $"{versionId}.json");
+        if (!PathSecurityGuard.IsSafeIdentifier(versionId, 96))
+            return null;
+
+        var versionsRoot = Path.Combine(_settings.Config.Game.GameDirectory, "versions");
+        var versionsDir = Path.Combine(versionsRoot, versionId.Trim());
+        if (!PathSecurityGuard.IsPathInside(versionsRoot, versionsDir))
+            return null;
+        var localJsonPath = Path.Combine(versionsDir, $"{versionId.Trim()}.json");
 
         if (File.Exists(localJsonPath))
         {
@@ -165,7 +172,9 @@ public sealed class VersionService : IVersionService
             downloadQueue.Add(new DownloadItem
             {
                 Url = lib.Url,
-                DestinationPath = Path.Combine(librariesDir, lib.RelativePath.Replace('/', Path.DirectorySeparatorChar)),
+                DestinationPath = PathSecurityGuard.IsPathInside(librariesDir, Path.Combine(librariesDir, lib.RelativePath.Replace('/', Path.DirectorySeparatorChar)))
+                    ? Path.Combine(librariesDir, lib.RelativePath.Replace('/', Path.DirectorySeparatorChar))
+                    : throw new InvalidOperationException($"Unsafe library path rejected: {lib.RelativePath}"),
                 ExpectedSha1 = lib.Sha1,
                 ExpectedSize = lib.Size,
                 DisplayName = lib.Name

@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using DLLauncher.Models;
 using DLLauncher.Services.Auth;
 using DLLauncher.Services.Interfaces;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.Services;
 
@@ -56,7 +57,7 @@ public sealed class SkinService : ISkinService, IDisposable
         Directory.CreateDirectory(_wardrobeDir);
         Directory.CreateDirectory(_agentsCacheDir);
 
-        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
+        _http = UrlSecurityGuard.CreateSecureHttpClient(TimeSpan.FromSeconds(25), maxResponseContentBufferBytes: 4 * 1024 * 1024);
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("DLLauncher/1.0.0 (by dimaladno)");
     }
 
@@ -725,7 +726,22 @@ public sealed class SkinService : ISkinService, IDisposable
         {
             using var doc = JsonDocument.Parse(metaJson);
             var dlUrl = doc.RootElement.GetProperty("download_url").GetString();
-            if (string.IsNullOrWhiteSpace(dlUrl)) return null;
+            string? sha256 = null;
+            if (doc.RootElement.TryGetProperty("checksums", out var cEl) &&
+                cEl.TryGetProperty("sha256", out var sEl))
+            {
+                sha256 = sEl.GetString();
+            }
+
+            if (string.IsNullOrWhiteSpace(dlUrl) ||
+                !UrlSecurityGuard.ValidateHttpsUrl(dlUrl, allowLoopbackHttp: false) ||
+                string.IsNullOrWhiteSpace(sha256) ||
+                sha256.Trim().Length != 64)
+            {
+                SecurityAuditService.Current?.Record("AUTHLIB_AGENT_INVALID_META", WarningSeverity.Warning,
+                    "Blocked authlib-injector download missing valid HTTPS URL or SHA-256 checksum.");
+                return null;
+            }
 
             using var dlCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             dlCts.CancelAfter(TimeSpan.FromSeconds(15));
@@ -733,10 +749,21 @@ public sealed class SkinService : ISkinService, IDisposable
             {
                 Url = dlUrl,
                 DestinationPath = agentPath,
+                ExpectedSha256 = sha256.Trim(),
                 DisplayName = "authlib-injector.jar"
             }, ct: dlCts.Token);
 
-            return File.Exists(agentPath) ? agentPath : null;
+            if (!File.Exists(agentPath))
+                return null;
+
+            using var verifyZip = ZipFile.OpenRead(agentPath);
+            if (verifyZip.Entries.Count == 0)
+            {
+                try { File.Delete(agentPath); } catch { }
+                return null;
+            }
+
+            return agentPath;
         }
         catch
         {
@@ -746,6 +773,7 @@ public sealed class SkinService : ISkinService, IDisposable
 
     private async Task<bool> IsYggdrasilEndpointAliveAsync(string url, CancellationToken ct)
     {
+        if (!UrlSecurityGuard.ValidateHttpsUrl(url, allowLoopbackHttp: true)) return false;
         try
         {
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -761,6 +789,7 @@ public sealed class SkinService : ISkinService, IDisposable
 
     private async Task<string?> TryPrefetchYggdrasilMetadataBase64Async(string apiUrl, CancellationToken ct)
     {
+        if (!UrlSecurityGuard.ValidateHttpsUrl(apiUrl, allowLoopbackHttp: true)) return null;
         try
         {
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);

@@ -1,20 +1,27 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using DLLauncher.Models;
 using DLLauncher.Services.Interfaces;
+using DLLauncher.Services.Security;
+using Microsoft.Win32;
 
 namespace DLLauncher.Services;
 
 /// <summary>
-/// Clean 3-item root layout: keeps DLLauncher.exe clean in RootDirectory, stores launcher config/skins/themes
+/// Clean 3-item root layout: keeps DLLauncher.exe clean in RootDirectory, stores launcher config/vault/themes
 /// inside data/, and isolates all Minecraft files (versions, mods, saves, assets, options.txt) inside game/.
 /// </summary>
 public sealed class SettingsService : ISettingsService
 {
+    private const string CurseForgeVaultSecretKey = "service:curseforge";
+    private const string EncryptedBackupAad = "DL-BACKUP-V2";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
@@ -34,17 +41,22 @@ public sealed class SettingsService : ISettingsService
     public string LogsDirectory { get; }
     public string ServersDirectory { get; }
     public string ThemesDirectory { get; }
+    public ISecureTokenStore TokenStore { get; }
 
     public event EventHandler<LauncherConfig>? SettingsChanged;
 
-    public SettingsService() : this(null)
+    public SettingsService() : this(null, null)
     {
     }
 
-    public SettingsService(string? customRootDirectory)
+    public SettingsService(string? customRootDirectory) : this(customRootDirectory, null)
+    {
+    }
+
+    public SettingsService(string? customRootDirectory, ISecureTokenStore? tokenStore)
     {
         RootDirectory = !string.IsNullOrWhiteSpace(customRootDirectory)
-            ? customRootDirectory
+            ? Path.GetFullPath(customRootDirectory)
             : ResolveWritableLauncherRoot();
         DefaultGameDirectory = Path.Combine(RootDirectory, "game");
         AppDataRoot = Path.Combine(RootDirectory, "data");
@@ -53,6 +65,7 @@ public sealed class SettingsService : ISettingsService
         LogsDirectory = Path.Combine(AppDataRoot, "logs");
         ServersDirectory = Path.Combine(AppDataRoot, "servers");
         ThemesDirectory = Path.Combine(AppDataRoot, "themes");
+        TokenStore = tokenStore ?? new SecureTokenStore(AppDataRoot);
         Config.Game.GameDirectory = DefaultGameDirectory;
 
         EnsureDirectories();
@@ -60,7 +73,6 @@ public sealed class SettingsService : ISettingsService
 
     private static string ResolveWritableLauncherRoot()
     {
-        // Prefer the exact directory where DLLauncher.exe resides so launcher + mods/ live in ONE root!
         var exeDir = AppContext.BaseDirectory?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         if (!string.IsNullOrWhiteSpace(exeDir))
         {
@@ -108,8 +120,6 @@ public sealed class SettingsService : ISettingsService
         Directory.CreateDirectory(LogsDirectory);
         Directory.CreateDirectory(ThemesDirectory);
 
-        // Keep RootDirectory super clean (only DLLauncher.exe + data/ + game/):
-        // all Minecraft folders live neatly inside GameDirectory (defaulting to game/)
         var gameDir = string.IsNullOrWhiteSpace(Config.Game.GameDirectory)
             ? DefaultGameDirectory
             : Config.Game.GameDirectory;
@@ -146,6 +156,7 @@ public sealed class SettingsService : ISettingsService
             {
                 if (await TryRestoreFromBackupInternalAsync(ct))
                 {
+                    await HydrateSecretsInternalAsync(ct);
                     NormalizeConfig();
                     await SaveInternalAsync(ct);
                 }
@@ -153,19 +164,28 @@ public sealed class SettingsService : ISettingsService
                 {
                     Config = new LauncherConfig();
                     Config.Game.GameDirectory = DefaultGameDirectory;
+                    await HydrateSecretsInternalAsync(ct);
                     NormalizeConfig();
                     await SaveInternalAsync(ct);
                 }
                 return;
             }
 
-            var json = await File.ReadAllTextAsync(ConfigFilePath, ct);
-            var loaded = JsonSerializer.Deserialize<LauncherConfig>(json, JsonOptions);
+            if (PathSecurityGuard.ContainsReparsePointInTree(ConfigFilePath, RootDirectory))
+                throw new InvalidDataException("config.json resolves through an untrusted symlink/reparse point.");
+
+            var rawBytes = await File.ReadAllBytesAsync(ConfigFilePath, ct);
+            await VerifyConfigHmacBestEffortAsync(rawBytes, ct);
+
+            var loaded = JsonSerializer.Deserialize<LauncherConfig>(rawBytes, JsonOptions);
             if (loaded is null)
                 throw new InvalidDataException("Empty config.json payload.");
 
             Config = loaded;
-            var migrated = NormalizeConfig();
+            var migratedLegacySecret = !string.IsNullOrWhiteSpace(Config.Launcher.CurseForgeApiKey);
+            await HydrateSecretsInternalAsync(ct);
+
+            var migrated = NormalizeConfig() || migratedLegacySecret;
             if (migrated)
                 await SaveInternalAsync(ct);
         }
@@ -180,6 +200,7 @@ public sealed class SettingsService : ISettingsService
                 Config.Game.GameDirectory = DefaultGameDirectory;
             }
 
+            await HydrateSecretsInternalAsync(ct);
             NormalizeConfig();
             EnsureDirectories();
             try { await SaveInternalAsync(ct); } catch { /* non-fatal */ }
@@ -190,6 +211,47 @@ public sealed class SettingsService : ISettingsService
         }
 
         SettingsChanged?.Invoke(this, Config);
+    }
+
+    private async Task HydrateSecretsInternalAsync(CancellationToken ct)
+    {
+        try
+        {
+            var vaultedCurseKey = await TokenStore.GetSecretAsync(CurseForgeVaultSecretKey, ct);
+            if (!string.IsNullOrWhiteSpace(Config.Launcher.CurseForgeApiKey))
+            {
+                // Migrate legacy plaintext key from config.json into encrypted vault
+                await TokenStore.SaveSecretAsync(CurseForgeVaultSecretKey, Config.Launcher.CurseForgeApiKey, ct);
+            }
+            else if (!string.IsNullOrWhiteSpace(vaultedCurseKey))
+            {
+                Config.Launcher.CurseForgeApiKey = vaultedCurseKey;
+            }
+        }
+        catch (Exception ex)
+        {
+            LauncherLogger.Current?.Warn("Settings", $"Не удалось загрузить секреты из защищённого хранилища: {ex.Message}");
+        }
+    }
+
+    private async Task VerifyConfigHmacBestEffortAsync(byte[] configBytes, CancellationToken ct)
+    {
+        var hmacPath = ConfigFilePath + ".hmac";
+        if (!File.Exists(hmacPath))
+            return;
+
+        try
+        {
+            var expectedMac = (await File.ReadAllTextAsync(hmacPath, ct)).Trim();
+            var hmacKey = await TokenStore.GetOrCreateIntegrityKeyAsync(ct);
+            if (!SecurityCryptoService.VerifyHmacSha256Hex(configBytes, hmacKey, expectedMac))
+            {
+                LauncherLogger.Current?.Warn("Security", "config.json был изменён вне защищённого контура лаунчера (HMAC не совпал).");
+                SecurityAuditService.Current?.Record("CONFIG_HMAC_MISMATCH", WarningSeverity.Warning,
+                    "Detected external modification of data/config.json.");
+            }
+        }
+        catch { /* best effort on load */ }
     }
 
     private void QuarantineCorruptedConfig()
@@ -211,6 +273,8 @@ public sealed class SettingsService : ISettingsService
         if (!File.Exists(bakPath)) return false;
         try
         {
+            if (PathSecurityGuard.ContainsReparsePointInTree(bakPath, RootDirectory))
+                return false;
             var bakJson = await File.ReadAllTextAsync(bakPath, ct);
             var restored = JsonSerializer.Deserialize<LauncherConfig>(bakJson, JsonOptions);
             if (restored is null) return false;
@@ -222,7 +286,6 @@ public sealed class SettingsService : ISettingsService
             return false;
         }
     }
-
     public async Task SaveAsync(CancellationToken ct = default)
     {
         await _ioLock.WaitAsync(ct);
@@ -245,6 +308,7 @@ public sealed class SettingsService : ISettingsService
         await _ioLock.WaitAsync(ct);
         try
         {
+            await TokenStore.DeleteSecretAsync(CurseForgeVaultSecretKey, ct);
             Config = new LauncherConfig();
             Config.Game.GameDirectory = DefaultGameDirectory;
             NormalizeConfig();
@@ -259,10 +323,6 @@ public sealed class SettingsService : ISettingsService
         SettingsChanged?.Invoke(this, Config);
     }
 
-    /// <summary>
-    /// Places mods/, saves/, resourcepacks/, and shaderpacks/ inside GameDirectory
-    /// (which defaults to &lt;RootDirectory&gt;\game so the launcher root stays completely clean).
-    /// </summary>
     public string GetProfileDirectory(LaunchProfile profile)
     {
         var dir = string.IsNullOrWhiteSpace(Config.Game.GameDirectory)
@@ -279,6 +339,9 @@ public sealed class SettingsService : ISettingsService
         await _ioLock.WaitAsync(ct);
         try
         {
+            if (PathSecurityGuard.ContainsReparsePointInTree(destinationPath))
+                throw new InvalidOperationException("Destination path traverses a symlink/reparse point.");
+
             NormalizeConfig();
             var dir = Path.GetDirectoryName(destinationPath);
             if (!string.IsNullOrWhiteSpace(dir))
@@ -288,7 +351,7 @@ public sealed class SettingsService : ISettingsService
             {
                 Config.Launcher.CurseForgeApiKey = string.Empty;
                 var json = JsonSerializer.Serialize(Config, JsonOptions);
-                await File.WriteAllTextAsync(destinationPath, json, ct);
+                await File.WriteAllTextAsync(destinationPath, json, new UTF8Encoding(false), ct);
             }
             finally
             {
@@ -301,10 +364,46 @@ public sealed class SettingsService : ISettingsService
         }
     }
 
+    public async Task ExportEncryptedBackupAsync(string destinationPath, string passphrase, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(passphrase) || passphrase.Length < 8)
+            throw new ArgumentException("Пароль резервной копии должен содержать не менее 8 символов.", nameof(passphrase));
+
+        await _ioLock.WaitAsync(ct);
+        try
+        {
+            if (PathSecurityGuard.ContainsReparsePointInTree(destinationPath))
+                throw new InvalidOperationException("Destination path traverses a symlink/reparse point.");
+
+            NormalizeConfig();
+            var dir = Path.GetDirectoryName(destinationPath);
+            if (!string.IsNullOrWhiteSpace(dir))
+                Directory.CreateDirectory(dir);
+
+            var plainBytes = JsonSerializer.SerializeToUtf8Bytes(Config, JsonOptions);
+            var aad = Encoding.UTF8.GetBytes(EncryptedBackupAad);
+            var encrypted = SecurityCryptoService.EncryptWithPassphrase(plainBytes, passphrase, aad);
+
+            var tmp = destinationPath + ".tmp";
+            await File.WriteAllBytesAsync(tmp, encrypted, ct);
+            File.Move(tmp, destinationPath, overwrite: true);
+
+            SecurityAuditService.Current?.Record("BACKUP_ENCRYPTED_EXPORT", WarningSeverity.Info,
+                $"Exported AES-256-GCM encrypted backup to {Path.GetFileName(destinationPath)}.");
+        }
+        finally
+        {
+            _ioLock.Release();
+        }
+    }
+
     public async Task<(bool Success, string Message)> ImportBackupAsync(string sourcePath, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath))
             return (false, "Файл резервной копии не найден.");
+
+        if (PathSecurityGuard.ContainsReparsePointInTree(sourcePath))
+            return (false, "Источник резервной копии указывает на символическую ссылку.");
 
         var fi = new FileInfo(sourcePath);
         if (fi.Length == 0 || fi.Length > 2 * 1024 * 1024)
@@ -323,14 +422,66 @@ public sealed class SettingsService : ISettingsService
             return (false, $"Не удалось прочитать JSON резервной копии: {ex.Message}");
         }
 
+        return await ApplyImportedConfigAsync(imported, ct);
+    }
+
+    public async Task<(bool Success, string Message)> ImportEncryptedBackupAsync(string sourcePath, string passphrase, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath))
+            return (false, "Зашифрованный файл резервной копии не найден.");
+
+        if (string.IsNullOrEmpty(passphrase))
+            return (false, "Введите пароль для расшифровки резервной копии.");
+
+        if (PathSecurityGuard.ContainsReparsePointInTree(sourcePath))
+            return (false, "Файл резервной копии указывает на символическую ссылку.");
+
+        var fi = new FileInfo(sourcePath);
+        if (fi.Length < 48 || fi.Length > 4 * 1024 * 1024)
+            return (false, "Некорректный размер файла зашифрованной резервной копии.");
+
+        LauncherConfig? imported;
+        try
+        {
+            var envelope = await File.ReadAllBytesAsync(sourcePath, ct);
+            var aad = Encoding.UTF8.GetBytes(EncryptedBackupAad);
+            var plainBytes = SecurityCryptoService.DecryptWithPassphrase(envelope, passphrase, aad);
+            imported = JsonSerializer.Deserialize<LauncherConfig>(plainBytes, JsonOptions);
+            if (imported is null || imported.Game is null || imported.Appearance is null)
+                return (false, "Расшифрованные данные не соответствуют структуре настроек DL Launcher.");
+        }
+        catch (CryptographicException)
+        {
+            SecurityAuditService.Current?.Record("BACKUP_DECRYPT_FAILED", WarningSeverity.Warning,
+                $"Failed to decrypt backup {Path.GetFileName(sourcePath)} (wrong password or tampered tag).");
+            return (false, "Неверный пароль или повреждённый/подменённый файл резервной копии.");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Не удалось импортировать зашифрованный бэкап: {ex.Message}");
+        }
+
+        SecurityAuditService.Current?.Record("BACKUP_ENCRYPTED_IMPORT", WarningSeverity.Info,
+            $"Imported encrypted backup {Path.GetFileName(sourcePath)}.");
+
+        return await ApplyImportedConfigAsync(imported, ct);
+    }
+
+    private async Task<(bool Success, string Message)> ApplyImportedConfigAsync(LauncherConfig imported, CancellationToken ct)
+    {
         await _ioLock.WaitAsync(ct);
         try
         {
-            // Keep pre-restore backup before replacing live config
             if (File.Exists(ConfigFilePath))
                 File.Copy(ConfigFilePath, ConfigFilePath + ".pre-restore.bak", overwrite: true);
 
             Config = imported;
+            if (string.IsNullOrWhiteSpace(Config.Launcher.CurseForgeApiKey))
+            {
+                var existingSecret = await TokenStore.GetSecretAsync(CurseForgeVaultSecretKey, ct);
+                if (!string.IsNullOrWhiteSpace(existingSecret))
+                    Config.Launcher.CurseForgeApiKey = existingSecret;
+            }
             NormalizeConfig();
             await SaveInternalAsync(ct);
         }
@@ -343,48 +494,43 @@ public sealed class SettingsService : ISettingsService
         return (true, $"Настройки восстановлены ({Config.Profiles.Count} проф., {Config.Accounts.Count} акк.).");
     }
 
-    public Task<string> RunIntegrityCheckAsync(CancellationToken ct = default)
+    public async Task<string> RunIntegrityCheckAsync(CancellationToken ct = default)
     {
-        return Task.Run(() =>
-        {
-            EnsureDirectories();
-            var issues = new System.Collections.Generic.List<string>();
-            var gameDir = string.IsNullOrWhiteSpace(Config.Game.GameDirectory) ? DefaultGameDirectory : Config.Game.GameDirectory;
+        var report = await RunDetailedIntegrityCheckAsync(ct);
+        return report.Summary;
+    }
 
-            if (!File.Exists(ConfigFilePath) || new FileInfo(ConfigFilePath).Length < 10)
-                issues.Add("config.json отсутствует или пуст");
-
-            var checkedArchives = 0;
-            foreach (var sub in new[] { "mods", "resourcepacks", "shaderpacks", "datapacks" })
-            {
-                var folder = Path.Combine(gameDir, sub);
-                if (!Directory.Exists(folder)) continue;
-                foreach (var file in Directory.EnumerateFiles(folder))
-                {
-                    ct.ThrowIfCancellationRequested();
-                    if (!file.EndsWith(".jar", StringComparison.OrdinalIgnoreCase) &&
-                        !file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                        continue;
-
-                    checkedArchives++;
-                    if (new FileInfo(file).Length == 0)
-                        issues.Add($"пустой файл {sub}/{Path.GetFileName(file)}");
-                }
-            }
-
-            if (issues.Count == 0)
-                return $"Целостность в порядке: конфиг, папки и {checkedArchives} архив(ов) модов/ресурс-паков проверены без ошибок.";
-
-            return $"Обнаружено проблем: {issues.Count} ({string.Join("; ", issues.Take(4))}).";
-        }, ct);
+    public async Task<IntegrityReport> RunDetailedIntegrityCheckAsync(CancellationToken ct = default)
+    {
+        EnsureDirectories();
+        return await AppIntegrityService.RunFullVerificationAsync(this, TokenStore, overrideExecutablePath: null, ct);
     }
 
     private async Task SaveInternalAsync(CancellationToken ct)
     {
         EnsureDirectories();
+        if (PathSecurityGuard.ContainsReparsePointInTree(ConfigFilePath, RootDirectory))
+            throw new InvalidOperationException("Refusing to overwrite symlinked config.json.");
+
+        var liveCurseKey = Config.Launcher.CurseForgeApiKey;
+        if (!string.IsNullOrWhiteSpace(liveCurseKey))
+            await TokenStore.SaveSecretAsync(CurseForgeVaultSecretKey, liveCurseKey, ct);
+        else
+            await TokenStore.DeleteSecretAsync(CurseForgeVaultSecretKey, ct);
+
+        byte[] jsonBytes;
+        try
+        {
+            Config.Launcher.CurseForgeApiKey = string.Empty;
+            jsonBytes = JsonSerializer.SerializeToUtf8Bytes(Config, JsonOptions);
+        }
+        finally
+        {
+            Config.Launcher.CurseForgeApiKey = liveCurseKey;
+        }
+
         var tempPath = ConfigFilePath + ".tmp";
-        var json = JsonSerializer.Serialize(Config, JsonOptions);
-        await File.WriteAllTextAsync(tempPath, json, ct);
+        await File.WriteAllBytesAsync(tempPath, jsonBytes, ct);
 
         if (File.Exists(ConfigFilePath))
         {
@@ -393,6 +539,16 @@ public sealed class SettingsService : ISettingsService
         }
 
         File.Move(tempPath, ConfigFilePath, overwrite: true);
+
+        try
+        {
+            var hmacKey = await TokenStore.GetOrCreateIntegrityKeyAsync(ct);
+            var macHex = SecurityCryptoService.ComputeHmacSha256Hex(jsonBytes, hmacKey);
+            var hmacTemp = ConfigFilePath + ".hmac.tmp";
+            await File.WriteAllTextAsync(hmacTemp, macHex, new UTF8Encoding(false), ct);
+            File.Move(hmacTemp, ConfigFilePath + ".hmac", overwrite: true);
+        }
+        catch { /* non-fatal if vault locked */ }
     }
 
     private bool NormalizeConfig()
@@ -400,7 +556,6 @@ public sealed class SettingsService : ISettingsService
         var migrated = false;
         if (Config.ConfigVersion < 3)
         {
-            // Seamless migration from v1/v2 configs: keep all existing accounts, profiles, and mods intact
             Config.ConfigVersion = 3;
         }
 
@@ -438,6 +593,10 @@ public sealed class SettingsService : ISettingsService
                 profile.Name = "DL Space";
                 migrated = true;
             }
+
+            profile.CustomMaxRamMb = profile.CustomMaxRamMb.HasValue
+                ? Math.Clamp(profile.CustomMaxRamMb.Value, 512, 65536)
+                : null;
         }
 
         if (Config.Profiles.All(p => p.Id != Config.SelectedProfileId))
@@ -475,6 +634,16 @@ public sealed class SettingsService : ISettingsService
         {
             Config.Launcher.SkinServerUrl = envSkinUrl;
         }
+
+        if (!string.IsNullOrWhiteSpace(Config.Launcher.SkinServerUrl) &&
+            !UrlSecurityGuard.ValidateHttpsUrl(Config.Launcher.SkinServerUrl, allowLoopbackHttp: true))
+        {
+            LauncherLogger.Current?.Warn("Security",
+                "Отклонён небезопасный URL скин-сервера — сброс на локальный loopback.");
+            Config.Launcher.SkinServerUrl = "http://localhost:5180";
+            migrated = true;
+        }
+
         return migrated;
     }
 
@@ -484,19 +653,34 @@ public sealed class SettingsService : ISettingsService
         {
             if (OperatingSystem.IsWindows())
             {
+                // Remove legacy executable batch script if present
                 var startupDir = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
-                if (string.IsNullOrWhiteSpace(startupDir)) return;
-                var scriptPath = Path.Combine(startupDir, "DLLauncher.cmd");
+                if (!string.IsNullOrWhiteSpace(startupDir))
+                {
+                    var legacyScript = Path.Combine(startupDir, "DLLauncher.cmd");
+                    if (File.Exists(legacyScript))
+                        File.Delete(legacyScript);
+                }
+
+                using var runKey = Registry.CurrentUser.OpenSubKey(
+                    @"Software\Microsoft\Windows\CurrentVersion\Run", writable: true);
+                if (runKey is null) return;
 
                 if (Config.Launcher.AutoStartWithOs)
                 {
                     var exePath = Environment.ProcessPath;
-                    if (!string.IsNullOrWhiteSpace(exePath))
-                        File.WriteAllText(scriptPath, $"@echo off\r\nstart \"\" \"{exePath}\"\r\n");
+                    if (!string.IsNullOrWhiteSpace(exePath) &&
+                        exePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
+                        !Path.GetFileName(exePath).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase) &&
+                        !PathSecurityGuard.ContainsCmdShellMetacharacters(exePath) &&
+                        !PathSecurityGuard.ContainsReparsePointInTree(exePath))
+                    {
+                        runKey.SetValue("DLLauncher", $"\"{exePath}\"");
+                    }
                 }
-                else if (File.Exists(scriptPath))
+                else if (runKey.GetValue("DLLauncher") is not null)
                 {
-                    File.Delete(scriptPath);
+                    runKey.DeleteValue("DLLauncher", throwOnMissingValue: false);
                 }
             }
         }

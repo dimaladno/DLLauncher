@@ -156,6 +156,16 @@ namespace DLLauncher.Setup
                     return r;
                 }
                 fullPath = Path.GetFullPath(targetDir);
+                if (IsCriticalSystemPath(fullPath))
+                {
+                    r.ErrorMessage = "Нельзя устанавливать приложение в системную или корневую папку Windows.";
+                    return r;
+                }
+                if (ContainsReparsePointInTree(fullPath, null))
+                {
+                    r.ErrorMessage = "Путь установки содержит символическую ссылку или точку монтирования (junction).";
+                    return r;
+                }
                 r.IsPathValid = true;
             }
             catch { r.ErrorMessage = "Указан некорректный путь установки."; return r; }
@@ -247,6 +257,115 @@ namespace DLLauncher.Setup
             string normRoot = Path.GetFullPath(rootDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             string normCand = Path.GetFullPath(candidatePath);
             return normCand.StartsWith(normRoot, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsReparsePoint(string path)
+        {
+            try
+            {
+                if (!File.Exists(path) && !Directory.Exists(path)) return false;
+                return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+            }
+            catch { return true; }
+        }
+
+        private static bool ContainsReparsePointInTree(string fullPath, string stopAtRoot)
+        {
+            try
+            {
+                var current = Path.GetFullPath(fullPath);
+                var stop = string.IsNullOrWhiteSpace(stopAtRoot) ? null : Path.GetFullPath(stopAtRoot);
+                while (!string.IsNullOrEmpty(current))
+                {
+                    if ((Directory.Exists(current) || File.Exists(current)) && IsReparsePoint(current))
+                        return true;
+                    if (stop != null && string.Equals(current.TrimEnd('\\', '/'), stop.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase))
+                        break;
+                    var parent = Path.GetDirectoryName(current);
+                    if (string.IsNullOrEmpty(parent) || string.Equals(parent, current, StringComparison.OrdinalIgnoreCase))
+                        break;
+                    current = parent;
+                }
+            }
+            catch { return true; }
+            return false;
+        }
+
+        private static bool IsCriticalSystemPath(string fullPath)
+        {
+            if (string.IsNullOrWhiteSpace(fullPath)) return true;
+            if (fullPath.StartsWith(@"\\", StringComparison.Ordinal)) return true;
+            var norm = Path.GetFullPath(fullPath).TrimEnd('\\', '/');
+            var root = (Path.GetPathRoot(norm) ?? string.Empty).TrimEnd('\\', '/');
+            if (string.Equals(norm, root, StringComparison.OrdinalIgnoreCase)) return true;
+
+            string[] protectedExact = new[]
+            {
+                Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+                Environment.GetFolderPath(Environment.SpecialFolder.System),
+                Environment.GetFolderPath(Environment.SpecialFolder.SystemX86),
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+            };
+            foreach (var p in protectedExact)
+            {
+                if (!string.IsNullOrWhiteSpace(p) &&
+                    string.Equals(norm, Path.GetFullPath(p).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            var winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            if (!string.IsNullOrWhiteSpace(winDir))
+            {
+                var normWin = Path.GetFullPath(winDir).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+                if ((norm + Path.DirectorySeparatorChar).StartsWith(normWin, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
+
+        private static bool IsValidPe64Executable(string filePath)
+        {
+            try
+            {
+                if (!File.Exists(filePath)) return false;
+                var buf = new byte[512];
+                int read;
+                using (var fs = File.OpenRead(filePath))
+                    read = fs.Read(buf, 0, buf.Length);
+                if (read < 64) return false;
+                if (buf[0] != (byte)'M' || buf[1] != (byte)'Z') return false;
+                int peOffset = BitConverter.ToInt32(buf, 0x3C);
+                if (peOffset < 0x40 || peOffset + 6 > read) return true;
+                if (buf[peOffset] != (byte)'P' || buf[peOffset + 1] != (byte)'E' || buf[peOffset + 2] != 0 || buf[peOffset + 3] != 0)
+                    return false;
+                ushort machine = BitConverter.ToUInt16(buf, peOffset + 4);
+                return machine == 0x8664 || machine == 0xAA64; // AMD64 / ARM64
+            }
+            catch { return false; }
+        }
+
+        private static bool ContainsCmdMetacharacters(string val)
+        {
+            if (string.IsNullOrEmpty(val)) return false;
+            return val.IndexOfAny(new[] { '&', '|', '<', '>', '^', '%', '"', '!', '\r', '\n' }) >= 0;
+        }
+
+        private static void WriteInstallerSecurityLog(string dataDir, string action, string status, string details)
+        {
+            try
+            {
+                var logDir = Path.Combine(dataDir, "logs");
+                if (Directory.Exists(dataDir) && !IsReparsePoint(dataDir))
+                {
+                    Directory.CreateDirectory(logDir);
+                    var line = string.Format("[{0:O}] [{1}] [{2}] {3}{4}",
+                        DateTime.UtcNow, action, status, details, Environment.NewLine);
+                    File.AppendAllText(Path.Combine(logDir, "installer-security.log"), line, new UTF8Encoding(false));
+                }
+            }
+            catch { }
         }
     }
 }

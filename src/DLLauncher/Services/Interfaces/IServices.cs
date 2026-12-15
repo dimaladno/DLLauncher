@@ -10,12 +10,14 @@ namespace DLLauncher.Services.Interfaces;
 public interface ISettingsService
 {
     LauncherConfig Config { get; }
+    string RootDirectory { get; }
     string AppDataRoot { get; }
     string ConfigFilePath { get; }
     string CacheDirectory { get; }
     string LogsDirectory { get; }
     string ServersDirectory { get; }
     string ThemesDirectory { get; }
+    ISecureTokenStore TokenStore { get; }
 
     event EventHandler<LauncherConfig>? SettingsChanged;
 
@@ -24,7 +26,10 @@ public interface ISettingsService
     Task ResetToDefaultsAsync(CancellationToken ct = default);
     Task ExportBackupAsync(string destinationPath, CancellationToken ct = default);
     Task<(bool Success, string Message)> ImportBackupAsync(string sourcePath, CancellationToken ct = default);
+    Task ExportEncryptedBackupAsync(string destinationPath, string passphrase, CancellationToken ct = default);
+    Task<(bool Success, string Message)> ImportEncryptedBackupAsync(string sourcePath, string passphrase, CancellationToken ct = default);
     Task<string> RunIntegrityCheckAsync(CancellationToken ct = default);
+    Task<DLLauncher.Services.Security.IntegrityReport> RunDetailedIntegrityCheckAsync(CancellationToken ct = default);
     string GetProfileDirectory(LaunchProfile profile);
 }
 

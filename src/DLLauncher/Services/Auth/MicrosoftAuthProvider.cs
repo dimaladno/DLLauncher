@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DLLauncher.Models;
 using DLLauncher.Services.Interfaces;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.Services.Auth;
 
@@ -47,8 +48,8 @@ public sealed class MicrosoftAuthProvider : IAuthProvider, IDisposable
 
     public MicrosoftAuthProvider(Action<string>? log = null)
     {
-        _log = log;
-        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        _log = log is null ? null : msg => log(SensitiveDataRedactor.Redact(msg));
+        _http = UrlSecurityGuard.CreateSecureHttpClient(TimeSpan.FromSeconds(30));
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("DLLauncher/1.0.0 (by dimaladno)");
         _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
     }

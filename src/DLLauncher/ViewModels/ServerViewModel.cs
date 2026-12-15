@@ -1,4 +1,5 @@
 using System;
+using DLLauncher.Services.Security;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -219,7 +220,7 @@ public sealed partial class ServerViewModel : ViewModelBase
         var dir = SelectedServer?.DirectoryPath ?? _settings.ServersDirectory;
         try
         {
-            Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
+            UrlSecurityGuard.SafeOpenDirectory(dir);
         }
         catch { /* ignore */ }
     }

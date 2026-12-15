@@ -19,6 +19,12 @@ yarn-debug.log*
 .env.*.local
 *.pfx
 *.key
+*.pem
+*.p12
+*.dlbackup
+*.vault
+*.hmac
+release-signing-*.pem
 
 # Runtime game files, logs, caches, and user data
 logs/

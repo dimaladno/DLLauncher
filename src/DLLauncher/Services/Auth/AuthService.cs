@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DLLauncher.Models;
 using DLLauncher.Services.Interfaces;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.Services.Auth;
 
@@ -20,6 +21,7 @@ public sealed class AuthService : IAuthService
     private readonly Dictionary<AccountType, IAuthProvider> _providers;
     private readonly LauncherLogger? _logger;
     private readonly string _authLogPath;
+    private readonly AuthRateLimiter _rateLimiter = new();
 
     public IReadOnlyList<IAuthProvider> Providers { get; }
 
@@ -41,15 +43,35 @@ public sealed class AuthService : IAuthService
 
     public async Task<AuthResult> SignInAsync(AccountType accountType, AuthCredentials credentials, CancellationToken ct = default)
     {
+        var rateKey = $"{accountType}:{(credentials.Username ?? credentials.AuthServerUrl ?? "interactive").Trim().ToLowerInvariant()}";
+        if (accountType != AccountType.Offline && !_rateLimiter.TryCheckAllowed(rateKey, out var retryAfter))
+        {
+            var waitSec = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
+            SecurityAuditService.Current?.Record("AUTH_RATE_LIMITED", WarningSeverity.Warning,
+                $"Auth attempt rate-limited for {accountType} (cooldown {waitSec}s).");
+            return AuthResult.Fail($"Слишком много неудачных попыток входа. Повторите через {waitSec} сек.");
+        }
+
         var provider = GetProvider(accountType);
         Log($"SignIn started via {accountType}...");
 
         var result = await provider.AuthenticateAsync(credentials, ct);
         if (!result.Success || result.Account is null || result.Tokens is null)
         {
+            if (accountType != AccountType.Offline && !result.RequiresTwoFactor)
+            {
+                _rateLimiter.RecordFailure(rateKey);
+                SecurityAuditService.Current?.Record("AUTH_FAILED", WarningSeverity.Warning,
+                    $"SignIn failed ({accountType}): {SensitiveDataRedactor.Redact(result.ErrorMessage)}");
+            }
             Log($"SignIn failed ({accountType}): {result.ErrorMessage}");
             return result;
         }
+
+        if (accountType != AccountType.Offline)
+            _rateLimiter.RecordSuccess(rateKey);
+        SecurityAuditService.Current?.Record("AUTH_SUCCESS", WarningSeverity.Info,
+            $"Authenticated {accountType} account '{result.Account.Username}'.");
 
         // Persist sensitive tokens strictly inside encrypted vault
         await _tokenStore.SaveTokensAsync(result.Account.Id, result.Tokens, ct);
@@ -177,11 +199,12 @@ public sealed class AuthService : IAuthService
 
     public void Log(string message)
     {
-        _logger?.Info("Auth", message);
+        var safe = SensitiveDataRedactor.Redact(message);
+        _logger?.Info("Auth", safe);
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_authLogPath)!);
-            File.AppendAllText(_authLogPath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}{Environment.NewLine}");
+            File.AppendAllText(_authLogPath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {safe}{Environment.NewLine}");
         }
         catch
         {

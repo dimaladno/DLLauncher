@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DLLauncher.Models;
 using DLLauncher.Services.Interfaces;
+using DLLauncher.Services.Security;
 
 namespace DLLauncher.Services;
 
@@ -49,7 +50,7 @@ public sealed partial class ModService : IModService, IDisposable
     {
         _settings = settings;
         _downloads = downloads;
-        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        _http = UrlSecurityGuard.CreateSecureHttpClient(TimeSpan.FromSeconds(30), maxResponseContentBufferBytes: 8 * 1024 * 1024);
         _http.DefaultRequestHeaders.UserAgent.ParseAdd($"DLLauncher/{UpdateService.CurrentVersionString} (by dimaladno)");
     }
 
@@ -187,7 +188,12 @@ public sealed partial class ModService : IModService, IDisposable
 
                 if (targetSubDir is null) continue;
 
-                var dest = Path.Combine(targetSubDir, Path.GetFileName(src));
+                var safeSrcName = Path.GetFileName(src);
+                if (!PathSecurityGuard.IsSafeSingleFileName(safeSrcName, ".jar", ".zip", ".disabled") ||
+                    PathSecurityGuard.ContainsReparsePointInTree(src))
+                    continue;
+                var dest = Path.Combine(targetSubDir, safeSrcName);
+                if (!PathSecurityGuard.IsPathInside(targetSubDir, dest)) continue;
                 if (!string.Equals(Path.GetFullPath(src), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase))
                 {
                     File.Copy(src, dest, overwrite: true);
@@ -593,20 +599,33 @@ public sealed partial class ModService : IModService, IDisposable
             var dlUrl = chosenFile.GetProperty("url").GetString();
             var filename = chosenFile.GetProperty("filename").GetString();
             string? sha1 = null;
-            if (chosenFile.TryGetProperty("hashes", out var hashes) && hashes.TryGetProperty("sha1", out var s1))
-                sha1 = s1.GetString();
+            string? sha256 = null;
+            if (chosenFile.TryGetProperty("hashes", out var hashes))
+            {
+                if (hashes.TryGetProperty("sha1", out var s1)) sha1 = s1.GetString();
+                if (hashes.TryGetProperty("sha256", out var s256)) sha256 = s256.GetString();
+            }
 
-            if (string.IsNullOrWhiteSpace(dlUrl) || string.IsNullOrWhiteSpace(filename))
+            if (string.IsNullOrWhiteSpace(dlUrl) ||
+                !UrlSecurityGuard.ValidateHttpsUrl(dlUrl, allowLoopbackHttp: false) ||
+                !PathSecurityGuard.IsSafeSingleFileName(filename, ".jar", ".zip", ".litemod"))
+            {
+                SecurityAuditService.Current?.Record("MOD_UNSAFE_DOWNLOAD_BLOCKED", WarningSeverity.Warning,
+                    $"Blocked unsafe Modrinth file/URL '{filename}'.");
                 return 0;
+            }
 
             var targetDir = GetContentDirectory(profile, contentType);
-            var destPath = Path.Combine(targetDir, filename);
+            var destPath = Path.Combine(targetDir, Path.GetFileName(filename!));
+            if (!PathSecurityGuard.IsPathInside(targetDir, destPath))
+                return 0;
 
             await _downloads.DownloadFileAsync(new DownloadItem
             {
                 Url = dlUrl,
                 DestinationPath = destPath,
                 ExpectedSha1 = sha1,
+                ExpectedSha256 = sha256,
                 DisplayName = displayTitle
             }, ct: ct);
 
@@ -664,14 +683,39 @@ public sealed partial class ModService : IModService, IDisposable
             var fileObj = data[0];
             var dlUrl = fileObj.TryGetProperty("downloadUrl", out var u) ? u.GetString() : null;
             var fileName = fileObj.TryGetProperty("fileName", out var fn) ? fn.GetString() : null;
-            if (string.IsNullOrWhiteSpace(dlUrl) || string.IsNullOrWhiteSpace(fileName))
+            if (string.IsNullOrWhiteSpace(dlUrl) ||
+                !UrlSecurityGuard.ValidateHttpsUrl(dlUrl, allowLoopbackHttp: false) ||
+                !PathSecurityGuard.IsSafeSingleFileName(fileName, ".jar", ".zip", ".litemod"))
+            {
+                SecurityAuditService.Current?.Record("MOD_UNSAFE_DOWNLOAD_BLOCKED", WarningSeverity.Warning,
+                    $"Blocked unsafe CurseForge file/URL '{fileName}'.");
+                return false;
+            }
+
+            string? cfSha1 = null;
+            if (fileObj.TryGetProperty("hashes", out var cfHashes) && cfHashes.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var h in cfHashes.EnumerateArray())
+                {
+                    if (h.TryGetProperty("algo", out var algoEl) && algoEl.GetInt32() == 1 &&
+                        h.TryGetProperty("value", out var vEl))
+                    {
+                        cfSha1 = vEl.GetString();
+                        break;
+                    }
+                }
+            }
+
+            var modsDir = GetModsDirectory(profile);
+            var destPath = Path.Combine(modsDir, Path.GetFileName(fileName!));
+            if (!PathSecurityGuard.IsPathInside(modsDir, destPath))
                 return false;
 
-            var destPath = Path.Combine(GetModsDirectory(profile), fileName);
             await _downloads.DownloadFileAsync(new DownloadItem
             {
                 Url = dlUrl,
                 DestinationPath = destPath,
+                ExpectedSha1 = cfSha1,
                 DisplayName = mod.Title
             }, ct: ct);
 
