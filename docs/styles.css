@@ -554,10 +554,10 @@ code {
 
 .launcher-frame img {
     width: 100%;
-    aspect-ratio: 1280 / 780;
-    object-fit: cover;
+    height: auto;
+    display: block;
+    object-fit: contain;
     cursor: zoom-in;
-    transition: opacity 0.35s ease, transform 0.45s var(--ease);
 }
 
 .launcher-frame img.is-switching {

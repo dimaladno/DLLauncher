@@ -83,7 +83,7 @@
     </header>
 
     <div class="mobile-menu" id="mobileMenu" hidden>
-        <a href="#launcherDemo">Лаунчер вживую</a>
+        <a href="#launcherDemo">Обзор</a>
         <a href="#features">Возможности</a>
         <a href="#download">Скачать</a>
         <a href="#changelog">История обновлений</a>
@@ -116,7 +116,7 @@
                 </h1>
 
                 <p class="hero-sub hero-anim" style="--d:.18s">
-                    Быстрый минималистичный лаунчер на .NET 8 и Avalonia. Потыкай любую вкладку меню, скин и тему прямо в окне ниже.
+                    Быстрый минималистичный лаунчер на .NET 8 и Avalonia. 16 живых тем, единый раздел модов и ресурс-паков, 3D-скины и безопасный установщик.
                 </p>
 
                 <div class="hero-cta hero-anim" style="--d:.24s">
@@ -129,272 +129,42 @@
                         <span id="heroPrimaryLabel">Скачать для Windows</span>
                         <span class="size-pill" id="heroPrimaryMeta">.exe</span>
                     </a>
-                    <a href="#launcherDemo" class="btn btn-glass btn-lg">
-                        <span>Потыкать менюшку</span>
+                    <a href="#features" class="btn btn-glass btn-lg">
+                        <span>Возможности</span>
                         <span class="arrow-shift">↓</span>
                     </a>
                 </div>
             </div>
 
-            <!-- INTERACTIVE FULL-FEATURED LAUNCHER SANDBOX -->
-            <div class="hero-stage hero-anim" id="launcherDemo" style="--d:.32s">
+            <!-- STATIC REAL LAUNCHER SHOWCASE -->
+            <div class="hero-stage hero-anim" id="launcherDemo" style="--d:.28s">
                 <div class="hero-stage-glow" id="heroStageGlow"></div>
 
-                <div class="live-launcher" id="heroTiltFrame" data-theme="midnight">
-                    <div class="ll-bg-photo"></div>
-                    <div class="ll-scrim"></div>
-                    <div class="ll-glow" id="llGlow"></div>
-
-                    <!-- FULL CLICKABLE LEFT SIDEBAR RAIL (EXACT LAUNCHER NAVIGATION) -->
-                    <aside class="ll-rail" aria-label="Меню лаунчера">
-                        <button type="button" class="ll-logo-btn" data-tab="play" title="Главная">
-                            <img src="assets/dl-logo.png" alt="DL" class="ll-logo" width="34" height="34" />
-                        </button>
-
-                        <div class="ll-nav">
-                            <button type="button" class="ll-nav-item is-active" data-tab="play" title="Главная">
-                                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                            </button>
-                            <button type="button" class="ll-nav-item" data-tab="mods" title="Моды и сборки">
-                                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>
-                            </button>
-                            <button type="button" class="ll-nav-item" data-tab="skins" title="Гардероб 3D-скинов">
-                                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M16 4l4 2.5-1.6 3.5H16v10H8V10H5.6L4 6.5 8 4c.9 1.4 2.3 2 4 2s3.1-.6 4-2z"/></svg>
-                            </button>
-                            <button type="button" class="ll-nav-item" data-tab="accounts" title="Аккаунты">
-                                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg>
-                            </button>
-                            <button type="button" class="ll-nav-item" data-tab="server" title="Сервер">
-                                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M4 5h16v6H4zm0 8h16v6H4zm3-5v2h2V8zm0 8v2h2v-2z"/></svg>
-                            </button>
-                            <button type="button" class="ll-nav-item" data-tab="console" title="Консоль">
-                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 17l6-5-6-5M12 19h8"/></svg>
-                            </button>
-                        </div>
-
-                        <div class="ll-rail-bottom">
-                            <button type="button" class="ll-nav-item ll-nav-sm" data-tab="settings" title="Настройки и темы">
-                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.78 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-                            </button>
-                            <button type="button" class="ll-avatar" id="llRailAvatar" data-tab="accounts" title="Аккаунты">DL</button>
-                        </div>
-                    </aside>
-
-                    <!-- WORKSPACE WITH ALL 7 LIVE INTERACTIVE VIEWS -->
-                    <div class="ll-workspace">
-                        <div class="ll-topbar">
-                            <span class="ll-win-title" id="llSectionTitle"></span>
-                            <span class="ll-win-status" id="llLaunchStatus"></span>
-                            <div class="ll-win-tools">
-                                <button type="button" class="ll-theme-pill" id="btnCycleThemeTop" title="Нажмите, чтобы переключить тему">
-                                    <span id="llThemeBadge">Obsidian Prism</span>
-                                </button>
-                                <button type="button" class="ll-dot-accent" id="llThemeDot" title="Следующая тема"></button>
-                                <span class="ll-winctrl">—</span>
-                                <span class="ll-winctrl">□</span>
-                                <span class="ll-winctrl">✕</span>
-                            </div>
-                        </div>
-
-                        <!-- PERSISTENT 3D SKIN ENGINE STAGE (shared smoothly between Home & Skins tabs!) -->
-                        <div class="ll-shared-3d" id="llShared3D" data-mode="play">
-                            <canvas id="skin3dCanvas" title="Покрутите персонажа мышкой на 360°"></canvas>
-                            <div class="ll-skin-controls">
-                                <button type="button" class="ll-ctrl-btn" id="btnSkinSpin" title="Авто-вращение 360°">
-                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg> 360°
-                                </button>
-                                <button type="button" class="ll-ctrl-btn is-on" id="btnSkinWalk" title="Анимация ходьбы">
-                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><circle cx="13" cy="4" r="2"/><path d="M10 9l-2 6 2 1 1.5-4.5L14 14v6h2v-7l-2.5-2.5.7-2.2c1 1.2 2.4 2 4.3 2v-2c-1.4 0-2.6-.7-3.3-1.8L14.2 7a2 2 0 0 0-2-.8L7.5 8v4h2V9.3z"/></svg> Ходьба
-                                </button>
-                                <button type="button" class="ll-ctrl-btn" id="btnSkinNext" title="Сменить скин">
-                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6z"/></svg> <span id="lblSkinName">Reaper</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- TAB 1: HOME (PLAY) -->
-                        <div class="ll-view is-active" data-view="play">
-                            <div class="ll-stage">
-                                <div class="ll-hero-left">
-                                    <button type="button" class="ll-profile-btn" id="btnCycleProfile" title="Сменить профиль">
-                                        <span id="lblProfileName">DL Space</span> ▾
-                                    </button>
-                                    <span class="ll-mc">Minecraft</span>
-                                    <div class="ll-ver" id="llVersionText">26.2</div>
-                                    <div class="ll-loader-line">
-                                        <i class="ll-loader-dot"></i>
-                                        <span id="llLoaderText">Fabric</span>
-                                    </div>
-                                    <div class="ll-progress-wrap" id="llProgressWrap" hidden>
-                                        <div class="ll-progress-track"><div class="ll-progress-fill" id="llProgressFill"></div></div>
-                                        <span class="ll-progress-msg" id="llProgressMsg">Подготовка запуска…</span>
-                                    </div>
-                                </div>
-                                <div class="ll-skin-spacer"></div>
-                            </div>
-
-                            <div class="ll-dock">
-                                <button type="button" class="ll-dock-seg" id="btnCycleVer" title="Сменить версию">
-                                    <small>Версия</small>
-                                    <strong id="dockVerVal">26.2 ▾</strong>
-                                </button>
-                                <span class="ll-dock-sep"></span>
-                                <button type="button" class="ll-dock-seg" id="btnCycleLoader" title="Сменить загрузчик">
-                                    <small>Загрузчик</small>
-                                    <strong id="dockLoaderVal"><i class="ll-loader-dot-sm"></i>Fabric ▾</strong>
-                                </button>
-                                <span class="ll-dock-sep"></span>
-                                <button type="button" class="ll-dock-icon" data-nav-jump="mods" title="Открыть моды">
-                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>
-                                </button>
-                                <button type="button" class="ll-dock-icon" data-nav-jump="settings" title="Параметры">
-                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
-                                </button>
-                                <div class="ll-dock-spacer"></div>
-                                <button type="button" class="ll-play-btn" id="btnDemoPlay">
-                                    <span id="lblDemoPlay">▶ ИГРАТЬ</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- TAB 2: MODS & MODPACKS -->
-                        <div class="ll-view" data-view="mods">
-                            <div class="ll-mods-head">
-                                <div class="ll-seg-bar">
-                                    <button type="button" class="ll-seg is-on" data-mod-cat="mods">Моды</button>
-                                    <button type="button" class="ll-seg" data-mod-cat="resourcepacks">Текстуры</button>
-                                    <button type="button" class="ll-seg" data-mod-cat="shaders">Шейдеры</button>
-                                    <button type="button" class="ll-seg" data-mod-cat="packs">Сборки .dlpack</button>
-                                </div>
-                                <div class="ll-mods-actions">
-                                    <button type="button" class="ll-mini-cta" id="btnFpsBoost">⚡ FPS Boost (4 мода)</button>
-                                    <button type="button" class="ll-mini-btn" id="btnExportPack">Экспорт .dlpack</button>
-                                </div>
-                            </div>
-                            <div class="ll-mods-list" id="llModsList"></div>
-                        </div>
-
-                        <!-- TAB 3: 3D SKINS WARDROBE -->
-                        <div class="ll-view" data-view="skins">
-                            <div class="ll-skins-layout">
-                                <div class="ll-skin-spacer-left"></div>
-                                <div class="ll-skins-panel">
-                                    <div class="ll-panel-title">Гардероб скинов</div>
-                                    <div class="ll-seg-bar" style="margin-bottom:10px">
-                                        <button type="button" class="ll-seg is-on" id="btnModelClassic">Classic (4px)</button>
-                                        <button type="button" class="ll-seg" id="btnModelSlim">Slim (3px)</button>
-                                    </div>
-                                    <div class="ll-angle-row">
-                                        <button type="button" class="ll-mini-btn" id="btnCamFront">Спереди</button>
-                                        <button type="button" class="ll-mini-btn" id="btnCamBack">Сзади</button>
-                                        <button type="button" class="ll-mini-btn" id="btnCam360">360°</button>
-                                    </div>
-                                    <div class="ll-skin-presets">
-                                        <button type="button" class="ll-skin-card is-on" data-skin="shadow"><strong>Obsidian Reaper</strong><span>Тёмный ассасин • DL</span></button>
-                                        <button type="button" class="ll-skin-card" data-skin="prism"><strong>DL Prism Knight</strong><span>Кристаллический рыцарь</span></button>
-                                        <button type="button" class="ll-skin-card" data-skin="crimson"><strong>Crimson Ronin</strong><span>Неоновый самурай</span></button>
-                                        <button type="button" class="ll-skin-card" data-skin="sentinel"><strong>Golden Sentinel</strong><span>Страж цитадели</span></button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- TAB 4: ACCOUNTS -->
-                        <div class="ll-view" data-view="accounts">
-                            <div class="ll-subhead">
-                                <span>Управление аккаунтами</span>
-                                <button type="button" class="ll-mini-cta" id="btnGenDlNick">+ Новый ник DL_</button>
-                            </div>
-                            <div class="ll-acc-list" id="llAccList"></div>
-                        </div>
-
-                        <!-- TAB 5: LOCAL SERVER -->
-                        <div class="ll-view" data-view="server">
-                            <div class="ll-subhead">
-                                <span>Локальный сервер для друзей</span>
-                                <button type="button" class="ll-mini-cta" id="btnToggleServer">▶ Запустить сервер</button>
-                            </div>
-                            <div class="ll-srv-grid">
-                                <div class="ll-srv-card">
-                                    <small>Ядро сервера</small>
-                                    <div class="ll-seg-bar" id="srvCoreBar">
-                                        <button type="button" class="ll-seg is-on" data-core="Paper">Paper</button>
-                                        <button type="button" class="ll-seg" data-core="Fabric">Fabric</button>
-                                        <button type="button" class="ll-seg" data-core="Vanilla">Vanilla</button>
-                                    </div>
-                                </div>
-                                <div class="ll-srv-card">
-                                    <small>Статус</small>
-                                    <strong id="srvStatusText" style="color:#94A3B8">Остановлен • localhost:25565</strong>
-                                </div>
-                            </div>
-                            <div class="ll-srv-console" id="srvLogBox">
-                                [Server] Готов к запуску. Выберите Paper или Fabric и нажмите «Запустить сервер».
-                            </div>
-                        </div>
-
-                        <!-- TAB 6: CONSOLE -->
-                        <div class="ll-view" data-view="console">
-                            <div class="ll-subhead">
-                                <span>Консоль лаунчера</span>
-                                <button type="button" class="ll-mini-btn" id="btnClearConsole">Очистить</button>
-                            </div>
-                            <pre class="ll-srv-console" id="llConsoleOut">[Startup] DL Launcher v4.1.0 (.NET 8 + Avalonia UI)
-[Themes] Загружено 16 встроенных тем + кастомные JSON
-[Content] Единый сканер mods/, resourcepacks/, shaderpacks/, datapacks/ ✓
-[SkinEngine] Embedded HTTP skin server: localhost:5180 ✓
-[Updates] Проверка релизов через GitHub Releases + SHA-256</pre>
-                        </div>
-
-                        <!-- TAB 7: SETTINGS & THEMES -->
-                        <div class="ll-view" data-view="settings">
-                            <div class="ll-subhead">
-                                <span>Настройки и оформление</span>
-                                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                                    <span class="ll-ver-badge" id="llSimVersionBadge">● v4.1.0</span>
-                                    <button type="button" class="ll-mini-btn" id="btnIntegrityDemo">✓ Целостность</button>
-                                    <button type="button" class="ll-mini-btn" id="btnCheckUpdDemo">↻ Обновления</button>
-                                </div>
-                            </div>
-                            <div class="ll-set-grid">
-                                <div class="ll-set-card">
-                                    <div class="ll-set-row">
-                                        <span>Макс. память RAM (-Xmx)</span>
-                                        <strong id="lblRamVal" style="color:var(--ll-accent)">8 ГБ</strong>
-                                    </div>
-                                    <input type="range" min="2" max="16" value="8" class="ll-range" id="rngRamDemo" />
-                                </div>
-                                <div class="ll-set-card">
-                                    <span style="font-size:0.78rem;color:#94A3B8;display:block;margin-bottom:8px">Живая тема интерфейса</span>
-                                    <div class="ll-set-themes" id="llSettingsThemes">
-                                        <button type="button" class="ll-mini-btn is-on" data-theme="midnight">Obsidian</button>
-                                        <button type="button" class="ll-mini-btn" data-theme="borealis">Borealis</button>
-                                        <button type="button" class="ll-mini-btn" data-theme="crimson">Crimson</button>
-                                        <button type="button" class="ll-mini-btn" data-theme="sakura">Sakura</button>
-                                        <button type="button" class="ll-mini-btn" data-theme="emerald">Emerald</button>
-                                        <button type="button" class="ll-mini-btn" data-theme="gold">Gold</button>
-                                        <button type="button" class="ll-mini-btn" data-theme="amethyst">Amethyst</button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="ll-set-card" id="llUpdBanner" style="margin-top:10px;display:none">
-                                <span id="llUpdBannerText" style="color:var(--emerald);font-size:0.82rem"></span>
-                            </div>
-                        </div>
-                    </div>
+                <div class="launcher-frame" id="heroStaticFrame">
+                    <img id="heroShowcaseImg"
+                         src="assets/theme-midnight.jpg"
+                         data-lightbox="assets/theme-midnight.jpg"
+                         alt="Главный экран DL Launcher — Obsidian Prism"
+                         width="1280"
+                         height="780" />
+                    <button type="button" class="frame-expand" id="heroExpandBtn" aria-label="Открыть скриншот на весь экран" title="Увеличить">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                        </svg>
+                    </button>
                 </div>
 
-                <!-- Live Theme Strip Below Window -->
-                <div class="hero-quick-themes" id="heroQuickThemes" aria-label="Живое переключение темы">
-                    <span class="qt-hint">Потыкай левое меню, покрути 3D-скин или смени тему:</span>
+                <!-- Static Theme Screenshot Switcher -->
+                <div class="hero-quick-themes" id="heroQuickThemes" aria-label="Скриншоты тем оформления">
+                    <span class="qt-hint" id="heroThemeCaption">Тема: Obsidian Prism</span>
                     <div class="qt-dots">
-                        <button class="qt-dot is-active" data-theme="midnight" title="Obsidian Prism" style="--c:#38BDF8"></button>
-                        <button class="qt-dot" data-theme="borealis" title="Borealis" style="--c:#2DD4BF"></button>
-                        <button class="qt-dot" data-theme="crimson" title="Cyber Crimson" style="--c:#F43F5E"></button>
-                        <button class="qt-dot" data-theme="sakura" title="Sakura Noir" style="--c:#EC4899"></button>
-                        <button class="qt-dot" data-theme="emerald" title="Emerald Void" style="--c:#34D399"></button>
-                        <button class="qt-dot" data-theme="gold" title="Obsidian Gold" style="--c:#F59E0B"></button>
-                        <button class="qt-dot" data-theme="amethyst" title="Amethyst Noir" style="--c:#A855F7"></button>
+                        <button type="button" class="qt-dot is-active" data-theme="midnight" title="Obsidian Prism" aria-label="Obsidian Prism" style="--c:#38BDF8"></button>
+                        <button type="button" class="qt-dot" data-theme="aurora" title="Borealis" aria-label="Borealis" style="--c:#2DD4BF"></button>
+                        <button type="button" class="qt-dot" data-theme="cybernight" title="Cyber Crimson" aria-label="Cyber Crimson" style="--c:#F43F5E"></button>
+                        <button type="button" class="qt-dot" data-theme="sakura" title="Sakura Noir" aria-label="Sakura Noir" style="--c:#EC4899"></button>
+                        <button type="button" class="qt-dot" data-theme="forest" title="Emerald Void" aria-label="Emerald Void" style="--c:#34D399"></button>
+                        <button type="button" class="qt-dot" data-theme="golden" title="Obsidian Gold" aria-label="Obsidian Gold" style="--c:#F59E0B"></button>
+                        <button type="button" class="qt-dot" data-theme="light" title="Alabaster Studio" aria-label="Alabaster Studio" style="--c:#E2E8F0"></button>
                     </div>
                 </div>
             </div>
@@ -813,7 +583,6 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script src="skin3d.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
