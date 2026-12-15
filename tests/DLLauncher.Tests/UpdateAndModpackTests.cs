@@ -97,6 +97,18 @@ public sealed class UpdateAndModpackTests : IDisposable
         Assert.Equal(expected, UpdateService.ParseTagFromReleaseUrl(url));
     }
 
+    [Theory]
+    [InlineData("https://github.com/dimaladno/DLLauncher/releases/download/v4.1.0/DLLauncher-win-x64.exe", true)]
+    [InlineData("https://objects.githubusercontent.com/github-production-release-asset-123/asset", true)]
+    [InlineData("https://release-assets.githubusercontent.com/github-production-release-asset/asset", true)]
+    [InlineData("http://github.com/dimaladno/DLLauncher/releases/download/v4.1.0/DLLauncher-win-x64.exe", false)]
+    [InlineData("https://github.com/evil/DLLauncher/releases/download/v4.1.0/DLLauncher-win-x64.exe", false)]
+    [InlineData("https://evil.example.com/payload.exe", false)]
+    public void UpdateService_IsTrustedReleaseUrlEnforcesOfficialHttpsOrigins(string url, bool expected)
+    {
+        Assert.Equal(expected, UpdateService.IsTrustedReleaseUrl(url));
+    }
+
     [Fact]
     public void UpdateService_ParseAssetsFromExpandedHtmlExtractsUniqueDownloadUrls()
     {

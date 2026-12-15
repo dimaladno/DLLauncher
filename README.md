@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-0F172A?style=flat-square" alt="Platforms" />
   <img src="https://img.shields.io/badge/.NET-8.0%20%2B%20Avalonia%2011-2563EB?style=flat-square" alt="Tech" />
   <img src="https://img.shields.io/badge/Themes-16%20Built--in%20%2B%20Custom%20JSON-EC4899?style=flat-square" alt="Themes" />
-  <img src="https://img.shields.io/badge/Tests-50%2F50%20Passing-10B981?style=flat-square" alt="Tests" />
+  <img src="https://img.shields.io/badge/Tests-56%2F56%20Passing-10B981?style=flat-square" alt="Tests" />
 </p>
 
 <p align="center">
@@ -211,7 +211,7 @@ DLLauncher/
 │   │   └── Views/                   # AXAML-интерфейс и диалоговые окна
 │   └── DLLauncher.Setup/            # Нативный графический установщик Windows
 ├── tests/
-│   └── DLLauncher.Tests/            # 50 модульных тестов xUnit
+│   └── DLLauncher.Tests/            # 56 модульных тестов xUnit
 ├── docs/                            # Официальный сайт (GitHub Pages)
 ├── .github/workflows/               # CI/CD релизы (Win / Linux / macOS) и Pages
 ├── CHANGELOG.md                     # История изменений
@@ -229,7 +229,7 @@ DLLauncher/
 git clone https://github.com/dimaladno/DLLauncher.git
 cd DLLauncher
 
-# Сборка со строгой проверкой предупреждений и запуск всех 50 тестов
+# Сборка со строгой проверкой предупреждений и запуск всех 56 тестов
 dotnet test DLLauncher.sln -c Release -p:TreatWarningsAsErrors=true
 
 # Запуск из исходников

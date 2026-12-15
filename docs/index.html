@@ -5,11 +5,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DL Launcher — Минималистичный лаунчер Minecraft</title>
     <meta name="description" content="DL Launcher — быстрый и лёгкий лаунчер Minecraft нового поколения на .NET 8 и Avalonia. Попробуй весь интерфейс прямо на сайте: 16 живых OLED-тем, 3D-скины, моды, модпаки .dlpack и сервер." />
-    <meta property="og:title" content="DL Launcher — Minecraft без лишнего" />
-    <meta property="og:description" content="16 OLED-тем, живой 3D-гардероб скинов, моды в 1 клик, .dlpack и автообновление для Windows, macOS и Linux." />
-    <meta property="og:image" content="assets/theme-midnight.jpg" />
+    <link rel="canonical" href="https://dimaladno.github.io/DLLauncher/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DL Launcher" />
+    <meta property="og:url" content="https://dimaladno.github.io/DLLauncher/" />
+    <meta property="og:title" content="DL Launcher — Современный лаунчер Minecraft" />
+    <meta property="og:description" content="16 живых тем, 3D-скины, единый раздел модов и ресурс-паков, .dlpack, автообновление SHA-256 и чистый установщик с Repair для Windows, macOS и Linux." />
+    <meta property="og:image" content="https://dimaladno.github.io/DLLauncher/assets/theme-midnight.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="DL Launcher — Современный лаунчер Minecraft" />
+    <meta name="twitter:description" content="Быстрый open-source лаунчер Minecraft на .NET 8 и Avalonia UI для Windows, macOS и Linux." />
+    <meta name="twitter:image" content="https://dimaladno.github.io/DLLauncher/assets/theme-midnight.jpg" />
     <meta name="theme-color" content="#05070C" />
     <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "DL Launcher",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Windows 10, Windows 11, Linux, macOS",
+      "url": "https://dimaladno.github.io/DLLauncher/",
+      "downloadUrl": "https://github.com/dimaladno/DLLauncher/releases/latest",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "author": { "@type": "Person", "name": "dimaladno", "url": "https://github.com/dimaladno" }
+    }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -38,20 +60,22 @@
                 <span class="brand-name">DL Launcher</span>
             </a>
 
-            <nav class="nav-links" aria-label="Навигация">
-                <a href="#launcherDemo" class="nav-link" data-section="launcherDemo">Лаунчер вживую</a>
+            <nav class="nav-links" aria-label="Основная навигация">
+                <a href="#launcherDemo" class="nav-link" data-section="launcherDemo">Лаунчер</a>
                 <a href="#features" class="nav-link" data-section="features">Возможности</a>
                 <a href="#download" class="nav-link" data-section="download">Скачать</a>
+                <a href="#changelog" class="nav-link" data-section="changelog">Обновления</a>
+                <a href="#faq" class="nav-link" data-section="faq">FAQ</a>
             </nav>
 
             <div class="nav-actions">
-                <a href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener" class="nav-gh" aria-label="GitHub репозиторий">
+                <a href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener noreferrer" class="nav-gh" aria-label="GitHub репозиторий">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
                         <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.46-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.05 1.53 1.05.9 1.57 2.35 1.12 2.92.85.09-.66.35-1.12.64-1.37-2.22-.26-4.55-1.14-4.55-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.27 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.32 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.6.69.49A10.22 10.22 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z" />
                     </svg>
                 </a>
                 <a href="#download" class="btn btn-primary btn-sm">Скачать</a>
-                <button class="burger" id="burgerBtn" type="button" aria-label="Меню">
+                <button class="burger" id="burgerBtn" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mobileMenu">
                     <span></span><span></span>
                 </button>
             </div>
@@ -62,7 +86,9 @@
         <a href="#launcherDemo">Лаунчер вживую</a>
         <a href="#features">Возможности</a>
         <a href="#download">Скачать</a>
-        <a href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener">GitHub ↗</a>
+        <a href="#changelog">История обновлений</a>
+        <a href="#faq">FAQ и помощь</a>
+        <a href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
     </div>
 
     <main id="top">
@@ -78,9 +104,9 @@
                     </div>
                 </div>
 
-                <a href="https://github.com/dimaladno/DLLauncher/releases/latest" target="_blank" rel="noopener" class="release-badge hero-anim" style="--d:.06s">
+                <a href="https://github.com/dimaladno/DLLauncher/releases/latest" target="_blank" rel="noopener noreferrer" class="release-badge hero-anim" id="heroReleaseBadge" style="--d:.06s">
                     <span class="pulse-dot"></span>
-                    <span id="releaseBadgeText">v4.0.2 · Windows · macOS · Linux</span>
+                    <span id="releaseBadgeText">GitHub Releases · Windows · macOS · Linux</span>
                     <span class="badge-arrow">↗</span>
                 </a>
 
@@ -236,6 +262,7 @@
                             <div class="ll-mods-head">
                                 <div class="ll-seg-bar">
                                     <button type="button" class="ll-seg is-on" data-mod-cat="mods">Моды</button>
+                                    <button type="button" class="ll-seg" data-mod-cat="resourcepacks">Текстуры</button>
                                     <button type="button" class="ll-seg" data-mod-cat="shaders">Шейдеры</button>
                                     <button type="button" class="ll-seg" data-mod-cat="packs">Сборки .dlpack</button>
                                 </div>
@@ -312,19 +339,21 @@
                                 <span>Консоль лаунчера</span>
                                 <button type="button" class="ll-mini-btn" id="btnClearConsole">Очистить</button>
                             </div>
-                            <pre class="ll-srv-console" id="llConsoleOut">[Startup] DL Launcher v4.0.2 (.NET 8 + Avalonia UI)
-[Themes] Загружено 16 встроенных OLED-тем
+                            <pre class="ll-srv-console" id="llConsoleOut">[Startup] DL Launcher v4.1.0 (.NET 8 + Avalonia UI)
+[Themes] Загружено 16 встроенных тем + кастомные JSON
+[Content] Единый сканер mods/, resourcepacks/, shaderpacks/, datapacks/ ✓
 [SkinEngine] Embedded HTTP skin server: localhost:5180 ✓
-[Updates] Актуальный релиз v4.0.2 (GitHub Releases)</pre>
+[Updates] Проверка релизов через GitHub Releases + SHA-256</pre>
                         </div>
 
                         <!-- TAB 7: SETTINGS & THEMES -->
                         <div class="ll-view" data-view="settings">
                             <div class="ll-subhead">
                                 <span>Настройки и оформление</span>
-                                <div style="display:flex;gap:8px;align-items:center">
-                                    <span class="ll-ver-badge">● v4.0.2</span>
-                                    <button type="button" class="ll-mini-btn" id="btnCheckUpdDemo">↻ Проверить обновления</button>
+                                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                                    <span class="ll-ver-badge" id="llSimVersionBadge">● v4.1.0</span>
+                                    <button type="button" class="ll-mini-btn" id="btnIntegrityDemo">✓ Целостность</button>
+                                    <button type="button" class="ll-mini-btn" id="btnCheckUpdDemo">↻ Обновления</button>
                                 </div>
                             </div>
                             <div class="ll-set-grid">
@@ -371,47 +400,71 @@
             </div>
         </section>
         <!-- =================================================================
-             SECTION 01 — UNIFIED DARK BENTO ARCHITECTURE
+             SECTION 01 — REAL FEATURES & INTERFACE SHOWCASE
              ================================================================= -->
         <section class="section container" id="features">
             <div class="sec-head reveal">
                 <span class="kicker">01 · ВОЗМОЖНОСТИ</span>
                 <h2>Сделано для <span class="title-gradient">чистой игры.</span></h2>
-                <p>Написан на C# (.NET 8) и Avalonia UI. Запускается мгновенно, не нагружает ПК и держит папку игры в идеальном порядке.</p>
+                <p>Написан на C# (.NET 8) и Avalonia UI. Реальные скриншоты интерфейса, быстрый запуск, 16 живых тем и надёжный установщик с восстановлением.</p>
             </div>
 
             <div class="bento-grid">
                 <article class="bento-card span-2 reveal">
                     <div class="b-top">
                         <span class="b-num">01</span>
-                        <span class="b-pill">3D ENGINE</span>
+                        <span class="b-pill">MODRINTH + CURSEFORGE</span>
                     </div>
-                    <h3>3D-скины на вращающемся воксельном блоке</h3>
-                    <p>Свободный 3D-рендер персонажа с анимацией ходьбы, плащами, автоопределением Slim / Classic, поиском по никам (Mojang / Ely.by) и импортом <code>.png</code> перетаскиванием.</p>
-                    <div class="b-shot" data-lightbox="assets/feature-skins.jpg">
-                        <img src="assets/feature-skins.jpg" alt="3D-гардероб скинов" loading="lazy" />
+                    <h3>Единый раздел модов, ресурс-паков, шейдеров и датапаков</h3>
+                    <p>Общий каталог и сканер установленных файлов в <code>mods/</code>, <code>resourcepacks/</code>, <code>shaderpacks/</code> и <code>datapacks/</code> с чтением <code>pack.mcmeta</code>, фильтрацией, сортировкой, включением/выключением <code>.jar</code>/<code>.zip</code> и 2-шаговым удалением.</p>
+                    <div class="b-shot" data-lightbox="assets/feature-mods.jpg">
+                        <img src="assets/feature-mods.jpg" alt="Единый раздел модов, ресурс-паков и шейдеров DL Launcher" loading="lazy" />
                     </div>
                 </article>
 
                 <article class="bento-card reveal">
                     <div class="b-top">
                         <span class="b-num">02</span>
-                        <span class="b-pill">MODRINTH + CF</span>
+                        <span class="b-pill">16 ТЕМ + JSON</span>
                     </div>
-                    <h3>Моды, шейдеры и FPS Boost</h3>
-                    <p>Единый каталог модов, ресурс-паков и шейдеров с автоподбором версии и оптимизацией в 1 клик.</p>
-                    <div class="b-shot b-shot-compact" data-lightbox="assets/feature-mods.jpg">
-                        <img src="assets/feature-mods.jpg" alt="Хаб модов и сборок" loading="lazy" />
+                    <h3>Студия тем и Live-редактор</h3>
+                    <p>16 встроенных тем (стандартная, зимняя, новогодняя, светлая и сезонные), предпросмотр в реальном времени и импорт пользовательских <code>.dltheme.json</code>.</p>
+                    <div class="b-shot b-shot-compact" data-lightbox="assets/feature-theme-studio.jpg">
+                        <img src="assets/feature-theme-studio.jpg" alt="Студия 16 тем оформления и Live-редактор DL Launcher" loading="lazy" />
+                    </div>
+                </article>
+
+                <article class="bento-card reveal">
+                    <div class="b-top">
+                        <span class="b-num">03</span>
+                        <span class="b-pill">SETUP · REPAIR · UNINSTALL</span>
+                    </div>
+                    <h3>Мастер установки, ремонт и безопасное удаление</h3>
+                    <p>5-шаговый установщик Windows с проверкой диска, SHA-256, отменой с откатом, режимом восстановления <strong>Repair</strong> и графическим деинсталлятором, защищающим <code>game/saves/</code> и <code>game/mods/</code>.</p>
+                    <div class="b-shot b-shot-compact" data-lightbox="assets/feature-windows-setup.jpg">
+                        <img src="assets/feature-windows-setup.jpg" alt="Мастер установки DL Launcher Setup Wizard" loading="lazy" />
+                    </div>
+                </article>
+
+                <article class="bento-card reveal">
+                    <div class="b-top">
+                        <span class="b-num">04</span>
+                        <span class="b-pill">BACKUP + SHA-256</span>
+                    </div>
+                    <h3>Автообновление, бэкапы и целостность</h3>
+                    <p>Проверка релизов GitHub с верификацией SHA-256 и откатом при ошибке, ротация <code>config.json.bak</code>, экспорт/восстановление настроек и проверка битых архивов.</p>
+                    <div class="b-shot b-shot-compact" data-lightbox="assets/feature-settings.jpg">
+                        <img src="assets/feature-settings.jpg" alt="Настройки обновлений, резервного копирования и проверки целостности" loading="lazy" />
                     </div>
                 </article>
 
                 <article class="bento-card bento-dlpack reveal">
                     <div class="b-top">
-                        <span class="b-num">03</span>
-                        <span class="b-pill">.DLPACK</span>
+                        <span class="b-num">05</span>
+                        <span class="b-pill">.DLPACK / .MRPACK</span>
                     </div>
                     <h3>Сборка другу — в один файл</h3>
-                    <p>Упакуйте профиль, моды, шейдеры и конфиги в единый файл <code>.dlpack</code> с SHA-256. У друга всё установится <strong>двойным кликом</strong> с защитой от битых архивов.</p>
+                    <p>Упакуйте профиль, моды, шейдеры и конфиги в единый файл <code>.dlpack</code> с SHA-256. У друга всё установится <strong>двойным кликом</strong> с защитой от ZipSlip.</p>
                     <div class="dlpack-flow" aria-hidden="true">
                         <div class="df-node">mods/ + shaders/</div>
                         <div class="df-arrow">──▶</div>
@@ -421,42 +474,42 @@
                         <span>.dlpack</span>
                         <span>.mrpack</span>
                         <span>SHA-256</span>
-                        <span>1 клик</span>
+                        <span>ZipSlip Guard</span>
+                    </div>
+                </article>
+
+                <article class="bento-card span-2 reveal">
+                    <div class="b-top">
+                        <span class="b-num">06</span>
+                        <span class="b-pill">3D ENGINE + ACCOUNTS</span>
+                    </div>
+                    <h3>3D-гардероб скинов и 4 типа аккаунтов</h3>
+                    <p>Интерактивный 3D-рендер персонажа с автоопределением Slim / Classic, плащами и локальным скин-сервером, а также аккаунты Offline (<code>DL_XXXXXXXXX</code>), Microsoft OAuth, Ely.by и Authlib.</p>
+                    <div class="b-shot" data-lightbox="assets/feature-skins.jpg">
+                        <img src="assets/feature-skins.jpg" alt="3D-гардероб скинов и плащей DL Launcher" loading="lazy" />
                     </div>
                 </article>
 
                 <article class="bento-card reveal">
                     <div class="b-top">
-                        <span class="b-num">04</span>
-                        <span class="b-pill">AUTO-UPDATE</span>
+                        <span class="b-num">07</span>
+                        <span class="b-pill">MAINTENANCE</span>
                     </div>
-                    <h3>Автообновление через GitHub</h3>
-                    <p>Проверка версий без API-лимитов, верификация SHA-256 и перезапуск на свежую версию в 1 клик.</p>
-                    <div class="b-shot b-shot-compact" data-lightbox="assets/feature-auto-update.jpg">
-                        <img src="assets/feature-auto-update.jpg" alt="Окно автообновления" loading="lazy" />
-                    </div>
-                </article>
-
-                <article class="bento-card reveal">
-                    <div class="b-top">
-                        <span class="b-num">05</span>
-                        <span class="b-pill">ACCOUNTS</span>
-                    </div>
-                    <h3>4 типа аккаунтов и уникальные ники</h3>
-                    <p>Offline-профили с автоименем <code>DL_XXXXXXXXX</code>, Microsoft OAuth, Ely.by и кастомный Authlib.</p>
-                    <div class="b-shot b-shot-compact" data-lightbox="assets/feature-accounts.jpg">
-                        <img src="assets/feature-accounts.jpg" alt="Аккаунты DL Launcher" loading="lazy" />
+                    <h3>Восстановление без потери миров</h3>
+                    <p>Повторный запуск установщика определяет текущую версию и предлагает обновление, <strong>Repair</strong> повреждённых файлов/ярлыков или безопасное удаление.</p>
+                    <div class="b-shot b-shot-compact" data-lightbox="assets/feature-setup-maintenance.jpg">
+                        <img src="assets/feature-setup-maintenance.jpg" alt="Режим обслуживания: обновление, восстановление и удаление DL Launcher" loading="lazy" />
                     </div>
                 </article>
 
                 <article class="bento-card span-3 bento-clean-tree reveal">
                     <div class="tree-info">
                         <div class="b-top">
-                            <span class="b-num">06</span>
+                            <span class="b-num">08</span>
                             <span class="b-pill">ZERO CLUTTER · 7 ЗАГРУЗЧИКОВ</span>
                         </div>
                         <h3>Чистая установка всего из 3 элементов</h3>
-                        <p>Никаких сотен DLL-файлов рядом с ярлыком. Поддержка <strong>Vanilla, Fabric, Forge, NeoForge, OptiFine, Quilt и Forge + OptiFine</strong> — все миры и моды надёжно лежат в <code>game/</code>.</p>
+                        <p>Никаких сотен DLL-файлов рядом с ярлыком. Поддержка <strong>Vanilla, Fabric, Forge, NeoForge, OptiFine, Quilt и Forge + OptiFine</strong> — все миры, моды и ресурс-паки лежат в <code>game/</code>.</p>
                         <div class="loader-chips">
                             <span>Vanilla</span><span>Fabric</span><span>Forge</span><span>NeoForge</span><span>OptiFine</span><span>Quilt</span>
                         </div>
@@ -464,9 +517,9 @@
                     <div class="tree-box">
                         <div class="tree-line is-root"><span>C:\Games\DLLauncher</span></div>
                         <div class="tree-children">
-                            <div class="tree-line"><code>DLLauncher.exe</code><span>Один компактный файл</span></div>
-                            <div class="tree-line"><code>data/</code><span>Настройки, темы, Java-рантаймы</span></div>
-                            <div class="tree-line"><code>game/</code><span>Миры, моды, скины, ресурс-паки</span></div>
+                            <div class="tree-line"><code>DLLauncher.exe</code><span>Один компактный файл (.NET 8)</span></div>
+                            <div class="tree-line"><code>data/</code><span>Настройки, бэкапы, темы, логи, деинсталлятор</span></div>
+                            <div class="tree-line"><code>game/</code><span>Миры, моды, ресурс-паки, шейдеры</span></div>
                         </div>
                     </div>
                 </article>
@@ -474,21 +527,23 @@
         </section>
 
         <!-- =================================================================
-             SECTION 02 — CROSS-PLATFORM DOWNLOADS
+             SECTION 02 — CROSS-PLATFORM DOWNLOAD CENTER (GITHUB RELEASES)
              ================================================================= -->
         <section class="section container" id="download">
             <div class="sec-head center reveal">
                 <span class="kicker">02 · ЗАГРУЗКА</span>
                 <h2>Скачать <span class="title-gradient">DL Launcher</span></h2>
-                <p>Бесплатно и с открытым кодом для Windows, macOS и Linux. Актуальный релиз: <strong id="releaseVersionLabel">v4.0.2</strong></p>
+                <p>Официальные сборки напрямую из GitHub Releases. Актуальный релиз: <strong id="releaseVersionLabel">загрузка…</strong> <span id="releaseDateLabel"></span></p>
             </div>
+
+            <div class="api-notice" id="apiNotice" role="status" hidden></div>
 
             <div class="dl-grid">
                 <article class="dl-card reveal" data-os="windows">
                     <div class="dl-head">
                         <div class="dl-os">
                             <div class="os-icon">
-                                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 5.5 10.5 4.4v7H3v-5.9Zm8.5-1.2L21 3v8.4h-9.5V4.3ZM3 12.6h7.5v7L3 18.5v-5.9Zm8.5 0H21V21l-9.5-1.3v-7.1Z"/></svg>
+                                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7H3v-5.9Zm8.5-1.2L21 3v8.4h-9.5V4.3ZM3 12.6h7.5v7L3 18.5v-5.9Zm8.5 0H21V21l-9.5-1.3v-7.1Z"/></svg>
                             </div>
                             <div>
                                 <h3>Windows</h3>
@@ -509,14 +564,14 @@
                         </a>
                     </div>
 
-                    <p class="dl-note">Установщик с выбором темы, ассоциацией файлов <code>.dlpack</code> и чистой папкой.</p>
+                    <p class="dl-note">Установщик без запроса UAC с проверкой SHA-256, режимом Repair, деинсталлятором и ассоциацией <code>.dlpack</code>.</p>
                 </article>
 
                 <article class="dl-card reveal" data-os="macos">
                     <div class="dl-head">
                         <div class="dl-os">
                             <div class="os-icon">
-                                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M16.5 12.8c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3.1-1.7-1.3-.1-2.6.8-3.2.8-.7 0-1.7-.8-2.8-.7-1.4 0-2.8.8-3.5 2.1-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.6 2.2 2.7 2.1 1.1 0 1.5-.7 2.8-.7 1.3 0 1.7.7 2.8.7 1.2 0 1.9-1 2.6-2.1.8-1.2 1.2-2.4 1.2-2.4-.1 0-2.4-.9-2.4-3.4ZM14.4 6.4c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.5.6-1 1.6-.9 2.6 1 .1 2-.5 2.6-1.2Z"/></svg>
+                                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M16.5 12.8c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3.1-1.7-1.3-.1-2.6.8-3.2.8-.7 0-1.7-.8-2.8-.7-1.4 0-2.8.8-3.5 2.1-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.6 2.2 2.7 2.1 1.1 0 1.5-.7 2.8-.7 1.3 0 1.7.7 2.8.7 1.2 0 1.9-1 2.6-2.1.8-1.2 1.2-2.4 1.2-2.4-.1 0-2.4-.9-2.4-3.4ZM14.4 6.4c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.5.6-1 1.6-.9 2.6 1 .1 2-.5 2.6-1.2Z"/></svg>
                             </div>
                             <div>
                                 <h3>macOS</h3>
@@ -544,11 +599,11 @@
                     <div class="dl-head">
                         <div class="dl-os">
                             <div class="os-icon">
-                                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2a4.5 4.5 0 0 0-4.5 4.5v2.2c-1.5 1.4-2.5 3.6-2.5 6 0 2.5 1.1 4.4 2.8 5.2.6.8 1.5 1.1 2.4 1.1h3.6c.9 0 1.8-.3 2.4-1.1 1.7-.8 2.8-2.7 2.8-5.2 0-2.4-1-4.6-2.5-6V6.5A4.5 4.5 0 0 0 12 2Z"/></svg>
+                                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 2a4.5 4.5 0 0 0-4.5 4.5v2.2c-1.5 1.4-2.5 3.6-2.5 6 0 2.5 1.1 4.4 2.8 5.2.6.8 1.5 1.1 2.4 1.1h3.6c.9 0 1.8-.3 2.4-1.1 1.7-.8 2.8-2.7 2.8-5.2 0-2.4-1-4.6-2.5-6V6.5A4.5 4.5 0 0 0 12 2Z"/></svg>
                             </div>
                             <div>
                                 <h3>Linux</h3>
-                                <span>Ubuntu · Debian · Arch · Fedora</span>
+                                <span>Ubuntu · Debian · Arch · Fedora (x64)</span>
                             </div>
                         </div>
                         <span class="os-rec" id="badgeLinux" hidden>Ваша ОС</span>
@@ -567,9 +622,168 @@
 
                     <button class="cmd-copy" id="copyLinuxCmd" type="button" data-cmd="curl -fsSL -o DL-Launcher.AppImage https://github.com/dimaladno/DLLauncher/releases/latest/download/DL-Launcher-x86_64.AppImage && chmod +x DL-Launcher.AppImage && ./DL-Launcher.AppImage">
                         <span>Скопировать команду для терминала</span>
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                     </button>
                 </article>
+            </div>
+
+            <!-- Release Integrity, Checksums & Source Bar -->
+            <div class="release-strip reveal">
+                <div class="rs-left">
+                    <span class="pulse-dot" aria-hidden="true"></span>
+                    <div class="rs-text">
+                        <strong id="rsTitle">Проверка целостности и исходный код</strong>
+                        <span id="rsMeta">Все релизные сборки публикуются через GitHub Actions вместе с SHA256SUMS.txt</span>
+                    </div>
+                </div>
+                <div class="rs-actions">
+                    <a id="linkSha256" href="https://github.com/dimaladno/DLLauncher/releases/latest/download/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">SHA256SUMS.txt ↗</a>
+                    <a id="linkSourceZip" href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">Исходный код ↗</a>
+                    <a href="https://github.com/dimaladno/DLLauncher/releases" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">Все релизы ↗</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             SECTION 03 — LIVE CHANGELOG / RELEASE HISTORY (GITHUB RELEASES)
+             ================================================================= -->
+        <section class="section container" id="changelog">
+            <div class="sec-head reveal">
+                <span class="kicker">03 · ИСТОРИЯ ОБНОВЛЕНИЙ</span>
+                <h2>Реальные релизы <span class="title-gradient">GitHub.</span></h2>
+                <p>Список версий, дат публикации и изменений загружается напрямую из GitHub Releases. Полная история также доступна в <code>CHANGELOG.md</code>.</p>
+            </div>
+
+            <div class="cl-shell reveal" id="changelogShell">
+                <div class="cl-tabs" id="clTabs" role="tablist" aria-label="Версии релизов"></div>
+                <div class="cl-header">
+                    <div>
+                        <h3 id="clTitle">Загрузка истории релизов…</h3>
+                        <div class="cl-meta" id="clMeta">Подключение к GitHub Releases API</div>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap">
+                        <a id="clReleaseLink" href="https://github.com/dimaladno/DLLauncher/releases" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">Открыть релиз на GitHub ↗</a>
+                        <a href="https://github.com/dimaladno/DLLauncher/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">CHANGELOG.md ↗</a>
+                    </div>
+                </div>
+                <div class="cl-body" id="clBody">
+                    <p>Получение списка опубликованных версий…</p>
+                </div>
+                <div class="cl-assets-row" id="clAssets" hidden></div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             SECTION 04 — FAQ & HELP CENTER
+             ================================================================= -->
+        <section class="section container" id="faq">
+            <div class="sec-head reveal">
+                <span class="kicker">04 · СПРАВКА И FAQ</span>
+                <h2>Частые <span class="title-gradient">вопросы.</span></h2>
+                <p>Ответы по установке, обновлению, восстановлению, модам и расположению файлов в актуальной версии DL Launcher.</p>
+            </div>
+
+            <div class="faq-toolbar reveal">
+                <div class="faq-search-wrap">
+                    <label for="faqSearch" class="sr-only">Поиск по вопросам</label>
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input type="search" id="faqSearch" class="faq-search" placeholder="Поиск по вопросам (моды, логи, repair, удаление…)" autocomplete="off" />
+                </div>
+                <div class="faq-cats" role="group" aria-label="Категории FAQ">
+                    <button type="button" class="faq-cat is-active" data-faq-cat="all">Все</button>
+                    <button type="button" class="faq-cat" data-faq-cat="setup">Установка и удаление</button>
+                    <button type="button" class="faq-cat" data-faq-cat="content">Моды и файлы</button>
+                    <button type="button" class="faq-cat" data-faq-cat="troubleshoot">Решение проблем</button>
+                </div>
+            </div>
+
+            <div class="faq-list reveal" id="faqList">
+                <details class="faq-item" data-cat="setup">
+                    <summary><span>Как установить DL Launcher?</span><span class="faq-chevron" aria-hidden="true">▾</span></summary>
+                    <div class="faq-answer">
+                        <p>Скачайте <code>DL-Launcher-Setup.exe</code> из раздела <a href="#download">Скачать</a> и запустите мастер установки. Права администратора не требуются — по умолчанию лаунчер ставится в <code>C:\Games\DLLauncher</code> и создаёт ровно 3 элемента: <code>DLLauncher.exe</code>, <code>data\</code> и <code>game\</code>.</p>
+                        <p>На Linux используйте <code>DL-Launcher-x86_64.AppImage</code>, <code>.deb</code> или <code>.rpm</code>; на macOS — перетащите <code>DL Launcher.app</code> из <code>.dmg</code> в Applications.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item" data-cat="setup">
+                    <summary><span>Как обновить программу без потери миров и модов?</span><span class="faq-chevron" aria-hidden="true">▾</span></summary>
+                    <div class="faq-answer">
+                        <p>Откройте <strong>Настройки → Проверить обновления</strong> внутри лаунчера: он сверит версию через GitHub Releases, проверит контрольную сумму <code>SHA-256</code>, сохранит резервную копию предыдущего EXE для отката при ошибке и перезапустится на новую версию.</p>
+                        <p>Также можно запустить свежий <code>DL-Launcher-Setup.exe</code> поверх установленной версии — все ваши миры (<code>game\saves\</code>), моды (<code>game\mods\</code>), профили и аккаунты полностью сохранятся.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item" data-cat="setup">
+                    <summary><span>Как удалить DL Launcher?</span><span class="faq-chevron" aria-hidden="true">▾</span></summary>
+                    <div class="faq-answer">
+                        <p>Откройте <strong>Параметры Windows → Приложения → Установленные приложения → DL Launcher → Удалить</strong> (или запустите <code>data\installer\DL-Launcher-Uninstall.exe --uninstall</code>).</p>
+                        <p>В мастере доступны два режима: <strong>Обычное удаление</strong> (удаляет приложение, ярлыки установщика и запись Windows, сохраняя <code>data\</code> и <code>game\</code>) и <strong>Полное удаление данных лаунчера</strong> (по отдельному подтверждению очищает настройки, кэш и логи в <code>data\</code>, но не трогает миры и моды в <code>game\</code>).</p>
+                    </div>
+                </details>
+
+                <details class="faq-item" data-cat="content">
+                    <summary><span>Где находятся настройки и резервные копии?</span><span class="faq-chevron" aria-hidden="true">▾</span></summary>
+                    <div class="faq-answer">
+                        <p>Основной файл конфигурации находится в <code>&lt;Папка установки&gt;\data\config.json</code>. При каждом сохранении автоматически обновляется резервная копия <code>data\config.json.bak</code> — при повреждении файла лаунчер восстановит настройки из неё автоматически.</p>
+                        <p>Экспортировать или восстановить бэкап настроек вручную можно в <strong>Настройки → Лаунчер → Экспорт настроек / Восстановить бэкап</strong>.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item" data-cat="content">
+                    <summary><span>Как добавить моды?</span><span class="faq-chevron" aria-hidden="true">▾</span></summary>
+                    <div class="faq-answer">
+                        <p>Перейдите в раздел <strong>Контент и сборки</strong> (иконка сетки слева) → вкладка <strong>Моды</strong>, найдите нужный мод из Modrinth или CurseForge и нажмите <strong>Установить</strong> (зависимости загрузятся автоматически). Также можно перетащить <code>.jar</code>-файл прямо в окно лаунчера или положить его в <code>game\mods\</code>.</p>
+                        <p>Во вкладке <strong>Установленные</strong> любой мод можно временно отключить (<code>.jar</code> ↔ <code>.jar.disabled</code>) или безопасно удалить с подтверждением.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item" data-cat="content">
+                    <summary><span>Как установить ресурс-паки и шейдеры?</span><span class="faq-chevron" aria-hidden="true">▾</span></summary>
+                    <div class="faq-answer">
+                        <p>В разделе <strong>Контент и сборки</strong> выберите вкладку <strong>Текстуры</strong> или <strong>Шейдеры</strong> и установите нужный пакет в 1 клик. Вручную архивы <code>.zip</code> можно положить в <code>game\resourcepacks\</code>, <code>game\shaderpacks\</code> или <code>game\datapacks\</code>.</p>
+                        <p>Все установленные пакеты отображаются в общей вкладке <strong>Установленные</strong> с фильтром по типу и переключателем вкл/выкл без ложных ошибок на Vanilla-профилях.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item" data-cat="troubleshoot">
+                    <summary><span>Что делать, если лаунчер не запускается?</span><span class="faq-chevron" aria-hidden="true">▾</span></summary>
+                    <div class="faq-answer">
+                        <ul>
+                            <li>Убедитесь, что используется 64-разрядная Windows 10 или Windows 11 (x64).</li>
+                            <li>Если Windows SmartScreen показывает предупреждение (у бесплатного open-source проекта нет платного EV-сертификата), нажмите <strong>«Подробнее» → «Выполнить в любом случае»</strong>.</li>
+                            <li>Запустите <code>DL-Launcher-Setup.exe</code> и выберите <strong>Восстановить установку (Repair)</strong> — мастер проверит SHA-256 исполняемого файла и восстановит повреждённый <code>config.json</code>.</li>
+                            <li>Проверьте журнал ошибок в <code>data\logs\</code> и приложите его к обращению в GitHub Issues.</li>
+                        </ul>
+                    </div>
+                </details>
+
+                <details class="faq-item" data-cat="troubleshoot">
+                    <summary><span>Где найти журнал ошибок?</span><span class="faq-chevron" aria-hidden="true">▾</span></summary>
+                    <div class="faq-answer">
+                        <p>Журналы работы и критических ошибок хранятся в <code>&lt;Папка установки&gt;\data\logs\</code> (файлы <code>launcher.log</code> и <code>crash.log</code>). Открыть папку напрямую можно из раздела <strong>Настройки → Лаунчер → Открыть папку логов</strong> или просмотреть вывод в реальном времени во вкладке <strong>Консоль</strong>.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item" data-cat="troubleshoot">
+                    <summary><span>Как восстановить повреждённую установку (Repair)?</span><span class="faq-chevron" aria-hidden="true">▾</span></summary>
+                    <div class="faq-answer">
+                        <p>Запустите <code>DL-Launcher-Setup.exe</code> (или выберите <strong>Изменить</strong> для DL Launcher в «Установленных приложениях» Windows) и выберите <strong>Восстановить установку (Repair)</strong>.</p>
+                        <p>Режим Repair проверит контрольную сумму <code>SHA-256</code> файла <code>DLLauncher.exe</code>, заменит повреждённый бинарник, восстановит структуру папок, восстановит битый <code>config.json</code> из <code>.bak</code> и пересоздаст пропавшие ярлыки — не затрагивая ваши миры, моды и скины.</p>
+                    </div>
+                </details>
+            </div>
+
+            <div class="faq-empty" id="faqEmpty" hidden>
+                По вашему запросу ничего не найдено. Попробуйте другой запрос или задайте вопрос в GitHub Issues.
+            </div>
+
+            <div class="support-strip reveal">
+                <p><strong>Нужна помощь или нашли баг?</strong> Создайте обращение на GitHub и приложите файл из <code>data\logs\</code>.</p>
+                <div class="rs-actions">
+                    <a href="https://github.com/dimaladno/DLLauncher/issues" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">GitHub Issues ↗</a>
+                    <a href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">Репозиторий ↗</a>
+                </div>
             </div>
         </section>
     </main>
@@ -577,22 +791,24 @@
     <footer class="footer">
         <div class="container footer-inner">
             <div class="footer-brand">
-                <img src="assets/dl-logo.png" alt="" width="28" height="28" />
+                <img src="assets/dl-logo.png" alt="DL Launcher" width="28" height="28" />
                 <span><strong>DL Launcher</strong> · Open Source (.NET 8 + Avalonia) · by dimaladno</span>
             </div>
             <div class="footer-links">
-                <a href="#launcherDemo">Лаунчер вживую</a>
+                <a href="#launcherDemo">Лаунчер</a>
                 <a href="#features">Возможности</a>
                 <a href="#download">Скачать</a>
-                <a href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener">GitHub</a>
-                <a href="https://github.com/dimaladno/DLLauncher/releases" target="_blank" rel="noopener">Releases</a>
+                <a href="#changelog">Обновления</a>
+                <a href="#faq">FAQ</a>
+                <a href="https://github.com/dimaladno/DLLauncher" target="_blank" rel="noopener noreferrer">GitHub</a>
+                <a href="https://github.com/dimaladno/DLLauncher/releases" target="_blank" rel="noopener noreferrer">Releases</a>
             </div>
         </div>
     </footer>
 
     <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Увеличенный просмотр">
         <button class="lb-close" id="lightboxClose" type="button" aria-label="Закрыть">✕</button>
-        <img id="lightboxImg" src="" alt="Просмотр DL Launcher" />
+        <img id="lightboxImg" alt="Просмотр DL Launcher" />
     </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>

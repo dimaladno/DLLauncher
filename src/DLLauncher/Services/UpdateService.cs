@@ -301,6 +301,22 @@ public sealed class UpdateService : IDisposable
         }
         return results;
     }
+    public static bool IsTrustedReleaseUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            return false;
+        if (!string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var host = uri.Host;
+        if (host.Equals("github.com", StringComparison.OrdinalIgnoreCase))
+            return uri.AbsolutePath.StartsWith($"/{RepoOwner}/{RepoName}/", StringComparison.OrdinalIgnoreCase);
+
+        return host.Equals("objects.githubusercontent.com", StringComparison.OrdinalIgnoreCase)
+            || host.Equals("release-assets.githubusercontent.com", StringComparison.OrdinalIgnoreCase)
+            || host.Equals("github-releases.githubusercontent.com", StringComparison.OrdinalIgnoreCase);
+    }
+
     public async Task<(bool Success, bool ShouldExitLauncher, string Message)> DownloadAndApplyUpdateAsync(
         UpdateCheckResult update,
         IProgress<double>? progress = null,
@@ -311,6 +327,9 @@ public sealed class UpdateService : IDisposable
             OpenUrl(update.ReleaseUrl);
             return (false, false, "Сборка для вашей ОС ещё собирается в GitHub Actions — открыта страница релизов.");
         }
+
+        if (!IsTrustedReleaseUrl(update.AssetDownloadUrl))
+            return (false, false, "Заблокирована загрузка обновления из недоверенного источника.");
 
         string? tmpFile = null;
         try
@@ -330,6 +349,8 @@ public sealed class UpdateService : IDisposable
                 dlClient.DefaultRequestHeaders.UserAgent.ParseAdd($"DLLauncher/{CurrentVersionString}");
                 using var resp = await dlClient.GetAsync(update.AssetDownloadUrl, HttpCompletionOption.ResponseHeadersRead, ct);
                 resp.EnsureSuccessStatusCode();
+                if (resp.RequestMessage?.RequestUri is { } finalUri && !IsTrustedReleaseUrl(finalUri.ToString()))
+                    return (false, false, "Редирект загрузки обновления ведёт на недоверенный домен.");
 
                 var totalBytes = resp.Content.Headers.ContentLength ?? update.AssetSizeBytes;
                 await using var netStream = await resp.Content.ReadAsStreamAsync(ct);
@@ -369,7 +390,7 @@ public sealed class UpdateService : IDisposable
             }
 
             // Optional SHA-256 verification against GitHub Release SHA256SUMS.txt
-            if (!string.IsNullOrWhiteSpace(update.Sha256SumsUrl))
+            if (!string.IsNullOrWhiteSpace(update.Sha256SumsUrl) && IsTrustedReleaseUrl(update.Sha256SumsUrl))
             {
                 try
                 {
@@ -415,17 +436,26 @@ public sealed class UpdateService : IDisposable
                         "setlocal\r\n" +
                         "set \"SRC=" + targetFile + "\"\r\n" +
                         "set \"DST=" + currentExe + "\"\r\n" +
+                        "set \"BAK=" + currentExe + ".prev.bak\"\r\n" +
                         "for /L %%i in (1,1,25) do (\r\n" +
                         "  tasklist /FI \"PID eq " + pid + "\" 2>nul | find \"" + pid + "\" >nul\r\n" +
                         "  if errorlevel 1 goto apply\r\n" +
                         "  timeout /t 1 /nobreak >nul\r\n" +
                         ")\r\n" +
                         ":apply\r\n" +
+                        "if exist \"%DST%\" copy /y \"%DST%\" \"%BAK%\" >nul 2>&1\r\n" +
                         "for /L %%r in (1,1,15) do (\r\n" +
                         "  move /y \"%SRC%\" \"%DST%\" >nul 2>&1\r\n" +
-                        "  if not errorlevel 1 goto launch\r\n" +
+                        "  if not errorlevel 1 goto verify\r\n" +
                         "  timeout /t 1 /nobreak >nul\r\n" +
                         ")\r\n" +
+                        "goto rollback\r\n" +
+                        ":verify\r\n" +
+                        "if not exist \"%DST%\" goto rollback\r\n" +
+                        "if exist \"%BAK%\" del /f /q \"%BAK%\" >nul 2>&1\r\n" +
+                        "goto launch\r\n" +
+                        ":rollback\r\n" +
+                        "if exist \"%BAK%\" move /y \"%BAK%\" \"%DST%\" >nul 2>&1\r\n" +
                         ":launch\r\n" +
                         "start \"\" \"%DST%\"\r\n" +
                         "del \"%~f0\" >nul 2>&1\r\n";

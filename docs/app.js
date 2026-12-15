@@ -1,6 +1,6 @@
 (() => {
     const REPO = 'dimaladno/DLLauncher';
-    const API_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
+    const RELEASES_API_URL = `https://api.github.com/repos/${REPO}/releases?per_page=8`;
     const $ = (id) => document.getElementById(id);
     const root = document.documentElement;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -209,6 +209,16 @@
         $('btnModelClassic')?.classList.remove('is-on');
     });
 
+    function setLoaderChip(loaderName) {
+        const el = $('dockLoaderVal');
+        if (!el) return;
+        el.textContent = '';
+        const dot = document.createElement('i');
+        dot.className = 'll-loader-dot-sm';
+        el.appendChild(dot);
+        el.appendChild(document.createTextNode(`${loaderName} ▾`));
+    }
+
     // Home Profile / Version / Loader / Play controls
     const profiles = [
         { name: 'DL Space', ver: '26.2', loader: 'Fabric' },
@@ -223,7 +233,7 @@
         if ($('llVersionText')) $('llVersionText').textContent = p.ver;
         if ($('dockVerVal')) $('dockVerVal').textContent = `${p.ver} ▾`;
         if ($('llLoaderText')) $('llLoaderText').textContent = p.loader;
-        if ($('dockLoaderVal')) $('dockLoaderVal').innerHTML = `<i class="ll-loader-dot-sm"></i>${p.loader} ▾`;
+        setLoaderChip(p.loader);
     });
 
     const versOrder = ['26.2', '1.21.4', '1.20.1', '1.16.5'];
@@ -241,7 +251,7 @@
         loaderIdx = (loaderIdx + 1) % loadersOrder.length;
         const l = loadersOrder[loaderIdx];
         if ($('llLoaderText')) $('llLoaderText').textContent = l;
-        if ($('dockLoaderVal')) $('dockLoaderVal').innerHTML = `<i class="ll-loader-dot-sm"></i>${l} ▾`;
+        setLoaderChip(l);
     });
 
     let demoLaunching = false;
@@ -281,6 +291,11 @@
             { id: 'lithium', name: 'Lithium', desc: 'Оптимизация физики и тиков мира', installed: true },
             { id: 'entitycull', name: 'Entity Culling', desc: 'Отсечение скрытых мобов и сущностей', installed: false }
         ],
+        resourcepacks: [
+            { id: 'faithful', name: 'Faithful 32x', desc: 'Классические текстуры в высоком разрешении · pack_format 46', installed: true },
+            { id: 'fresh', name: 'Fresh Animations', desc: 'Живые анимации мобов и жителей · Modrinth', installed: false },
+            { id: 'vtweaks', name: 'Vanilla Tweaks Dark UI', desc: 'Тёмный интерфейс инвентаря и меню', installed: false }
+        ],
         shaders: [
             { id: 'comp', name: 'Complementary Reimagined', desc: 'Сбалансированные атмосферные шейдеры', installed: false },
             { id: 'bsl', name: 'BSL Shaders', desc: 'Мягкое освещение и вода для любых ПК', installed: true },
@@ -297,18 +312,29 @@
     function renderMods() {
         const list = $('llModsList');
         if (!list) return;
-        list.innerHTML = '';
-        MODS_DATA[activeModCat].forEach(item => {
+        list.textContent = '';
+        (MODS_DATA[activeModCat] || []).forEach(item => {
             const row = document.createElement('div');
             row.className = 'll-mod-row';
-            row.innerHTML = `<div class="ll-mod-info"><strong>${item.name}</strong><span>${item.desc}</span></div>` +
-                `<button type="button" class="${item.installed ? 'll-mini-btn is-on' : 'll-mini-cta'}">${item.installed ? '✓ Установлен' : 'Установить'}</button>`;
-            row.querySelector('button').addEventListener('click', () => {
+            const info = document.createElement('div');
+            info.className = 'll-mod-info';
+            const nameEl = document.createElement('strong');
+            nameEl.textContent = item.name;
+            const descEl = document.createElement('span');
+            descEl.textContent = item.desc;
+            info.append(nameEl, descEl);
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = item.installed ? 'll-mini-btn is-on' : 'll-mini-cta';
+            btn.textContent = item.installed ? '✓ Установлен' : 'Установить';
+            btn.addEventListener('click', () => {
                 item.installed = !item.installed;
                 renderMods();
                 showToast(item.installed ? `${item.name} установлен ✓` : `${item.name} удалён`);
                 appendLog(`[Mods] ${item.name}: ${item.installed ? 'установлен' : 'удалён'}`);
             });
+            row.append(info, btn);
             list.appendChild(row);
         });
     }
@@ -345,19 +371,31 @@
     function renderAccounts() {
         const box = $('llAccList');
         if (!box) return;
-        box.innerHTML = '';
+        box.textContent = '';
         accounts.forEach((acc, i) => {
             const row = document.createElement('div');
             row.className = 'll-acc-row' + (acc.active ? ' is-active' : '');
-            row.innerHTML = `<div class="ll-acc-left"><span class="ll-acc-badge">${acc.type}</span><strong>${acc.nick}</strong></div>` +
-                `<button type="button" class="${acc.active ? 'll-mini-btn is-on' : 'll-mini-cta'}">${acc.active ? '✓ Активен' : 'Выбрать'}</button>`;
-            row.querySelector('button').addEventListener('click', () => {
+            const left = document.createElement('div');
+            left.className = 'll-acc-left';
+            const badge = document.createElement('span');
+            badge.className = 'll-acc-badge';
+            badge.textContent = acc.type;
+            const nickEl = document.createElement('strong');
+            nickEl.textContent = acc.nick;
+            left.append(badge, nickEl);
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = acc.active ? 'll-mini-btn is-on' : 'll-mini-cta';
+            btn.textContent = acc.active ? '✓ Активен' : 'Выбрать';
+            btn.addEventListener('click', () => {
                 accounts.forEach((a, j) => { a.active = j === i; });
                 if ($('llRailAvatar')) $('llRailAvatar').textContent = acc.nick.slice(0, 2).toUpperCase();
                 renderAccounts();
                 showToast(`Активный аккаунт: ${acc.nick}`);
                 appendLog(`[Auth] Переключён аккаунт → ${acc.nick} (${acc.type})`);
             });
+            row.append(left, btn);
             box.appendChild(row);
         });
     }
@@ -406,16 +444,28 @@
     $('rngRamDemo')?.addEventListener('input', (e) => {
         if ($('lblRamVal')) $('lblRamVal').textContent = `${e.target.value} ГБ`;
     });
+    let latestVersionLabel = 'v4.1.0';
     $('btnCheckUpdDemo')?.addEventListener('click', () => {
         const b = $('llUpdBanner'), bt = $('llUpdBannerText');
         if (b && bt) {
             b.style.display = 'block';
-            bt.textContent = '✓ У вас установлена актуальная версия DL Launcher v4.0.2 (SHA-256 проверен).';
+            bt.textContent = `✓ У вас установлена актуальная версия DL Launcher ${latestVersionLabel} (SHA-256 проверен).`;
         }
-        showToast('Установлена последняя версия v4.0.2 ✓');
+        showToast(`Установлена последняя версия ${latestVersionLabel} ✓`);
+        appendLog(`[Updates] Проверка GitHub Releases: актуальная версия ${latestVersionLabel} ✓`);
     });
 
-    // Subtle 3D tilt + spotlight border on Bento & Download cards
+    $('btnIntegrityDemo')?.addEventListener('click', () => {
+        const b = $('llUpdBanner'), bt = $('llUpdBannerText');
+        if (b && bt) {
+            b.style.display = 'block';
+            bt.textContent = '✓ Целостность в порядке: config.json, папки и 12 архив(ов) модов/ресурс-паков проверены без ошибок.';
+        }
+        showToast('Проверка целостности пройдена ✓');
+        appendLog('[Integrity] config.json, data/ и game/ проверены без ошибок ✓');
+    });
+
+    // Subtle spotlight border on Bento & Download cards
     if (fine && !reduce) {
         document.querySelectorAll('.bento-card, .dl-card').forEach(card => {
             card.addEventListener('pointermove', (e) => {
@@ -426,9 +476,9 @@
         });
     }
 
-    // 5. Lightbox & Mobile drawer & Linux copy
+    // 5. Lightbox, Mobile drawer (with aria-expanded), Linux copy & FAQ search/filter
     const lb = $('lightbox'), lbImg = $('lightboxImg');
-    const closeLb = () => { if (lb) lb.hidden = true; document.body.style.overflow = ''; };
+    const closeLb = () => { if (lb) lb.hidden = true; if (lbImg) lbImg.removeAttribute('src'); document.body.style.overflow = ''; };
     document.querySelectorAll('[data-lightbox]').forEach(el => {
         el.addEventListener('click', () => {
             if (!lb || !lbImg) return;
@@ -439,16 +489,53 @@
     });
     $('lightboxClose')?.addEventListener('click', closeLb);
     lb?.addEventListener('click', (e) => { if (e.target === lb) closeLb(); });
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLb(); });
 
-    $('burgerBtn')?.addEventListener('click', () => { if ($('mobileMenu')) $('mobileMenu').hidden = !$('mobileMenu').hidden; });
-    $('mobileMenu')?.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { $('mobileMenu').hidden = true; }));
+    const burger = $('burgerBtn'), mobileMenu = $('mobileMenu');
+    const setMobileOpen = (open) => {
+        if (!mobileMenu || !burger) return;
+        mobileMenu.hidden = !open;
+        burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    burger?.addEventListener('click', () => setMobileOpen(mobileMenu ? mobileMenu.hidden : false));
+    mobileMenu?.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setMobileOpen(false)));
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeLb(); setMobileOpen(false); }
+    });
+
     $('copyLinuxCmd')?.addEventListener('click', async (e) => {
         try { await navigator.clipboard.writeText(e.currentTarget.dataset.cmd || ''); } catch { /* ignore */ }
         showToast('Команда скопирована ✓');
     });
 
-    // 6. OS Auto-Detection & Live GitHub Releases
+    // Interactive FAQ Search & Category Filter
+    const faqInput = $('faqSearch');
+    const faqItems = [...document.querySelectorAll('#faqList .faq-item')];
+    const faqEmpty = $('faqEmpty');
+    let activeFaqCat = 'all';
+
+    function filterFaq() {
+        const q = (faqInput?.value || '').trim().toLowerCase();
+        let shown = 0;
+        faqItems.forEach(item => {
+            const catOk = activeFaqCat === 'all' || item.dataset.cat === activeFaqCat;
+            const textOk = !q || (item.textContent || '').toLowerCase().includes(q);
+            const visible = catOk && textOk;
+            item.hidden = !visible;
+            if (visible) shown++;
+        });
+        if (faqEmpty) faqEmpty.hidden = shown > 0;
+    }
+
+    faqInput?.addEventListener('input', filterFaq);
+    document.querySelectorAll('[data-faq-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            activeFaqCat = btn.dataset.faqCat || 'all';
+            document.querySelectorAll('[data-faq-cat]').forEach(b => b.classList.toggle('is-active', b === btn));
+            filterFaq();
+        });
+    });
+
+    // 6. OS Auto-Detection + Real GitHub Releases Download Center & Changelog
     const ua = (navigator.userAgent || '').toLowerCase();
     const os = ua.includes('mac') ? 'macos' : (ua.includes('linux') && !ua.includes('android') ? 'linux' : 'windows');
     document.querySelector(`.dl-card[data-os="${os}"]`)?.classList.add('is-recommended');
@@ -459,19 +546,134 @@
     if (os === 'macos' && heroLabel && heroMeta) { heroLabel.textContent = 'Скачать для macOS'; heroMeta.textContent = '.dmg'; }
     else if (os === 'linux' && heroLabel && heroMeta) { heroLabel.textContent = 'Скачать для Linux'; heroMeta.textContent = '.AppImage'; }
 
-    const fmtMb = (b) => b > 0 ? `${(b / 1048576).toFixed(1)} МБ` : '';
+    const fmtMb = (b) => { if (!(b > 0)) return ''; if (b < 1024) return `${b} Б`; if (b < 1048576) return `${(b / 1024).toFixed(1)} КБ`; return `${(b / 1048576).toFixed(1)} МБ`; };
+    const fmtDate = (iso) => {
+        if (!iso) return '';
+        try {
+            return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
+        } catch { return iso.slice(0, 10); }
+    };
+    const isSafeHttpsUrl = (u) => typeof u === 'string' && u.startsWith('https://');
     const bindAsset = (lId, sId, a, fb) => {
         const l = $(lId), s = $(sId);
-        if (l && a) l.href = a.browser_download_url;
+        if (l && a && isSafeHttpsUrl(a.browser_download_url)) l.href = a.browser_download_url;
         if (s) s.textContent = a ? fmtMb(a.size) : fb;
     };
 
+    // Safe Markdown-to-DOM renderer for GitHub Release Notes (strictly zero innerHTML!)
+    function renderSafeReleaseNotes(container, bodyText) {
+        container.textContent = '';
+        const lines = (bodyText || '').split(/\r?\n/);
+        let listEl = null;
+        let renderedCount = 0;
+
+        const cleanInline = (s) => s.replace(/\*\*(.*?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').trim();
+
+        lines.forEach(raw => {
+            const line = raw.trim();
+            if (!line || line === '---') { listEl = null; return; }
+            if (line.startsWith('### ') || line.startsWith('## ')) {
+                listEl = null;
+                const h = document.createElement('h4');
+                h.textContent = cleanInline(line.replace(/^#{2,3}\s+/, ''));
+                container.appendChild(h);
+                renderedCount++;
+            } else if (line.startsWith('- ') || line.startsWith('* ')) {
+                if (!listEl) {
+                    listEl = document.createElement('ul');
+                    container.appendChild(listEl);
+                }
+                const li = document.createElement('li');
+                li.textContent = cleanInline(line.slice(2));
+                listEl.appendChild(li);
+                renderedCount++;
+            } else {
+                listEl = null;
+                const p = document.createElement('p');
+                p.textContent = cleanInline(line);
+                container.appendChild(p);
+                renderedCount++;
+            }
+        });
+
+        if (renderedCount === 0) {
+            const p = document.createElement('p');
+            p.textContent = 'Подробное описание изменений доступно на странице релиза GitHub.';
+            container.appendChild(p);
+        }
+    }
+
+    function renderChangelogRelease(rel) {
+        if (!rel) return;
+        const tag = rel.tag_name || 'Release';
+        if ($('clTitle')) $('clTitle').textContent = rel.name || `DL Launcher ${tag}`;
+        if ($('clMeta')) {
+            const dt = fmtDate(rel.published_at);
+            const assetCount = Array.isArray(rel.assets) ? rel.assets.length : 0;
+            $('clMeta').textContent = dt ? `${tag} · Опубликован ${dt} · Файлов: ${assetCount}` : `${tag} · Файлов: ${assetCount}`;
+        }
+        if ($('clReleaseLink') && isSafeHttpsUrl(rel.html_url)) $('clReleaseLink').href = rel.html_url;
+        if ($('clBody')) renderSafeReleaseNotes($('clBody'), rel.body || '');
+
+        const assetsBox = $('clAssets');
+        if (assetsBox) {
+            assetsBox.textContent = '';
+            const assets = Array.isArray(rel.assets) ? rel.assets : [];
+            if (assets.length > 0) {
+                assetsBox.hidden = false;
+                assets.forEach(a => {
+                    if (!isSafeHttpsUrl(a.browser_download_url)) return;
+                    const chip = document.createElement('a');
+                    chip.className = 'cl-asset-chip';
+                    chip.href = a.browser_download_url;
+                    chip.rel = 'noopener noreferrer';
+                    const nameSpan = document.createElement('span');
+                    nameSpan.textContent = a.name;
+                    const sizeSmall = document.createElement('small');
+                    sizeSmall.textContent = fmtMb(a.size);
+                    chip.append(nameSpan, sizeSmall);
+                    assetsBox.appendChild(chip);
+                });
+            } else {
+                assetsBox.hidden = true;
+            }
+        }
+    }
+
+    function showApiFallback(reason) {
+        if ($('releaseVersionLabel')) $('releaseVersionLabel').textContent = 'GitHub Releases';
+        if ($('apiNotice')) {
+            $('apiNotice').textContent = `${reason} Вы можете безопасно скачать актуальную версию напрямую через проверенные ссылки ниже или на странице GitHub Releases.`;
+            $('apiNotice').hidden = false;
+        }
+        if ($('clTitle')) $('clTitle').textContent = 'История обновлений на GitHub Releases';
+        if ($('clMeta')) $('clMeta').textContent = 'GitHub API временно недоступен — откройте страницу релизов или CHANGELOG.md';
+        if ($('clBody')) {
+            $('clBody').textContent = '';
+            const p = document.createElement('p');
+            p.textContent = 'Не удалось загрузить ленту релизов автоматически (возможно ограничение сети или лимит GitHub API). Полный список версий, контрольные суммы SHA256SUMS.txt и архивы исходного кода доступны по кнопкам выше.';
+            $('clBody').appendChild(p);
+        }
+    }
+
     (async () => {
         try {
-            const resp = await fetch(API_URL, { headers: { Accept: 'application/vnd.github+json' } });
-            if (!resp.ok) return;
-            const rel = await resp.json();
-            const tag = rel.tag_name || 'v4.0.2';
+            const resp = await fetch(RELEASES_API_URL, { headers: { Accept: 'application/vnd.github+json' } });
+            if (!resp.ok) {
+                showApiFallback(`GitHub Releases API вернул статус ${resp.status}.`);
+                return;
+            }
+            const list = await resp.json();
+            const releases = Array.isArray(list) ? list.filter(r => r && !r.draft) : [];
+            if (releases.length === 0) {
+                showApiFallback('Опубликованные релизы пока не найдены.');
+                return;
+            }
+
+            const rel = releases.find(r => !r.prerelease) || releases[0];
+            const tag = rel.tag_name || 'latest';
+            latestVersionLabel = tag;
+            const publishedDate = fmtDate(rel.published_at);
             const A = Array.isArray(rel.assets) ? rel.assets : [];
             const pick = (fn) => A.find(a => fn((a.name || '').toLowerCase()));
             const setup = pick(n => n.includes('setup') && n.endsWith('.exe'));
@@ -480,18 +682,61 @@
             const x64 = pick(n => n.includes('x64') && n.endsWith('.dmg'));
             const appImg = pick(n => n.endsWith('.appimage'));
             const deb = pick(n => n.endsWith('.deb')), rpm = pick(n => n.endsWith('.rpm'));
+            const sha = pick(n => n.includes('sha256'));
 
             if ($('releaseBadgeText')) $('releaseBadgeText').textContent = `${tag} · Windows · macOS · Linux`;
+            if ($('heroReleaseBadge') && isSafeHttpsUrl(rel.html_url)) $('heroReleaseBadge').href = rel.html_url;
             if ($('releaseVersionLabel')) $('releaseVersionLabel').textContent = tag;
+            if ($('releaseDateLabel') && publishedDate) $('releaseDateLabel').textContent = `· опубликован ${publishedDate}`;
+            if ($('llSimVersionBadge')) $('llSimVersionBadge').textContent = `● ${tag}`;
+
             bindAsset('dlWinSetup', 'sizeWinSetup', setup, 'Установщик');
             bindAsset('dlWinPortable', 'sizeWinPortable', port, 'Portable');
             bindAsset('dlMacArm', 'sizeMacArm', arm, '.dmg');
             bindAsset('dlMacX64', 'sizeMacX64', x64, '.dmg');
             bindAsset('dlLinuxAppImage', 'sizeLinuxAppImage', appImg, '.AppImage');
-            if (deb && $('dlLinuxDeb')) { $('dlLinuxDeb').href = deb.browser_download_url; $('dlLinuxDeb').textContent = `.deb (${fmtMb(deb.size)})`; }
-            if (rpm && $('dlLinuxRpm')) { $('dlLinuxRpm').href = rpm.browser_download_url; $('dlLinuxRpm').textContent = `.rpm (${fmtMb(rpm.size)})`; }
+            if (deb && $('dlLinuxDeb') && isSafeHttpsUrl(deb.browser_download_url)) {
+                $('dlLinuxDeb').href = deb.browser_download_url;
+                $('dlLinuxDeb').textContent = `.deb (${fmtMb(deb.size)})`;
+            }
+            if (rpm && $('dlLinuxRpm') && isSafeHttpsUrl(rpm.browser_download_url)) {
+                $('dlLinuxRpm').href = rpm.browser_download_url;
+                $('dlLinuxRpm').textContent = `.rpm (${fmtMb(rpm.size)})`;
+            }
+            if (sha && $('linkSha256') && isSafeHttpsUrl(sha.browser_download_url)) {
+                $('linkSha256').href = sha.browser_download_url;
+            }
+            if ($('rsTitle')) $('rsTitle').textContent = `Релиз ${tag}${publishedDate ? ' от ' + publishedDate : ''} · Проверка SHA-256`;
             const prim = os === 'macos' ? (arm || x64) : os === 'linux' ? (appImg || deb) : (setup || port);
-            if (prim && heroBtn) { heroBtn.href = prim.browser_download_url; if (heroMeta) heroMeta.textContent = fmtMb(prim.size); }
-        } catch { /* fallback URLs already wired */ }
+            if (prim && heroBtn && isSafeHttpsUrl(prim.browser_download_url)) {
+                heroBtn.href = prim.browser_download_url;
+                if (heroMeta) heroMeta.textContent = fmtMb(prim.size);
+            }
+
+            // Build Changelog version switcher tabs
+            const tabsBox = $('clTabs');
+            if (tabsBox) {
+                tabsBox.textContent = '';
+                releases.slice(0, 6).forEach((r, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.role = 'tab';
+                    btn.className = 'cl-tab' + (idx === 0 ? ' is-active' : '');
+                    btn.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
+                    btn.textContent = r.tag_name || `#${idx + 1}`;
+                    btn.addEventListener('click', () => {
+                        tabsBox.querySelectorAll('.cl-tab').forEach(b => {
+                            b.classList.toggle('is-active', b === btn);
+                            b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+                        });
+                        renderChangelogRelease(r);
+                    });
+                    tabsBox.appendChild(btn);
+                });
+            }
+            renderChangelogRelease(releases[0]);
+        } catch {
+            showApiFallback('Не удалось связаться с GitHub Releases API.');
+        }
     })();
 })();

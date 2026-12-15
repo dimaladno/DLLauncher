@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dimaladno.github.io/DLLauncher/sitemap.xml

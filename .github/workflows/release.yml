@@ -46,12 +46,15 @@ jobs:
           $inStream.CopyTo($gzStream)
           $gzStream.Dispose(); $outStream.Dispose(); $inStream.Dispose()
 
+          $setupSources = Get-ChildItem "src\DLLauncher.Setup\*.cs" | Sort-Object Name | ForEach-Object { $_.FullName }
           $args = @(
             "/nologo",
             "/target:winexe",
             "/optimize+",
+            "/warnaserror+",
             "/out:dist\DL-Launcher-Setup.exe",
             "/win32icon:src\DLLauncher\Assets\dl-logo.ico",
+            "/win32manifest:src\DLLauncher.Setup\app.manifest",
             "/reference:System.Windows.Forms.dll",
             "/reference:System.Drawing.dll",
             "/reference:System.Core.dll",
@@ -59,9 +62,8 @@ jobs:
             "/resource:$gzPath,DLLauncher.exe.gz",
             "/resource:src\DLLauncher\Assets\dl-logo.png,dl-logo.png",
             "/resource:src\DLLauncher\Assets\Fonts\Manrope-Regular.ttf,Manrope-Regular.ttf",
-            "/resource:src\DLLauncher\Assets\Fonts\Manrope-Bold.ttf,Manrope-Bold.ttf",
-            "src\DLLauncher.Setup\SetupProgram.cs"
-          )
+            "/resource:src\DLLauncher\Assets\Fonts\Manrope-Bold.ttf,Manrope-Bold.ttf"
+          ) + $setupSources
           & $csc @args
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -90,7 +92,7 @@ jobs:
       - name: Build Linux AppImage, DEB and RPM
         run: |
           VER="${GITHUB_REF_NAME#v}"
-          if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="4.0.0"; fi
+          if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="4.1.0"; fi
 
           dotnet publish src/DLLauncher/DLLauncher.csproj \
             -c Release -r linux-x64 --self-contained true \
@@ -261,7 +263,7 @@ jobs:
           iconutil -c icns icon.iconset -o "$APP_DIR/Contents/Resources/dl-logo.icns"
 
           VER="${GITHUB_REF_NAME#v}"
-          if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="4.0.0"; fi
+          if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="4.1.0"; fi
 
           cat << EOF > "$APP_DIR/Contents/Info.plist"
           <?xml version="1.0" encoding="UTF-8"?>
@@ -315,8 +317,19 @@ jobs:
           name: DL Launcher ${{ github.ref_name }}
           body: |
             🌐 **Официальный сайт:** https://dimaladno.github.io/DLLauncher/
-            ⬇️ **Windows:** `DL-Launcher-Setup.exe` (установщик) или `DLLauncher-win-x64.exe` (портативный)
-            🐧 **Linux:** `DL-Launcher-x86_64.AppImage`, `.deb`, `.rpm` • 🍎 **macOS:** `arm64` / `x64` `.dmg`
+            📦 **Исходный код:** https://github.com/dimaladno/DLLauncher
+
+            ### Загрузка
+            - **Windows 10/11 (x64):** `DL-Launcher-Setup.exe` (мастер установки, восстановления и удаления) или `DLLauncher-win-x64.exe` (портативный single-file)
+            - **Linux (x64):** `DL-Launcher-x86_64.AppImage`, `.deb` (Ubuntu/Debian), `.rpm` (Fedora/RHEL)
+            - **macOS 12+:** `DL-Launcher-macOS-arm64.dmg` (Apple Silicon) / `DL-Launcher-macOS-x64.dmg` (Intel)
+
+            ### Установка, обновление, восстановление и удаление
+            - **Установка (Windows):** запустите `DL-Launcher-Setup.exe` (права администратора не требуются; структура: `DLLauncher.exe`, `data/`, `game/`).
+            - **Обновление:** откройте **Настройки → Проверить обновления** в лаунчере (автопроверка SHA-256 + откат при ошибке) или запустите новый `DL-Launcher-Setup.exe` поверх установленной версии — миры, моды и аккаунты сохраняются.
+            - **Восстановление (Repair):** запустите `DL-Launcher-Setup.exe` → **Восстановить установку (Repair)** для проверки SHA-256, конфигурации и ярлыков.
+            - **Удаление:** через **Параметры Windows → Установленные приложения → DL Launcher** (обычное или полное удаление с защитой `game/saves/` и `game/mods/`).
+            - **Проверка целостности:** сравните SHA-256 скачанного файла с `SHA256SUMS.txt`.
 
             ---
           generate_release_notes: true

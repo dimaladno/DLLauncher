@@ -259,7 +259,8 @@ window.DLSkin3D = (() => {
         let isAutoSpin = false;
         let isSlim = false;
         let camBiasYaw = -0.36;
-        let isWalking = true;
+        const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let isWalking = !reduceMotion;
         let isDragging = false;
         let lastX = 0, lastY = 0;
         let lookX = 0, lookY = 0;
